@@ -1,0 +1,20 @@
+.card {
+    width: 22em;
+}
+
+.bold {
+    font-weight: bold;
+    font-size:larger;
+}
+
+#eagle-required-list a:link {
+    text-decoration: none;
+}
+
+#eagle-required-list a {
+    color:black;
+}
+
+#eagle-required-list a:hover { 
+    text-decoration: none;
+}
