@@ -1,10 +1,18 @@
 .card {
-    width: 22em;
+    width: 100%;
 }
 
 .bold {
     font-weight: bold;
     font-size:larger;
+}
+.input-area {
+    border-radius:10px;
+    border:solid coral 1px;
+    background-color:whitesmoke;
+}
+h6.card-subtitle {
+    color: #660000;
 }
 
 #eagle-required-list a:link {

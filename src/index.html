@@ -19,88 +19,116 @@
         <h1>Eagle Scout Calculator</h1>
         <p>Use this Eagle Scout calculator to plan your way to Eagle rank!</p>
     </div>
-    <!-- Data Input and Chart row -->
-    <div class="container mt-5">
+    <div class="container mt-5" style="height:50px;">
         <div class="row">
-            <div class="col-sm-4">
-                <h3>Input Data</h3>
-                <form>
+            <div class="col-sm-10";>
+                <span id="eagle-mb-message" class="alert alert-primary" role="alert"></span>
+            </div>
+        </div>
+    </div>
+    <!-- Data Input and Chart row -->
+    <div class="container mt-3">
+        <div class="row">
+            <div class="col-sm-4 input-area";>
+                <h4>Your Data<span id="time-left" tooltip="Percent of Eagle Required Merit Badges completed" class="badge bg-secondary float-end"> </span></h4>
+                <div class="card">
+                    <div class="card-body">
+                      <h6 class="card-subtitle mb-2">Enter your information below to make the calculator work.</h6>
+                      <p class="card-text">
+
+                <form style="margin-bottom:15px;">
                     <div class="form-group">
                     <label for="birthday">Birthday:</label>
-                    <input type="date" class="form-control" id="birthday" name="birthday" value="10/15/2023">
+                    <input type="date" class="form-control target-your-data" id="birthday" name="birthday" value="10/15/2023">
+                    </div>
+                    <div class="form-group" id="grade">
+                        <label for="grade">Grade Level:</label><br />
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input target-your-data" type="radio" name="gradeOption" id="grade6" value="6">
+                            <label class="form-check-label" for="grade6">6th</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input target-your-data" type="radio" name="gradeOption" id="grade7" value="7">
+                            <label class="form-check-label" for="grade7">7th</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input target-your-data" type="radio" name="gradeOption" id="grade8" value="8">
+                            <label class="form-check-label" for="grade8">8th</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input target-your-data" type="radio" name="gradeOption" id="grade9" value="9">
+                            <label class="form-check-label" for="grade9">9th</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input target-your-data" type="radio" name="gradeOption" id="grade10" value="10">
+                            <label class="form-check-label" for="grade10">10th</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input target-your-data" type="radio" name="gradeOption" id="grade11" value="option11">
+                            <label class="form-check-label" for="grade11">11th</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input target-your-data" type="radio" name="gradeOption" id="grade12" value="option12">
+                            <label class="form-check-label" for="grade12">12th</label>
+                        </div>
                     </div>
                     <div class="form-group">
-                    <label for="grade">Grade:</label><br />
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="gradeOption" id="grade6" value="6">
-                        <label class="form-check-label" for="grade6">6th</label>
+                        <label for="rank">Rank:</label>
+                        <select class="form-control target-your-data" id="rank" name="rank" value="Tenderfoot">
+                            <option value="0">No Rank</option>
+                            <option value="1">Scout</option>
+                            <option value="2">Tenderfoot</option>
+                            <option value="3">Second Class</option>
+                            <option value="4">First Class</option>
+                            <option value="5">Star Scout</option>
+                            <option value="6">Life Scout</option>
+                            <option value="7">Eagle Scout</option>
+                        </select>
                     </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="gradeOption" id="grade7" value="7">
-                        <label class="form-check-label" for="grade7">7th</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="gradeOption" id="grade8" value="8" checked>
-                        <label class="form-check-label" for="grade8">8th</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="gradeOption" id="grade9" value="9">
-                        <label class="form-check-label" for="grade9">9th</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="gradeOption" id="grade10" value="10">
-                        <label class="form-check-label" for="grade10">10th</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="gradeOption" id="grade11" value="option11">
-                        <label class="form-check-label" for="grade11">11th</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="gradeOption" id="grade12" value="option12">
-                        <label class="form-check-label" for="grade12">12th</label>
-                    </div>
-                    
-                    <!--
-                    <select class="form-control" id="grade" name="grade">
-                        <option value="6">6th grade</option>
-                        <option value="7">7th grade</option>
-                        <option value="8">8th grade</option>
-                        <option value="9">9th grade</option>
-                        <option value="10">10th grade</option>
-                        <option value="11">11th grade</option>
-                        <option value="12">12th grade</option>
-                    </select>
-                    -->
-                    </div>
-                    <div class="form-group">
-                    <label for="rank">Rank:</label>
-                    <select class="form-control" id="rank" name="rank" value="Tenderfoot">
-                        <option value="0">No Rank</option>
-                        <option value="1">Scout</option>
-                        <option value="2">Tenderfoot</option>
-                        <option value="3">Second Class</option>
-                        <option value="4">First Class</option>
-                        <option value="5">Star</option>
-                        <option value="6">Life</option>
-                        <option value="7">Eagle</option>
-                    </select>
-                    </div>
-                    <div class="form-group row">
-                        <div class="col-xs-1">
-                            <label for="eagle-required-mbs">Eagle Required Merit Badges completed:</label>
-                            <input type="number" min="0" max="14" class="form-control" id="eagle-required-mbs" name="eagle-required-mbs">
-                        </div>
-                        <div class="col-xs-1">
-                            <label for="other-mbs">Other Merit Badges completed:</label>
-                            <input type="number" min="0" max="150" class="form-control" id="other-mbs" name="other-mbs">
-                        </div>
+                    <div class="form-group row pt-3">
+                        <div class="float-end px-3"><input type="text" id="eagle-mb" disabled value="0" style="width:3em;" class="float-end target-your-data"/><span class="float-end m-1 me-2">Eagle Required MB:</span></div>
+                        <div class="float-end px-3"><input type="text" id="other-mb" name="other-mb" value="0" style="width:3em;" class="float-end target-your-data"/><span class="float-end m-1 me-2">Other Merit Badges completed:</span></div>
+                        <div class="float-end px-3"><span class="float-end">-------</span></div>
+                        <div class="float-end px-3"><input type="text" id="total-mb" disabled name="total-mb" value="0" style="width:3em;" class="float-end target-your-data"/><span class="float-end m-1 me-2">Total Completed:</span></div>
                     </div>
                 </form>
+                </p>
+                </div>
+                </div>
             </div>
-            <div class="col-sm-8">
-                <h3>Chart</h3>
-                <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit...</p>
-                <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris...</p>
+            <div class="col-sm-4 input-area">
+                <h4>Eagle Required Merit Badges<span id="eagle-mb-percent-completed" tooltip="Percent of Eagle Required Merit Badges completed" class="badge bg-secondary float-end">0%</span>
+                </h4>
+                <div class="card">
+                    <div class="card-body">
+                      <h6 class="card-subtitle mb-2">Click on each completed MB below to determine your progress</h6>
+                      <p class="card-text">
+                        <ol id="eagle-required-list" type="a">
+                            <li><a href="#">First Aid</a></li> 
+                            <li><a href="#">Citizenship in the Community</a></li> 
+                            <li><a href="#">Citizenship in the Nation</a></li> 
+                            <li><a href="#">Citizenship in Society</a></li> 
+                            <li><a href="#">Citizenship in the World</a></li> 
+                            <li><a href="#">Communication</a></li> 
+                            <li><a href="#">Cooking</a></li> 
+                            <li><a href="#">Personal Fitness</a></li> 
+                            <li><a href="#" class="i-item">Emergency Preparedness</a> OR <a href="#" class="i-item">Lifesaving</a></li> 
+                            <li><a href="#" class="j-item">Environmental Science</a> OR <a href="#" class="j-item">Sustainability</a></li> 
+                            <li><a href="#">Personal Management</a></li> 
+                            <li><a href="#" class="l-item">Swimming</a> OR <a href="#" class="l-item">Hiking</a> OR <a href="#" class="l-item">Cycling</a></li> 
+                            <li><a href="#">Camping</a></li> 
+                            <li><a href="#">Family Life</a></li>
+                        </ol>
+                        <footnote style="font-style:italic;">*Choose only one of the merit badges listed in categories i, j, and l.</footnote>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-4">
+                <h4> Your Report Card<span id="overall-percent-completed" tooltip="Eagle Badge Overall Progress" class="badge bg-secondary float-end">0%</span></h4>
+                <p id="report-card-p1">Lorem ipsum dolor sit amet, consectetur adipisicing elit...</p>
+                <p id="report-card-p2"></p>
+                <p id="report-card-p3"></p>
             </div>
         </div>
     </div>
@@ -108,7 +136,7 @@
     <div class="container mt-5">
         <div class="row">
             <div class="col-sm-4">
-                <h3>Statistics</h3>
+                <h4>Statistics</h4>
                 <div class="card">
                     <div class="card-body">
                       <h5 class="card-title">Eagle Rank Facts</h5>
@@ -132,7 +160,6 @@
             </div>
             <div class="col-sm-3">
                 <h3>Ranks</h3>
-
                 <div class="card">
                     <div class="card-body">
                       <h5 class="card-title">Scout Rank</h5>
@@ -147,39 +174,6 @@
     <!-- Statistics row -->
     <div class="container mt-5">
         <div class="row">
-            <div class="col-sm-4">
-                <h3>Eagle Required Merit Badges</h3>
-                <div class="card">
-                    <div class="card-body">
-                      <h5 class="card-title">Eagle MB Progress</h5>
-                      <h6 class="card-subtitle mb-2 text-muted">Click on each completed MB</h6>
-                      <div class="row">
-                        <span>Progress: <input type="text" id="eagle-mb-progress" disabled value="0" style="width:2em;"/> out of 14</span>
-                        <span>Completed: <input type="text" id="eagle-mb-percent-completed" disabled value="0" style="width:3em;" /></span>
-                        <span id="eagle-mb-message" class="alert alert-primary" role="alert"></span>
-                      </div>
-                      <p class="card-text">
-                        <ol id="eagle-required-list" type="a">
-                            <li><a href="#">First Aid</a></li> 
-                            <li><a href="#">Citizenship in the Community</a></li> 
-                            <li><a href="#">Citizenship in the Nation</a></li> 
-                            <li><a href="#">Citizenship in Society</a></li> 
-                            <li><a href="#">Citizenship in the World</a></li> 
-                            <li><a href="#">Communication</a></li> 
-                            <li><a href="#">Cooking</a></li> 
-                            <li><a href="#">Personal Fitness</a></li> 
-                            <li><a href="#" class="i-item">Emergency Preparedness</a> OR <a href="#" class="i-item">Lifesaving</a></li> 
-                            <li><a href="#" class="j-item">Environmental Science</a> OR <a href="#" class="j-item">Sustainability</a></li> 
-                            <li><a href="#">Personal Management</a></li> 
-                            <li><a href="#" class="l-item">Swimming</a> OR <a href="#" class="l-item">Hiking</a> OR <a href="#" class="l-item">Cycling</a></li> 
-                            <li><a href="#">Camping</a></li> 
-                            <li><a href="#">Family Life</a></li>
-                        </ol>
-                        <footnote style="font-style:italic;">*Choose only one of the merit badges listed in categories i, j, and l.</footnote>
-                      </p>
-                    </div>
-                  </div>
-                </div>
             <div class="col-sm-4">
                 <h3>not used</h3>
                 <!--
