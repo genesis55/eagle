@@ -1,6 +1,15 @@
 let scout = {};
 let scoutRank = ["No Rank", "Scout", "Tenderfoot", "Second Class", "First Class", "Star Scout", "Life Scout", "Eagle Scout"];
 
+
+function countdownTimer(status) {
+    if(status == "start") {
+
+    } 
+    if(status == "stop") {
+
+    }
+}
 function getProgressData() {
     let progress = {eagleMB:"0", otherMB:"", rankIndex:"0", overall:0, rankWeighted:0, mbWeighted:0};
     progress.eagleMB = parseInt($("#eagle-mb").val());
@@ -52,8 +61,6 @@ function getProgressData() {
     progress.overall = .5 * progress.mbWeighted + .5 * progress.rankWeighted;
     $("#overall-percent-completed").text("Overall: "+Math.round(progress.overall)+"%");
     
-    console.log("Here is the progress");
-    console.dir(progress);
     return progress;
 }
 
@@ -91,21 +98,38 @@ function getGradeData() {
 function getAgeData() {
     /* Get Age */
     let birthday = moment($("#birthday").val());
-    let age = {years:"", months:"", isBirthday:"", isValid: false};
+    let age = {years:0, months:0, isBirthday:"", isValid: false};
 
     if (birthday.isValid()) {
         let today = moment();
-        let c_age = moment.duration(today.diff(birthday));
+        let ageToday = moment.duration(today.diff(birthday));
         
         age.isValid = true;
-        age.years = c_age.years();
-        age.months = c_age.months();
+        age.years = ageToday.years();
+        age.months = ageToday.months();
         age.yearsLeft = 18 - age.years - 1;
         age.monthsLeft = 12 - age.months;
         age.isBirthday = (birthday.format("DD-MMMM") == today.format("DD-MMMM")) ? true : false;
-        /* Check Grade */
-        let grade = $('#grade input:radio:checked').val();
-        console.log(grade);
+        console.log(age.years);
+        if(parseInt(age.years) > 9 && parseInt(age.years) < 100) {
+            eighteenthBirthday = birthday.clone();
+            eighteenthBirthday.add(18, "years");
+            seventeenthBirthday = birthday.clone();
+            seventeenthBirthday.add(17, "years");
+            console.log("18 Birthday: "+eighteenthBirthday.format("YYYY/MM/DD"));
+            console.log("17 Birthday: "+seventeenthBirthday.format("YYYY/MM/DD"));
+            $('#countdown').countdown(seventeenthBirthday.format("YYYY/MM/DD"), function(event) {
+                $(this).html(event.strftime('%m months %d days %H:%M:%S'));
+            });
+            console.log("Countdown");
+            console.dir(countdown);
+        
+            $("#countdown").parent().show();
+        } else {
+            $("#countdown").parent().hide();
+        }
+    } else {
+        $("#countdown").parent().hide();
     }
     return age;
 }
@@ -137,7 +161,7 @@ function updateReportCard() {
                 paragraph1 += "Since you are already 17 years old your 18th birthday will be coming up quickly.  You will need to plan efficiently to complete all the required tasks.";
                 $("#time-left").text("Time Left: "+scout.age.monthsLeft+" months");
             } else {
-                paragraph1 += "Keep working on your Rank and Eagle Require MB.";
+                paragraph1 += "Keep working on your Rank and Eagle Required MB.";
                 paragraph1 += "The max age for the Eagle Scout Rank is 18 years old.  You will want to plan to complete your Eagle Scout Requirements by your 17th birthday.  The national average to complete Eagle Scout Rank is 17.2 years old so this is a good age to plan and schedule your completion.  ";
                 paragraph1 += "That means <strong>you only have "+(parseInt(scout.age.yearsLeft)-1)+" years and "+scout.age.monthsLeft+" months left</strong> so let's plan accordingly.<br />";
                 paragraph1 += "Let's make a schedule according to the Line Graph in the <strong>Graph</strong> section.<br /><br />";
@@ -146,14 +170,20 @@ function updateReportCard() {
             }
         }
     } else {
-        paragraph1 = "It looks like you have an invalid date.  Enter a correct date to get the calculator working.<br /><br />";
-        paragraph1 += "<br />Date error code: "+birthday.invalidAt();
+        if(scout.age.years > 0 && scout.age.years < 9) {
+            paragraph1 = 'You are a little to young for Scounts BSA.  You will want to first start at Cub Scouts.  You may find a Cub Scout Pack near you with at <a href="https://beascout.scouting.org/" target="_blank">beascout.scouting.org</a>.<br /><br />';
+
+        } else {
+            paragraph1 = "It looks like you have an invalid date.  Enter a correct date to get the calculator working.<br /><br />";
+            paragraph1 += "<br />Date error code: "+birthday.invalidAt();
+        }
     }
 
     $("#report-card-p1").html(paragraph1);
 }
 
 function calculateEagleMBProgress() {
+
     const starRequiredMB = 4;
     const lifeRequiredMB = 7;
     const eagleRequiredMB = 14;
@@ -212,6 +242,7 @@ $( document ).ready(function() {
     $("#birthday").max = moment().format();
     //$("#eagle-required-mbs").val("2");
     //$("#other-mbs").val("3");
+    createEagleChart(); //External funcitons from eagle-chart.js
     let message = "Welcome to the Eagle Scout Calculator.  Answer the questions in <strong>Your Data</strong> and select your completed MB in the <strong>Eagle Required MB</strong> section."
     $("#eagle-mb-message").html(message);
     //calculateEagleMBProgress();

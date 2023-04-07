@@ -2,22 +2,36 @@
 <html>
 <head>
     <title>Eagle Scout Calculator</title>
-    <meta name="description" content="A calculator to determine your path to your Eagle Scout rank">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A calculator to determine your path to your Eagle Scout Rank">
     <meta name="keywords" content="Eagle Scout Calculator Rank Merit Badge">
 
+    <!-- Libraries Scripts -->
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
-
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.13.2/themes/base/jquery-ui.min.css" integrity="sha512-ELV+xyi8IhEApPS/pSj66+Jiw+sOT1Mqkzlh8ExXihe4zfqbWkxPRi8wptXIO9g73FSlhmquFlUOuMSoXz5IRw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.13.2/jquery-ui.min.js" integrity="sha512-57oZ/vW8ANMjR/KQ6Be9v/+/h6bq9/l3f0Oc7vn6qMqyhvPd1cvKBRWWpzu0QoneImqr2SkmO4MSqU+RpHom3Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    
+    <!-- Local Scripts -->
+    <script src="libraries/countdown/jquery.countdown.min.js"></script>
     <link href="css/style.css" rel="stylesheet">
     <script src="js/script.js"></script>
+    <link href="css/eagle-chart.css" rel="stylesheet">
+    <script src="js/eagle-chart.js"></script>
+
 </head>
 <body>
-    <div class="container-fluid p-5 bg-primary text-white text-center">
-        <h1>Eagle Scout Calculator</h1>
-        <p>Use this Eagle Scout calculator to plan your way to Eagle rank!</p>
+    <div class="container-fluid p-5 bg-primary text-white">
+        <div class="float-end h4"><div style="display:none;"><span class="px-3">Time Left:</span><span id="countdown"></span></div></div>
+        <div class="clearfix"></div>
+        <h1 class="text-center">Eagle Scout Calculator</h1>
+        <p class="text-center">Use this Eagle Scout calculator to plan your way to Eagle rank!</p>
     </div>
     <div class="container mt-5" style="height:50px;">
         <div class="row">
@@ -29,7 +43,7 @@
     <!-- Data Input and Chart row -->
     <div class="container mt-3">
         <div class="row">
-            <div class="col-sm-4 input-area";>
+            <div class="col-sm-8 input-area";>
                 <h4>Your Data<span id="time-left" tooltip="Percent of Eagle Required Merit Badges completed" class="badge bg-secondary float-end"> </span></h4>
                 <div class="card">
                     <div class="card-body">
@@ -86,10 +100,10 @@
                         </select>
                     </div>
                     <div class="form-group row pt-3">
-                        <div class="float-end px-3"><input type="text" id="eagle-mb" disabled value="0" style="width:3em;" class="float-end target-your-data"/><span class="float-end m-1 me-2">Eagle Required MB:</span></div>
-                        <div class="float-end px-3"><input type="text" id="other-mb" name="other-mb" value="0" style="width:3em;" class="float-end target-your-data"/><span class="float-end m-1 me-2">Other Merit Badges completed:</span></div>
+                        <div class="float-end px-3"><input type="text" id="eagle-mb" disabled value="0" style="width:3em;" class="float-end target-your-data"/><span class="float-end m-1 me-2">Eagle Required MB <span class="mb-needed">(14 needed)</span>:</span></div>
+                        <div class="float-end px-3"><input type="text" id="other-mb" name="other-mb" value="0" style="width:3em;" class="float-end target-your-data"/><span class="float-end m-1 me-2">Other Merit Badges completed <span class="mb-needed">(7 needed)</span>:</span></div>
                         <div class="float-end px-3"><span class="float-end">-------</span></div>
-                        <div class="float-end px-3"><input type="text" id="total-mb" disabled name="total-mb" value="0" style="width:3em;" class="float-end target-your-data"/><span class="float-end m-1 me-2">Total Completed:</span></div>
+                        <div class="float-end px-3"><input type="text" id="total-mb" disabled name="total-mb" value="0" style="width:3em;" class="float-end target-your-data"/><span class="float-end m-1 me-2">Total Completed <span class="mb-needed">(21 needed)</span>:</span></div>
                     </div>
                 </form>
                 </p>
@@ -126,9 +140,18 @@
 
             <div class="col-sm-4">
                 <h4> Your Report Card<span id="overall-percent-completed" tooltip="Eagle Badge Overall Progress" class="badge bg-secondary float-end">0%</span></h4>
-                <p id="report-card-p1">Lorem ipsum dolor sit amet, consectetur adipisicing elit...</p>
+                <p id="report-card-p1">Add your information to the <strong>Your Data</strong> and click on the <strong>completed Eagle Required MBs</strong> to get started.</p>
                 <p id="report-card-p2"></p>
                 <p id="report-card-p3"></p>
+            </div>
+        </div>
+    </div>
+    <!-- Eagle Graph row -->
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-sm-8">
+                <h3>Eagle Graph</h3>
+                <canvas id="eagleChart"></canvas>
             </div>
         </div>
     </div>
@@ -212,6 +235,7 @@
           1-2 years to go from New Scout to First Class rank: During this time, scouts mainly complete rank requirements and learn useful survival skills. During this period, a scout’s goal should be to consistently attend troop meetings and learn everything in their Scouts BSA Handbook.
           2 years to go from First Class rank to Life rank: During this time, earning merit badges should be a scout’s top priority (6 badges are required for Star rank, and 5 are required for Life). A scout should also strive to become a leader within their troop.
           About 1-1½  years to go from Life rank to Eagle Scout: During this time, completing their Eagle Scout project and leading their troop should be a scout’s main focus. They’ll also need to complete a total of 21 merit badges to be eligible for their Eagle rank.</p>
+          <p>Chart.js version: <span id="chartVersion"></span></p>
 
     </footer>
 </body>
