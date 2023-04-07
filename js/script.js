@@ -171,7 +171,7 @@ function updateReportCard() {
         }
     } else {
         if(scout.age.years > 0 && scout.age.years < 9) {
-            paragraph1 = 'You are a little to young for Scounts BSA.  You will want to first start at Cub Scouts.  You may find a Cub Scout Pack near you with at <a href="https://beascout.scouting.org/" target="_blank">beascout.scouting.org</a>.<br /><br />';
+            paragraph1 = 'You are a little to young for Scounts BSA.  You will want to first start at Cub Scouts.  You may find a Cub Scout Pack near you at <a href="https://beascout.scouting.org/" target="_blank">beascout.scouting.org</a>.<br /><br />';
 
         } else {
             paragraph1 = "It looks like you have an invalid date.  Enter a correct date to get the calculator working.<br /><br />";
@@ -236,7 +236,7 @@ $( document ).ready(function() {
     /* Tooltips */
     //$( document ).tooltip();
     /* Set defaults.  Remove later */
-    $("#birthday").val("2008-10-15");
+    //$("#birthday").val("2008-09-20");
     //$('#rank option[value="1"]').attr("selected", "selected"); //Set Scout Rank
     let today = moment();
     $("#birthday").max = moment().format();
