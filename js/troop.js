@@ -4,6 +4,7 @@
   'use strict';
   const E = window.Eagle;
   const $ = (s) => document.querySelector(s);
+  const $$ = (q) => [...document.querySelectorAll(q)];
   const DAY = 86400000;
   const DB = 'eagleTroop', STORE = 'kv', KEY = 'troop', YEAR = 365 * DAY;
 
@@ -230,6 +231,20 @@
     ['total', 'MB'], ['eagleCount', 'Eagle req.'], ['eagleVel', 'Velocity needed'], ['last', 'Last activity'],
     ['eagleDate', 'Projected Eagle'], ['status', 'Status'],
   ];
+  const TIPS = {
+    name: 'Name from the report. Click a name to open that scout\'s full dashboard (read-only). Click any column title to sort.',
+    patrol: 'Patrol from the report.',
+    age: 'Age as printed in the report.',
+    grade: 'Estimated school grade from the birthday, using a Sep 1 cutoff. Not in the report, so it may be off by one.',
+    rank: 'Current rank and the date it was earned.',
+    total: 'All merit badges earned: Eagle-required and electives together. Eagle needs 21.',
+    eagleCount: 'Eagle-required slots filled, out of 14. An either/or group (like Emergency Prep or Lifesaving) counts once.',
+    eagleVel: () => `Lower is better. The least work left (badges, time in rank, project) divided by the days left to the average Eagle age (${E.NORM()}). Under 1.0 leaves room for breaks; above 1.0 means rushing. "vs 18" means it is measured to the 18th birthday because the average age is under 6 months away or past.`,
+    last: 'Latest dated entry in the report (rank, badge or requirement). Red if 90+ days ago. Eagle project work has no dates, and the report may be out of date if TroopMaster is not kept current.',
+    eagleDate: 'Earliest likely Eagle date if the scout works steadily from today at the pace the rules allow.',
+    status: 'Ahead / On track / Behind the norm: against the average Eagle age. Behind typical pace: rank is below where a typical scout this age is. At risk: may not finish by 18. No recent activity: no dated entries for 12+ months. Aged out: 18 or older.',
+  };
+  const tip = (k) => { const t = typeof TIPS[k] === 'function' ? TIPS[k]() : TIPS[k]; return t ? `<button type="button" class="info-tip" data-bs-toggle="tooltip" aria-label="About this column" data-bs-title="${esc(t)}">i</button>` : ''; };
   const sortVal = (s, k) => (k === 'rank' ? s.state.rank : k === 'status' ? ['risk', 'slow', 'behind', 'inactive', 'on', 'ahead', 'done', 'aged', 'none'].indexOf(s.status.key)
     : k === 'last' || k === 'eagleDate' ? (s[k] ? +s[k] : 0) : s[k] == null ? -1 : s[k]);
 
@@ -254,7 +269,9 @@
   function renderRoster() {
     const size = +$('#t-size').value, pages = Math.max(1, Math.ceil(view.length / size));
     page = Math.min(page, pages - 1);
-    $('#t-head').innerHTML = COLS.map(([k, n]) => `<th data-k="${k}">${n}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+    $$('#t-head [data-bs-toggle="tooltip"]').forEach((el) => bootstrap.Tooltip.getInstance(el)?.dispose());
+    $('#t-head').innerHTML = COLS.map(([k, n]) => `<th data-k="${k}"><span class="text-nowrap">${n}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}${tip(k)}</span></th>`).join('');
+    $$('#t-head [data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el, { trigger: 'hover focus click', container: 'body' }));
     $('#t-body').innerHTML = view.slice(page * size, page * size + size).map((s, j) => {
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
       return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
@@ -359,7 +376,7 @@
       $('#ipr-status').textContent = 'Troop data cleared from memory and this device.'; $('#ipr-progress-wrap').hidden = true; $('#ipr-file').value = '';
     };
     ['#t-search', '#t-status', '#t-rank', '#t-inactive', '#t-aged', '#t-size'].forEach((s) => $(s).addEventListener('input', () => { page = 0; applyFilters(); }));
-    $('#t-head').onclick = (e) => { const k = e.target.closest('th')?.dataset.k; if (!k) return; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; applyFilters(); };
+    $('#t-head').onclick = (e) => { if (e.target.closest('.info-tip')) return; const k = e.target.closest('th')?.dataset.k; if (!k) return; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; applyFilters(); };
     $('#t-body').onclick = (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; e.preventDefault(); openScout(+tr.dataset.i); };
     $('#t-pages').onclick = (e) => { const a = e.target.closest('a[data-p]'); if (!a) return; e.preventDefault(); const p = +a.dataset.p; if (p >= 0) { page = p; renderRoster(); } };
     const rec = await recall();
