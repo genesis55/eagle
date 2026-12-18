@@ -1,0 +1,356 @@
+/* Troop mode: read a TroopMaster "Individual Progress Report" PDF in the browser.
+   The file never leaves the browser. Emails, phones, BSA IDs and counselors are skipped. */
+(function () {
+  'use strict';
+  const E = window.Eagle;
+  const $ = (s) => document.querySelector(s);
+  const DAY = 86400000;
+  const DB = 'eagleTroop', STORE = 'kv', KEY = 'troop', YEAR = 365 * DAY;
+
+  let scouts = [];      // parsed scouts, memory only unless "remember" is on
+  let view = [];        // filtered + sorted roster
+  let page = 0, sortKey = 'name', sortDir = 1;
+  let current = -1;     // index into view of the scout being shown
+
+  // ---------- Text extraction ----------
+  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+
+  async function readPdf(file, onProgress) {
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const lines = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const tc = await (await pdf.getPage(p)).getTextContent();
+      // Each text item becomes a line; items on the same row are joined only when they touch.
+      let prev = null;
+      tc.items.forEach((it) => {
+        const s = it.str;
+        if (!s.trim()) { prev = null; return; }
+        const x = it.transform[4], y = it.transform[5];
+        if (prev && Math.abs(prev.y - y) < 1 && x - prev.xEnd < 3) { prev.line.s += s; prev.xEnd = x + it.width; return; }
+        const line = { s, page: p };
+        lines.push(line);
+        prev = { line, y, xEnd: x + it.width };
+      });
+      onProgress(p, pdf.numPages);
+    }
+    lines.forEach((l) => { l.s = l.s.replace(/\s+/g, ' ').trim(); });
+    return { lines: lines.filter((l) => l.s), pages: pdf.numPages };
+  }
+
+  // ---------- Parsing ----------
+  const DATE = /^(\d{2})\/(\d{2})\/(\d{2})$/;
+  const toDate = (s) => {
+    const m = DATE.exec(s); if (!m) return null;
+    let y = +m[3]; const cur = new Date().getFullYear() % 100;
+    y += y <= cur + 1 ? 2000 : 1900;
+    const d = new Date(y, +m[1] - 1, +m[2]); return isNaN(d) ? null : d;
+  };
+  const LABELS = ['Name:', 'Email:', 'Patrol:', 'Phone:', 'Rank:', 'Date:', 'Date of Birth:', 'Age:', 'Position:', 'Date Joined Unit:', 'BSA ID:'];
+  const SKIP = new Set(['Email:', 'Phone:', 'BSA ID:']);
+  const RANK_NAMES = { 'scout': 1, 'tenderfoot': 2, 'second class': 3, 'first class': 4, 'star': 5, 'life': 6, 'eagle': 7, 'eagle scout': 7 };
+  const norm = (s) => s.toLowerCase().replace(/[*#]/g, '').replace(/\b(in|the|of|and)\b/g, '').replace(/[^a-z]/g, '');
+  const BADGE_KEY = {}; // normalized name -> {slot, name}
+  E.BADGES.forEach(([slot, names]) => names.forEach((n) => { BADGE_KEY[norm(n)] = { slot, name: n }; }));
+
+  function splitScouts(lines) {
+    const blocks = [];
+    let cur = null;
+    lines.forEach((l, i) => {
+      if (/Troop\s+\S+\s+Individual Progress/i.test(l.s)) {
+        // A header not followed by "Name:" is a continuation page of the same scout.
+        const next = lines.slice(i + 1, i + 3).map((x) => x.s).join(' ');
+        if (cur && !/^Name:/i.test(next)) return;
+        cur = { page: l.page, lines: [] }; blocks.push(cur); return;
+      }
+      if (cur && !/^Page \d+$/i.test(l.s)) cur.lines.push(l.s);
+    });
+    return blocks;
+  }
+
+  function parseScout(L) {
+    const out = { fields: {}, rankDates: {}, reqDates: {}, earned: [], partial: [], dates: [], projectDone: false };
+    let i = 0;
+    // Header label/value pairs (stop at Next Rank or the summary)
+    for (; i < L.length; i++) {
+      const s = L[i];
+      if (/^Next Rank:/i.test(s) || /^Advancement Summary/i.test(s)) break;
+      const lab = LABELS.find((x) => s === x || s.startsWith(x + ' '));
+      if (!lab) continue;
+      let v = s.slice(lab.length).trim();
+      if (!v && i + 1 < L.length && !LABELS.some((x) => L[i + 1].startsWith(x)) && !/^Next Rank:/i.test(L[i + 1])) { v = L[i + 1]; i++; }
+      if (!SKIP.has(lab) && !(lab in out.fields)) out.fields[lab] = v;
+    }
+    // Requirements: a line followed by a date line is complete
+    let inList = false;
+    for (; i < L.length; i++) {
+      const s = L[i];
+      if (/^Advancement Summary/i.test(s)) break;
+      if (/^Next Rank:/i.test(s)) { out.nextRank = s.replace(/^Next Rank:\s*/i, '').replace(/\(.*\)/, '').trim(); continue; }
+      if (/^\*\*Eagle required badges must come/i.test(s)) { inList = true; continue; }
+      const nextIsDate = i + 1 < L.length && DATE.test(L[i + 1]);
+      if (DATE.test(s)) continue;
+      if (nextIsDate && !inList) {
+        const d = toDate(L[i + 1]);
+        out.dates.push(d);
+        if (/^Eagle Project$/i.test(s)) out.projectDone = true;
+        const k = norm(s);
+        if (BADGE_KEY[k]) out.reqDates[k] = d;
+      }
+    }
+    // Advancement summary
+    let total = null, badgeText = '';
+    for (; i < L.length; i++) {
+      const s = L[i];
+      if (/^Partial Merit Badges/i.test(s)) break;
+      let m = /^(\d+) Merit Badges/i.exec(s);
+      if (m) { total = +m[1]; continue; }
+      m = /^(\d{2}\/\d{2}\/\d{2})\s+(.+)$/.exec(s);
+      if (m && RANK_NAMES[m[2].toLowerCase()]) { out.rankDates[RANK_NAMES[m[2].toLowerCase()]] = toDate(m[1]); continue; }
+      if (DATE.test(s) && i + 1 < L.length && RANK_NAMES[L[i + 1].toLowerCase()]) { out.rankDates[RANK_NAMES[L[i + 1].toLowerCase()]] = toDate(s); i++; continue; }
+      if (/^Rank Advancements|^Advancement Summary/i.test(s)) continue;
+      if (total !== null) badgeText += ' ' + s;
+    }
+    out.total = total;
+    out.earned = total === 0 ? [] : badgeText.split(',').map((x) => x.trim()).filter((x) => x && !DATE.test(x) && !/^Page \d+$/i.test(x));
+    // Partial badges
+    let p = null;
+    for (; i < L.length; i++) {
+      let s = L[i];
+      if (/\(\d{4}\)$/.test(s) && /^:\s*\d+%$/.test(L[i + 1] || '')) { s += ' ' + L[i + 1]; i++; }
+      const m = /^(.+?)\s*\((\d{4})\)\s*:\s*(\d+)%$/.exec(s);
+      if (m) { p = { name: m[1], pct: +m[3] }; out.partial.push(p); continue; }
+      if (!p) continue;
+      if (/^Start Date:/i.test(s)) { const d = toDate(s.replace(/^Start Date:\s*/i, '') || L[i + 1] || ''); if (d) p.start = d; }
+      if (/^Last Progress:/i.test(s)) { const d = toDate(s.replace(/^Last Progress:\s*/i, '') || L[i + 1] || ''); if (d) { p.last = d; out.dates.push(d); } }
+    }
+    return out;
+  }
+
+  function estGrade(dob) {
+    const t = new Date();
+    const sy = t.getMonth() >= 7 ? t.getFullYear() : t.getFullYear() - 1; // school year starts in Aug/Sep
+    let age = sy - dob.getFullYear();
+    if (dob.getMonth() > 8 || (dob.getMonth() === 8 && dob.getDate() > 1)) age--; // age on Sep 1
+    const g = age - 5;
+    return g >= 1 && g <= 12 ? g : null;
+  }
+
+  function toScout(raw, page) {
+    const f = raw.fields;
+    const dob = toDate(f['Date of Birth:'] || '');
+    const name = (f['Name:'] || '').trim();
+    if (!name || !dob) return null;
+    const rankName = (f['Rank:'] || '').toLowerCase();
+    let rank = RANK_NAMES[rankName] || 0;
+    Object.keys(raw.rankDates).forEach((k) => { rank = Math.max(rank, +k); });
+    const rd = {};
+    Object.entries(raw.rankDates).forEach(([k, d]) => { if (d) rd[k] = E.iso(d); });
+    if (rank && !rd[rank] && toDate(f['Date:'] || '')) rd[rank] = E.iso(toDate(f['Date:']));
+    // Eagle-required slots from the earned list; extras count as electives
+    const eagleMB = {};
+    let filled = 0;
+    raw.earned.forEach((b) => {
+      const hit = BADGE_KEY[norm(b)];
+      if (hit && !eagleMB[hit.slot]) {
+        const d = raw.reqDates[norm(b)];
+        eagleMB[hit.slot] = { name: hit.name, date: d ? E.iso(d) : '' };
+        filled++;
+      }
+    });
+    const total = raw.total != null ? raw.total : raw.earned.length;
+    const joined = toDate(f['Date Joined Unit:'] || '');
+    const dates = raw.dates.concat(Object.values(raw.rankDates)).filter(Boolean);
+    if (joined) dates.push(joined);
+    const last = dates.length ? new Date(Math.max(...dates.map(Number))) : null;
+    const since = joined || (raw.rankDates[1]) || (dates.length ? new Date(Math.min(...dates.map(Number))) : null);
+    const months = since ? Math.max(1, E.monthsBetween(since, E.today())) : null;
+    const state = {
+      birthday: E.iso(dob), grade: String(estGrade(dob) || ''), rank, rankDates: rd, eagleMB,
+      otherMB: Math.max(0, total - filled), targetEagle: '', project: raw.projectDone ? 3 : 0,
+    };
+    const [lastN, firstN] = name.split(',').map((x) => (x || '').trim());
+    return {
+      page, name, display: firstN ? `${firstN} ${lastN}` : name,
+      patrol: f['Patrol:'] || '', position: f['Position:'] || '', age: +f['Age:'] || null,
+      grade: estGrade(dob), dob, total, eagleCount: filled, velocity: months ? total / months : null,
+      last, partial: raw.partial.map((x) => ({ name: x.name, pct: x.pct, start: x.start ? E.iso(x.start) : '', last: x.last ? E.iso(x.last) : '' })),
+      state,
+    };
+  }
+
+  function analyse(s) {
+    const r = E.computeFor(s.state);
+    s.status = r.o ? r.o.status : { key: 'none', label: '–', cls: 'secondary' };
+    s.eagleDate = r.o ? r.o.eagle : null;
+    s.turns18 = new Date(s.dob.getFullYear() + 18, s.dob.getMonth(), s.dob.getDate());
+    return s;
+  }
+
+  // ---------- Storage (IndexedDB, opt-in) ----------
+  function idb() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  }
+  async function idbOp(mode, fn) {
+    const db = await idb();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, mode); const st = tx.objectStore(STORE);
+      const req = fn(st); tx.oncomplete = () => res(req && req.result); tx.onerror = () => rej(tx.error);
+    });
+  }
+  const strip = (s) => Object.assign({}, s, { status: undefined, eagleDate: undefined, turns18: undefined });
+  async function remember() { await idbOp('readwrite', (st) => st.put({ savedAt: Date.now(), scouts: scouts.map(strip) }, KEY)); }
+  async function forget() { try { await idbOp('readwrite', (st) => st.delete(KEY)); } catch (e) { /* ignore */ } }
+  async function recall() {
+    try {
+      const rec = await idbOp('readonly', (st) => st.get(KEY));
+      if (!rec) return null;
+      if (Date.now() - rec.savedAt > YEAR) { await forget(); return null; }
+      return rec;
+    } catch (e) { return null; }
+  }
+
+  // ---------- UI ----------
+  const fmt = (d) => (d ? E.fmt(d) : '–');
+  const daysAgo = (d) => (d ? Math.floor((E.today() - d) / DAY) : Infinity);
+  const COLS = [
+    ['name', 'Name'], ['patrol', 'Patrol'], ['age', 'Age'], ['grade', 'Grade*'], ['rank', 'Rank'],
+    ['total', 'MB'], ['eagleCount', 'Eagle req.'], ['velocity', 'MB/mo'], ['last', 'Last activity'],
+    ['eagleDate', 'Projected Eagle'], ['status', 'Status'],
+  ];
+  const sortVal = (s, k) => (k === 'rank' ? s.state.rank : k === 'status' ? ['risk', 'behind', 'on', 'ahead', 'done', 'none'].indexOf(s.status.key)
+    : k === 'last' || k === 'eagleDate' ? (s[k] ? +s[k] : 0) : s[k] == null ? -1 : s[k]);
+
+  function setMode(troop) {
+    $('#troop-view').hidden = !troop;
+    $('#indiv-view').hidden = troop;
+    $('#mode-troop').className = 'btn btn-sm ' + (troop ? 'btn-light active' : 'btn-outline-light');
+    $('#mode-me').className = 'btn btn-sm ' + (!troop ? 'btn-light active' : 'btn-outline-light');
+  }
+
+  function showMe() { $('#troop-banner').hidden = true; current = -1; E.exitView(); setMode(false); }
+
+  function applyFilters() {
+    const q = $('#t-search').value.trim().toLowerCase();
+    const st = $('#t-status').value, rk = $('#t-rank').value, inact = $('#t-inactive').checked;
+    view = scouts.filter((s) => (!q || s.name.toLowerCase().includes(q) || s.display.toLowerCase().includes(q) || s.patrol.toLowerCase().includes(q))
+      && (!st || s.status.key === st) && (rk === '' || String(s.state.rank) === rk) && (!inact || daysAgo(s.last) >= 90));
+    view.sort((a, b) => { const x = sortVal(a, sortKey), y = sortVal(b, sortKey); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+    renderRoster();
+  }
+
+  function renderRoster() {
+    const size = +$('#t-size').value, pages = Math.max(1, Math.ceil(view.length / size));
+    page = Math.min(page, pages - 1);
+    $('#t-head').innerHTML = COLS.map(([k, n]) => `<th data-k="${k}">${n}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+    $('#t-body').innerHTML = view.slice(page * size, page * size + size).map((s, j) => {
+      const idx = page * size + j, stale = daysAgo(s.last) >= 90;
+      return `<tr data-i="${idx}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
+        <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
+        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.velocity != null ? s.velocity.toFixed(2) : '–'}</td>
+        <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : fmt(s.eagleDate)}</td>
+        <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
+    }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
+    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff)`;
+    const btn = (p, label, dis, act) => `<li class="page-item ${dis ? 'disabled' : ''} ${act ? 'active' : ''}"><a class="page-link" href="#" data-p="${p}">${label}</a></li>`;
+    let h = btn(page - 1, '‹', page === 0);
+    for (let p = 0; p < pages; p++) if (pages <= 7 || Math.abs(p - page) <= 2 || p === 0 || p === pages - 1) h += btn(p, p + 1, false, p === page);
+    $('#t-pages').innerHTML = h + btn(page + 1, '›', page >= pages - 1);
+  }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function renderSummary() {
+    const by = (f) => scouts.reduce((m, s) => { const k = f(s); m[k] = (m[k] || 0) + 1; return m; }, {});
+    const st = by((s) => s.status.label), rk = by((s) => E.RANKS[s.state.rank]);
+    const stale = scouts.filter((s) => daysAgo(s.last) >= 90).length;
+    const soon = scouts.filter((s) => s.state.rank < 7 && s.turns18 > E.today()).sort((a, b) => a.turns18 - b.turns18).slice(0, 5);
+    $('#troop-summary').innerHTML = `
+      <div class="row g-3">
+        <div class="col-md-4"><h3 class="h6">${scouts.length} scouts by status</h3>${Object.entries(st).map(([k, v]) => `<span class="sum-chip">${k}: <strong>${v}</strong></span>`).join('')}
+          <div class="small mt-1"><span class="text-danger">${stale}</span> with no activity in 90+ days</div></div>
+        <div class="col-md-4"><h3 class="h6">By rank</h3>${E.RANKS.filter((r) => rk[r]).map((r) => `<span class="sum-chip">${r}: <strong>${rk[r]}</strong></span>`).join('')}</div>
+        <div class="col-md-4"><h3 class="h6">Next to turn 18</h3><ul class="small mb-0 ps-3">${soon.map((s) => `<li>${esc(s.display)} — ${fmt(s.turns18)} (${E.RANKS[s.state.rank]})</li>`).join('') || '<li>None</li>'}</ul></div>
+      </div>`;
+    const ranks = [...new Set(scouts.map((s) => s.state.rank))].sort((a, b) => a - b);
+    $('#t-rank').innerHTML = '<option value="">All ranks</option>' + ranks.map((r) => `<option value="${r}">${E.RANKS[r]}</option>`).join('');
+    $('#t-status').innerHTML = '<option value="">All statuses</option>' + [['risk', 'At risk'], ['behind', 'Behind the norm'], ['on', 'On track'], ['ahead', 'Ahead'], ['done', 'Eagle earned']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  }
+
+  function load(list) {
+    scouts = list.map(analyse);
+    $('#troop-body').hidden = !scouts.length;
+    page = 0; renderSummary(); applyFilters();
+  }
+
+  function openScout(i) {
+    if (i < 0 || i >= view.length) return;
+    current = i;
+    const s = view[i];
+    E.viewScout(s.state);
+    setMode(false);
+    $('#mode-me').className = 'btn btn-sm btn-outline-light';
+    const partial = s.partial.length ? `<details class="small mt-1"><summary>${s.partial.length} partial merit badge${s.partial.length > 1 ? 's' : ''}</summary><ul class="mb-0">${s.partial.map((p) => `<li>${esc(p.name)} — ${p.pct}%${p.last ? ', last progress ' + fmt(E.parse(p.last)) : ''}</li>`).join('')}</ul></details>` : '';
+    $('#troop-banner').hidden = false;
+    $('#troop-banner').innerHTML = `<div class="troop-banner"><div class="d-flex flex-wrap align-items-center gap-2">
+      <a href="#" id="tb-back" class="small">← Back to troop</a>
+      <strong class="ms-2">${esc(s.display)}</strong><span class="small text-body-secondary">${esc(s.patrol)}${s.position ? ' · ' + esc(s.position) : ''} · last activity ${fmt(s.last)} · ${i + 1} of ${view.length}</span>
+      <div class="ms-auto btn-group btn-group-sm"><button class="btn btn-outline-secondary" id="tb-prev" ${i === 0 ? 'disabled' : ''}>‹ Prev</button><button class="btn btn-outline-secondary" id="tb-next" ${i >= view.length - 1 ? 'disabled' : ''}>Next ›</button></div></div>
+      <div class="small text-body-secondary">Troop data, shown read-only: changes are not saved and your own scout is untouched. Grade is estimated.</div>${partial}</div>`;
+    $('#tb-back').onclick = (e) => { e.preventDefault(); backToTroop(); };
+    $('#tb-prev').onclick = () => openScout(current - 1);
+    $('#tb-next').onclick = () => openScout(current + 1);
+    window.scrollTo(0, 0);
+  }
+
+  function backToTroop() { $('#troop-banner').hidden = true; current = -1; E.exitView(); setMode(true); }
+
+  async function handleFile(file) {
+    if (!file) return;
+    if (!window.pdfjsLib) { $('#ipr-status').textContent = 'The PDF reader did not load (check the internet connection).'; return; }
+    $('#ipr-progress-wrap').hidden = false; $('#ipr-status').textContent = 'Reading…';
+    try {
+      const { lines, pages } = await readPdf(file, (p, n) => { $('#ipr-progress').style.width = Math.round(p / n * 100) + '%'; });
+      const blocks = splitScouts(lines);
+      const ok = [], bad = [];
+      blocks.forEach((b) => { const s = toScout(parseScout(b.lines), b.page); if (s) ok.push(s); else bad.push(b.page); });
+      load(ok);
+      $('#ipr-status').innerHTML = `Read ${pages} pages: <strong>${ok.length} scouts</strong>.` +
+        (bad.length ? ` <span class="text-danger">Could not read the scout starting on page${bad.length > 1 ? 's' : ''} ${bad.join(', ')}.</span>` : '') +
+        (!blocks.length ? ' <span class="text-danger">This does not look like an Individual Progress Report.</span>' : '');
+      if ($('#troop-remember').checked) await remember();
+    } catch (e) {
+      $('#ipr-status').innerHTML = `<span class="text-danger">Could not read this PDF: ${esc(e.message || e)}</span>`;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    $('#mode-troop').onclick = () => { if (current >= 0) backToTroop(); else setMode(true); };
+    $('#mode-me').onclick = showMe;
+    $('#ipr-file').onchange = (e) => handleFile(e.target.files[0]);
+    const drop = $('#drop');
+    ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', (e) => handleFile(e.dataTransfer.files[0]));
+    $('#troop-remember').onchange = async (e) => { if (e.target.checked && scouts.length) await remember(); else if (!e.target.checked) await forget(); };
+    $('#troop-forget').onclick = async () => {
+      await forget(); scouts = []; view = []; $('#troop-remember').checked = false; $('#troop-body').hidden = true;
+      $('#ipr-status').textContent = 'Troop data cleared from memory and this device.'; $('#ipr-progress-wrap').hidden = true; $('#ipr-file').value = '';
+    };
+    ['#t-search', '#t-status', '#t-rank', '#t-inactive', '#t-size'].forEach((s) => $(s).addEventListener('input', () => { page = 0; applyFilters(); }));
+    $('#t-head').onclick = (e) => { const k = e.target.closest('th')?.dataset.k; if (!k) return; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; applyFilters(); };
+    $('#t-body').onclick = (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; e.preventDefault(); openScout(+tr.dataset.i); };
+    $('#t-pages').onclick = (e) => { const a = e.target.closest('a[data-p]'); if (!a) return; e.preventDefault(); const p = +a.dataset.p; if (p >= 0) { page = p; renderRoster(); } };
+    const rec = await recall();
+    if (rec) {
+      rec.scouts.forEach((s) => { s.dob = new Date(s.dob); s.last = s.last ? new Date(s.last) : null; });
+      $('#troop-remember').checked = true; load(rec.scouts);
+      $('#ipr-status').textContent = `${rec.scouts.length} scouts remembered on this device since ${E.fmt(new Date(rec.savedAt))}.`;
+    }
+  });
+
+  // Exposed for the local fixture test only.
+  window.EagleTroop = { scouts: () => scouts, parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(parseScout(b.lines), b.page)) };
+})();

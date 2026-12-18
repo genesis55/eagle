@@ -100,7 +100,9 @@
   }
   const useLS = storageOK();
 
+  let viewing = false; // true while a troop scout is shown; nothing is saved then
   function save() {
+    if (viewing) return;
     const rec = JSON.stringify({ savedAt: Date.now(), data: state });
     if (useLS) {
       localStorage.setItem(STORE_KEY, rec);
@@ -836,6 +838,31 @@
       },
     });
   }
+
+  // ---------- Hooks for troop mode (js/troop.js) ----------
+  function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
+  window.Eagle = {
+    RANKS, BADGES, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT,
+    computeFor(s) {
+      const own = state;
+      state = Object.assign(blank(), s, { weights: own.weights, parallel: own.parallel });
+      try { const c = counts(); const o = onTrack(); return { c, o, overall: overallPct() }; } finally { state = own; }
+    },
+    viewScout(s) {
+      if (!viewing) $('#clear-btn').hidden = true;
+      viewing = true; state = scoutState(s); whatIf = null;
+      fillForm(); render();
+      $('#saved-text').textContent = 'Viewing troop data. Changes here are not saved.';
+    },
+    exitView() {
+      if (!viewing) return;
+      viewing = false; $('#clear-btn').hidden = false;
+      const rec = load(); state = rec ? Object.assign(blank(), rec.data) : blank(); whatIf = null;
+      fillForm(); render();
+      if (rec) showSaved(rec.savedAt); else $('#saved-text').textContent = 'Nothing saved yet.';
+    },
+    rerender() { renderCharts(); },
+  };
 
   // ---------- Init ----------
   document.addEventListener('DOMContentLoaded', () => {

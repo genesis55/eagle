@@ -58,3 +58,11 @@ img.off { filter: grayscale(1); opacity: .35; }
 .checklist li:last-child { border-bottom: 0; }
 .checklist .tick { width: 1.2rem; color: #adb5bd; flex: none; }
 .checklist li.ok .tick { color: #198754; }
+.mode-switch .btn { min-width: 5.5rem; }
+.dropzone { display: block; border: 2px dashed #9aa5b1; border-radius: .6rem; padding: 1.4rem; text-align: center; cursor: pointer; background: #fafbfc; }
+.dropzone.over { border-color: var(--eagle-navy); background: #e7f0fb; }
+.roster th { cursor: pointer; white-space: nowrap; user-select: none; }
+.roster td { white-space: nowrap; }
+.roster tbody tr { cursor: pointer; }
+.troop-banner { background: #fff8e1; border: 1px solid #f0d78c; border-radius: .6rem; padding: .6rem .8rem; }
+.sum-chip { display: inline-block; padding: .25rem .6rem; border-radius: 999px; background: #eef1f5; margin: 0 .3rem .3rem 0; font-size: .8rem; }

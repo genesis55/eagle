@@ -7,6 +7,18 @@ expire after 365 days; "Clear my data" removes them.
 
 Files: `index.html`, `css/style.css`, `js/app.js`. Bootstrap 5.3 and Chart.js 4 load from jsDelivr.
 
+## Troop mode (TroopMaster)
+
+Switch to **Troop** in the header and drop in a TroopMaster *Individual Progress Report*
+PDF. It is parsed in the browser with pdf.js and never uploaded. Emails, phone numbers,
+BSA IDs and counselor names are skipped. The roster is searchable, sortable and paginated;
+click a scout to see them in the dashboard (read-only; your own saved scout is untouched).
+Troop data stays in memory unless you tick "Remember this troop on this device"
+(IndexedDB, 1-year expiry); "Forget troop data" removes it.
+
+Never commit a real report: `.gitignore` excludes PDFs. A fake report for testing is
+`test/fake-individual-progress-report.pdf`, made by `python3 tools/make-fake-ipr.py`.
+
 ## Run locally
 
 ```bash
