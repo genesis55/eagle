@@ -49,6 +49,36 @@
     'Swimming': 30, 'Hiking': 60, 'Cycling': 60, 'Camping': 60, 'Family Life': 90,
     'Elective (each)': 21,
   };
+  // Artwork: one map from badge/rank name to image path. Swap a path here to use other images.
+  const IMAGES = {
+    'First Aid': 'img/badges/first-aid.svg',
+    'Citizenship in the Community': 'img/badges/cit-community.svg',
+    'Citizenship in the Nation': 'img/badges/cit-nation.svg',
+    'Citizenship in Society': 'img/badges/cit-society.svg',
+    'Citizenship in the World': 'img/badges/cit-world.svg',
+    'Communication': 'img/badges/communication.svg',
+    'Cooking': 'img/badges/cooking.svg',
+    'Personal Fitness': 'img/badges/personal-fitness.svg',
+    'Emergency Preparedness': 'img/badges/emergency-prep.svg',
+    'Lifesaving': 'img/badges/lifesaving.svg',
+    'Environmental Science': 'img/badges/environmental-science.svg',
+    'Sustainability': 'img/badges/sustainability.svg',
+    'Personal Management': 'img/badges/personal-management.svg',
+    'Swimming': 'img/badges/swimming.svg',
+    'Hiking': 'img/badges/hiking.svg',
+    'Cycling': 'img/badges/cycling.svg',
+    'Camping': 'img/badges/camping.svg',
+    'Family Life': 'img/badges/family-life.svg',
+    'Elective': 'img/badges/elective.svg',
+    'Scout': 'img/ranks/scout.svg',
+    'Tenderfoot': 'img/ranks/tenderfoot.svg',
+    'Second Class': 'img/ranks/second-class.svg',
+    'First Class': 'img/ranks/first-class.svg',
+    'Star': 'img/ranks/star.svg',
+    'Life': 'img/ranks/life.svg',
+    'Eagle': 'img/ranks/eagle.svg',
+  };
+  const icon = (name, cls) => IMAGES[name] ? `<img src="${IMAGES[name]}" alt="" class="${cls}" width="32" height="32">` : '';
   const PROJECT_DAYS = [180, 150, 120, 45, 0]; // remaining project days by stage
   const LOWER_RANK_DAYS = 45;                  // days per remaining rank below First Class
   const BOARD_DAYS = 14;                       // paperwork + board of review
@@ -350,18 +380,18 @@
     }
     $('#rank').innerHTML = RANKS.map((n, i) => `<option value="${i}">${n}${i >= 5 && i <= 6 ? ' Scout' : i === 7 ? ' Scout' : ''}</option>`).join('');
     $('#rank-dates').innerHTML = RANKS.slice(1).map((n, i) =>
-      `<div class="col-6"><label class="form-label small mb-0" for="rd${i + 1}">${n}</label>` +
+      `<div class="col-6"><label class="form-label small mb-0" for="rd${i + 1}">${icon(n, 'rank-icon')}${n}</label>` +
       `<input type="date" class="form-control form-control-sm rank-date" id="rd${i + 1}" data-rank="${i + 1}"></div>`).join('');
     $('#badge-list').innerHTML = BADGES.map(([letter, names]) => {
       const opts = names.map((n, j) =>
         `<div class="form-check"><input class="form-check-input mb-check" type="checkbox" id="mb-${letter}-${j}" data-slot="${letter}" value="${n}">` +
-        `<label class="form-check-label" for="mb-${letter}-${j}">${n}</label></div>`).join(names.length > 1 ? '<span class="text-body-secondary small">or</span>' : '');
+        `<label class="form-check-label" for="mb-${letter}-${j}">${icon(n, 'mb-icon')}${n}</label></div>`).join(names.length > 1 ? '<span class="text-body-secondary small">or</span>' : '');
       return `<li data-slot="${letter}"><span class="letter">${letter}.${names.length > 1 ? '*' : ''}</span><div class="opts">${opts}</div>` +
         `<input type="date" class="form-control form-control-sm mb-date" data-slot="${letter}" aria-label="Date earned" title="Date earned (optional)"></li>`;
     }).join('');
     $('#facts-table').innerHTML = RANKS.slice(1).map((n, i) => {
       const r = RULES[i + 1];
-      return `<tr><td>${n}</td><td>${r.mb ? r.mb + ' (' + r.emb + ' ER)' : '–'}</td><td>${r.tenure ? r.tenure + ' mo' : '–'}</td><td>${r.typical ? r.typical + ' mo' : '–'}</td></tr>`;
+      return `<tr><td class="text-nowrap">${icon(n, 'rank-icon')}${n}</td><td>${r.mb ? r.mb + ' (' + r.emb + ' ER)' : '–'}</td><td>${r.tenure ? r.tenure + ' mo' : '–'}</td><td>${r.typical ? r.typical + ' mo' : '–'}</td></tr>`;
     }).join('');
   }
 
@@ -461,6 +491,8 @@
     $('#emb-pct').textContent = pct + '%';
     $('#emb-bar').style.width = pct + '%';
     $$('#badge-list > li').forEach((li) => li.classList.toggle('done', !!state.eagleMB[li.dataset.slot]));
+    $$('.mb-check').forEach((el) => { const im = el.parentElement.querySelector('img'); if (im) im.classList.toggle('off', !el.checked); });
+    $$('#rank-dates img, #facts-table img').forEach((im, i) => im.classList.toggle('off', (i % 7) + 1 > r));
     const msg = $('#badge-msg');
     let m = '', cls = '';
     if (c.emb >= 14) { m = 'All 14 Eagle-required badges done — congratulations!'; cls = 'alert-success'; }
@@ -527,8 +559,8 @@
     const n = Math.min(7, r + 1);
     const rule = RULES[n];
     $('#next-rank-card').innerHTML = (r >= 7
-      ? '<h2 class="h5">Eagle Scout</h2><p>You made it. Consider Eagle Palms for extra badges and tenure after Eagle.</p>'
-      : `<div class="small text-uppercase text-body-secondary">Your next rank</div><h2 class="h4">${RANKS[n]}</h2>` +
+      ? '<h2 class="h5">' + icon('Eagle', 'rank-icon big') + 'Eagle Scout</h2><p>You made it. Consider Eagle Palms for extra badges and tenure after Eagle.</p>'
+      : `<div class="small text-uppercase text-body-secondary">Your next rank</div><h2 class="h4">${icon(RANKS[n], 'rank-icon big')}${RANKS[n]}</h2>` +
         `<p>${RANK_NOTES[n]}</p>` +
         (rule.mb ? `<p class="small mb-1">Badges: ${rule.mb} total, ${rule.emb} Eagle-required.</p>` : '') +
         (rule.tenure ? `<p class="small mb-1">Tenure: ${rule.tenure} months active in ${RANKS[n - 1]}.</p>` : '') +
@@ -558,6 +590,12 @@
   };
   if (window.Chart) Chart.register(vlinePlugin);
 
+  const pointImgs = {};
+  function rankPoint(k, size) {
+    const key = k + ':' + size;
+    if (!pointImgs[key]) { const im = new Image(size, size); im.src = IMAGES[RANKS[k]]; im.onload = () => renderCharts(); pointImgs[key] = im; }
+    return pointImgs[key];
+  }
   function vlines() {
     const L = [{ x: today(), label: 'Today', color: '#6c757d' }];
     const dl = deadline();
@@ -605,9 +643,9 @@
       type: 'line',
       data: {
         datasets: [
-          { label: 'Your ranks', data: earned, borderColor: '#12355b', backgroundColor: '#12355b', pointRadius: 5, tension: 0 },
+          { label: 'Your ranks', data: earned, borderColor: '#12355b', backgroundColor: '#12355b', pointStyle: earned.map((p) => rankPoint(p.y, 22)), pointRadius: 11, tension: 0 },
           { label: 'Typical pace', data: typical, borderColor: '#9aa5b1', backgroundColor: '#9aa5b1', borderDash: [2, 3], pointRadius: 2 },
-          { label: 'Projection', data: projPts, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 4, pointStyle: 'rectRot' },
+          { label: 'Projection', data: projPts, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointStyle: projPts.map((p, i) => (i ? rankPoint(p.y, 16) : false)), pointRadius: 8 },
         ],
       },
       options: {

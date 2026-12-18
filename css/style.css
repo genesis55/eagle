@@ -43,3 +43,7 @@ body { background: #f4f6f9; }
 .gauge-scale span:first-child { transform: none; }
 .gauge-scale span:last-child { transform: translateX(-100%); }
 .w-input { width: 5rem; }
+.mb-icon, .rank-icon { width: 28px; height: 28px; margin-right: .4rem; vertical-align: middle; transition: filter .2s, opacity .2s; }
+.rank-icon { width: 22px; height: 22px; }
+.rank-icon.big { width: 40px; height: 40px; }
+img.off { filter: grayscale(1); opacity: .35; }
