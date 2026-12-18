@@ -30,7 +30,6 @@
     ['a', ['First Aid']],
     ['b', ['Citizenship in the Community']],
     ['c', ['Citizenship in the Nation']],
-    ['d', ['Citizenship in Society'], true],
     ['e', ['Citizenship in the World']],
     ['f', ['Communication']],
     ['g', ['Cooking']],
@@ -41,6 +40,7 @@
     ['l', ['Swimming', 'Hiking', 'Cycling']],
     ['m', ['Camping']],
     ['n', ['Family Life']],
+    ['d', ['Citizenship in Society'], true], // optional 14th: only if already earned
   ];
   // Typical days to finish each badge (tracking requirements make some long). Editable on the On Track tab.
   const CORE = BADGES.filter((b) => !b[2]);
@@ -589,7 +589,7 @@
         `<div class="form-check"><input class="form-check-input mb-check" type="checkbox" id="mb-${letter}-${j}" data-slot="${letter}" value="${n}">` +
         `<label class="form-check-label" for="mb-${letter}-${j}">${icon(n, 'mb-icon')}${n}</label></div>`).join(names.length > 1 ? '<span class="text-body-secondary small">or</span>' : '');
       const optional = BADGES.find((b) => b[0] === letter)[2];
-      return `<li data-slot="${letter}"${optional ? ' class="optional"' : ''}><span class="letter">${optional ? '' : letter + '.'}${names.length > 1 ? '*' : ''}</span><div class="opts">${opts}${optional ? '<span class="small text-body-secondary ms-1">discontinued 2026: tick only if already earned</span><button type="button" class="info-tip" data-bs-toggle="tooltip" aria-label="About Citizenship in Society" data-bs-title="Discontinued Feb 27, 2026 and no longer needed for Eagle. Scouts who started it before then may finish it by Dec 31, 2026. If earned, it still counts toward the 21 badges and toward the Eagle-required counts for Star and Life.">i</button>' : ''}</div>` +
+      return `<li data-slot="${letter}"${optional ? ' class="optional"' : ''}><span class="letter">${optional ? '' : letter + '.'}${names.length > 1 ? '*' : ''}</span><div class="opts">${opts}${optional ? '<span class="small text-body-secondary ms-1">optional 14th: discontinued 2026, tick only if already earned</span><button type="button" class="info-tip" data-bs-toggle="tooltip" aria-label="About Citizenship in Society" data-bs-title="Discontinued Feb 27, 2026 and no longer needed for Eagle. Life Scouts who started it before then may finish it by Dec 31, 2026 and, with council approval, use it for Eagle as a 14th Eagle-required badge (14 + 7 = 21). If earned, it still counts toward the 21 badges and toward the Eagle-required counts for Star and Life.">i</button>' : ''}</div>` +
         `<input type="date" class="form-control form-control-sm mb-date" data-slot="${letter}" aria-label="Date earned" title="Date earned (optional)"></li>`;
     }).join('');
   }
