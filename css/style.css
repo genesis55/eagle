@@ -71,3 +71,8 @@ img.off { filter: grayscale(1); opacity: .35; }
 .tm-help li { margin-bottom: .75rem; }
 .help-shot { display: block; width: 520px; max-width: 100%; height: auto; margin-top: .4rem; border: 1px solid #dee2e6; border-radius: .4rem; }
 .help-shot.small-shot { width: 260px; }
+.kpi-pill { margin-top: .2rem; min-height: 1.3rem; }
+.kpi-pill .badge { font-weight: 600; white-space: normal; text-align: left; }
+.kpi-pill .text-bg-light { border: 1px solid #dee2e6; color: #495057 !important; }
+.kpi.kpi-met { background: #e9f7ef; box-shadow: inset 0 0 0 2px #198754; }
+.kpi.kpi-met .kpi-value { color: #146c43; }

@@ -7,7 +7,7 @@
   <title>Eagle Scout Calculator</title>
   <meta name="description" content="Plan and track a scout's path to the Eagle Scout rank: ranks, merit badges, and time left before 18.">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=13" rel="stylesheet">
+  <link href="css/style.css?v=15" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -89,10 +89,11 @@
   <!-- KPI strip, always visible -->
   <section class="container mt-3">
     <div class="row g-2 g-md-3 kpis">
-      <div class="col-6 col-md-3"><div class="kpi"><div class="kpi-label">Rank</div><div class="kpi-value" id="kpi-rank">–</div></div></div>
-      <div class="col-6 col-md-3"><div class="kpi"><div class="kpi-label">Merit badges</div><div class="kpi-value" id="kpi-mb">0 / 21</div></div></div>
-      <div class="col-6 col-md-3"><div class="kpi"><div class="kpi-label">Eagle-required</div><div class="kpi-value" id="kpi-emb">0 / 14</div></div></div>
-      <div class="col-6 col-md-3"><div class="kpi"><div class="kpi-label">Overall</div><div class="kpi-value" id="kpi-overall">0%</div></div></div>
+      <div class="col-6 col-md"><div class="kpi" id="kpi-rank-box"><div class="kpi-label">Rank</div><div class="kpi-value" id="kpi-rank">–</div><div class="kpi-pill" id="kpi-rank-pill"></div></div></div>
+      <div class="col-6 col-md"><div class="kpi" id="kpi-mb-box"><div class="kpi-label">Merit badges</div><div class="kpi-value" id="kpi-mb">0 / 21</div><div class="kpi-pill" id="kpi-mb-pill"></div></div></div>
+      <div class="col-6 col-md"><div class="kpi" id="kpi-emb-box"><div class="kpi-label">Eagle-required</div><div class="kpi-value" id="kpi-emb">0 / 14</div><div class="kpi-pill" id="kpi-emb-pill"></div></div></div>
+      <div class="col-6 col-md"><div class="kpi"><div class="kpi-label">Overall</div><div class="kpi-value" id="kpi-overall">0%</div></div></div>
+      <div class="col-12 col-md"><div class="kpi" id="kpi-vel-box"><div class="kpi-label">Eagle velocity</div><div class="kpi-value" id="kpi-vel">–</div><div class="kpi-pill" id="kpi-vel-pill"></div></div></div>
     </div>
     <div id="welcome" class="alert alert-primary mt-3 mb-0 small" role="status">
       Welcome! Start in <strong>Your Data</strong>, then tick off finished badges in <strong>Merit Badges</strong>.
@@ -302,7 +303,7 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=13"></script>
-  <script src="js/troop.js?v=13"></script>
+  <script src="js/app.js?v=15"></script>
+  <script src="js/troop.js?v=15"></script>
 </body>
 </html>

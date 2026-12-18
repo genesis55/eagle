@@ -221,6 +221,24 @@
     return { pts, eagle, fits: !dl || eagle <= dl };
   }
 
+  // Header pills: which rank's requirement is met, and the on-track velocity.
+  function renderKpiPills(c, r) {
+    const pill = (id, html, cls) => { const el = $('#' + id); el.innerHTML = html ? `<span class="badge rounded-pill text-bg-${cls}">${html}</span>` : ''; };
+    const metFor = (n, key) => [7, 6, 5].find((k) => n >= RULES[k][key]);
+    const box = (id, on) => $('#' + id).classList.toggle('kpi-met', on);
+    box('kpi-rank-box', r >= 7);
+    pill('kpi-rank-pill', r >= 7 ? '✓ Eagle earned' : `Next: ${RANKS[r + 1]}`, r >= 7 ? 'success' : 'light');
+    const mb = metFor(Math.min(c.towardEagle, 21), 'mb'), emb = metFor(c.emb, 'emb');
+    box('kpi-mb-box', mb === 7); box('kpi-emb-box', emb === 7);
+    pill('kpi-mb-pill', mb ? `✓ Met for ${RANKS[mb]}` : `${6 - Math.min(c.towardEagle, 6)} more for Star`, mb === 7 ? 'success' : mb ? 'primary' : 'light');
+    pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.emb} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
+    const o = onTrack();
+    if (!o) { $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
+    $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : (o.toBench > 0 && isFinite(o.velocity) ? o.velocity.toFixed(2) : 'past 17y1m');
+    pill('kpi-vel-pill', o.status.label, o.status.cls);
+    box('kpi-vel-box', o.status.key === 'done' || o.status.key === 'ahead' || o.status.key === 'on');
+  }
+
   // ---------- On-track model ----------
   const W = (name) => { const v = state.weights[name]; return v === undefined || v === '' ? DEFAULT_WEIGHTS[name] : Math.max(0, +v); };
   function benchmark() { const bd = parse(state.birthday); if (!bd) return null; const d = new Date(bd); d.setFullYear(d.getFullYear() + 17); d.setMonth(d.getMonth() + 1); return d; }
@@ -493,6 +511,7 @@
     $('#kpi-mb').textContent = c.total + ' / 21';
     $('#kpi-emb').textContent = c.emb + ' / 14';
     $('#kpi-overall').textContent = overallPct() + '%';
+    renderKpiPills(c, r);
     $('#welcome').hidden = !!(state.birthday || c.total || r);
 
     // header countdown
@@ -709,7 +728,7 @@
         ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
         ctx.setLineDash([]); ctx.fillStyle = l.color; ctx.font = '11px system-ui, sans-serif';
         ctx.textAlign = px > a.right - 60 ? 'right' : 'left';
-        ctx.fillText(l.label, px + (ctx.textAlign === 'right' ? -4 : 4), a.top + 12 + (l.row || 0) * 13);
+        ctx.fillText(l.label, px + (ctx.textAlign === 'right' ? -4 : 4), a.bottom - 6 - (l.row || 0) * 13);
         ctx.restore();
       });
     },
@@ -740,8 +759,14 @@
     charts[id] = new Chart(canvas, config);
   }
 
+  // Year ticks with the scout's age on Jan 1 of that year underneath.
   function timeScale(min, max) {
-    return { type: 'time', min: +min, max: +max, time: { unit: 'year', tooltipFormat: 'MMM d, yyyy' }, grid: { color: '#eee' } };
+    const bd = parse(state.birthday);
+    return {
+      type: 'time', min: +min, max: +max, time: { unit: 'year', tooltipFormat: 'MMM d, yyyy' }, grid: { color: '#eee' },
+      ticks: { callback: (v) => { const d = new Date(v); const y = d.getFullYear(); if (!bd) return String(y);
+        let a = y - bd.getFullYear(); if (bd.getMonth() > 0 || bd.getDate() > 1) a--; return a >= 0 ? [String(y), 'age ' + a] : String(y); } },
+    };
   }
 
   function renderCharts() {
@@ -779,7 +804,7 @@
         interaction: { mode: 'nearest', intersect: false },
         scales: {
           x: timeScale(xmin, xmax),
-          y: { min: 0, max: 7, grace: 0, ticks: { stepSize: 1, callback: (v) => (v >= 1 ? RANKS[v] : '') } },
+          y: { min: 0.5, max: 7.5, afterBuildTicks: (ax) => { ax.ticks = [1, 2, 3, 4, 5, 6, 7].map((v) => ({ value: v })); }, ticks: { callback: (v) => RANKS[v] || '' } },
         },
         plugins: {
           vlines: { lines: vlines() },
