@@ -1,4 +1,4 @@
-/* Eagle Scout Dashboard — plain JS, no build step. */
+/* Eagle Scout Calculator — plain JS, no build step. */
 (function () {
   'use strict';
 
