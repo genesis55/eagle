@@ -515,6 +515,8 @@
       setAvgAge(v >= 14 && v < 18 ? v : NORM_DEFAULT); syncNorm(); render();
       document.dispatchEvent(new Event('eagle:norm'));
     });
+    $$('[data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el, { trigger: 'hover focus click' }));
+    $('#goto-mb').addEventListener('click', (e) => { e.preventDefault(); bootstrap.Tab.getOrCreateInstance($('[data-bs-target="#tab-badges"]')).show(); });
     $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
     $('#clear-btn').addEventListener('click', () => {
       if (!confirm('Clear all saved data for this scout from this browser?')) return;
