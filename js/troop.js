@@ -259,7 +259,7 @@
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
       return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
         <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
-        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.inactive ? '–' : s.eagleVel != null ? s.eagleVel.toFixed(2) : 'past ' + E.NORM()}</td>
+        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.inactive ? '–' : s.eagleVel != null ? E.velTxt(s.eagleVel) : 'past ' + E.NORM()}</td>
         <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
@@ -288,7 +288,7 @@
       </div>`;
     const ranks = [...new Set(scouts.map((s) => s.state.rank))].sort((a, b) => a - b);
     $('#t-rank').innerHTML = '<option value="">All ranks</option>' + ranks.map((r) => `<option value="${r}">${E.RANKS[r]}</option>`).join('');
-    $('#t-status').innerHTML = '<option value="">All statuses</option>' + [['risk', 'At risk'], ['slow', 'Behind typical pace'], ['inactive', 'Inactive (12+ months)'], ['behind', 'Behind the norm'], ['on', 'On track'], ['ahead', 'Ahead'], ['done', 'Eagle earned'], ['aged', 'Aged out (18+)']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+    $('#t-status').innerHTML = '<option value="">All statuses</option>' + [['risk', 'At risk'], ['slow', 'Behind typical pace'], ['inactive', 'No recent activity (12+ months)'], ['behind', 'Behind the norm'], ['on', 'On track'], ['ahead', 'Ahead'], ['done', 'Eagle earned'], ['aged', 'Aged out (18+)']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   }
 
   function load(list) {

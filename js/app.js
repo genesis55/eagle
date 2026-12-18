@@ -134,6 +134,8 @@
     else if (rec && useLS) localStorage.removeItem(NORM_KEY);
   } catch (e) { /* ignore */ }
   const NORM = () => String(+avgAge.toFixed(2));
+  // Velocity explodes as the norm date nears; above 5 the exact number means nothing.
+  const velTxt = (v) => (!isFinite(v) ? '∞' : v > 5 ? '5+' : v.toFixed(2));
   function setAvgAge(v) {
     avgAge = v;
     if (!useLS) return;
@@ -252,7 +254,7 @@
     $('#kpi-mb-rate').textContent = left ? `${left} more for Eagle` : '';
     const o = onTrack();
     if (!o) { $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
-    $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : (o.toBench > 0 && isFinite(o.velocity) ? o.velocity.toFixed(2) : 'past ' + NORM());
+    $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : (o.toBench > 0 && isFinite(o.velocity) ? velTxt(o.velocity) : 'past ' + NORM());
     pill('kpi-vel-pill', o.status.label, o.status.cls);
     box('kpi-vel-box', o.status.key === 'done' || o.status.key === 'ahead' || o.status.key === 'on');
   }
@@ -330,7 +332,7 @@
     const lastAct = parse(state.lastActivity);
     const idle = lastAct ? daysBetween(lastAct, t) : 0;
     if (r >= 7) status = { key: 'done', label: 'Eagle earned', cls: 'success' };
-    else if (idle >= 365) status = { key: 'inactive', label: 'Inactive', cls: 'secondary' };
+    else if (idle >= 365 && missing.length) status = { key: 'inactive', label: 'No recent activity', cls: 'secondary' };
     else if (eagle > dl || toDl <= 0 || fill18 > 0.8) status = { key: 'risk', label: 'At risk', cls: 'danger' };
     else if (r < expected) status = { key: 'slow', label: 'Behind typical pace', cls: 'warning' };
     else if (velocity < 0.8) status = { key: 'ahead', label: 'Ahead of the norm', cls: 'success' };
@@ -343,11 +345,11 @@
       const chain = badgeDays >= rankDays
         ? `badges set the pace: ${embLeft} Eagle-required${long ? ` incl. ${long} × 90-day tracking` : ''}${elecNeed ? ` + ${elecNeed} elective${elecNeed > 1 ? 's' : ''}` : ''}`
         : `rank chain sets the pace: ${o_lifeTxt(r, lifeTenureEnd, projDays, t)}`;
-      const vt = isFinite(velocity) ? velocity.toFixed(2) : '∞';
+      const vt = velTxt(velocity);
       status.reason = eagle > dl ? `Projected ${fmt(eagle)} is after the 18th birthday; ${chain}.`
         : `${toBench > 0 ? `Eagle velocity ${vt} vs ${NORM()} (${critical} days of work ÷ ${toBench} days)` : `${NORM()} norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
       if (status.key === 'slow') status.reason = `A typical scout this age holds ${RANKS[expected]}; this scout holds ${RANKS[r]}. ` + status.reason;
-      if (status.key === 'inactive') status.reason = `No recorded activity for ${Math.floor(idle / 30.44)} months (last ${fmt(lastAct)}). The projection below assumes steady work starting today. ` + status.reason;
+      if (status.key === 'inactive') status.reason = `No dated activity in the report for ${Math.floor(idle / 30.44)} months (last ${fmt(lastAct)}); the scout may still be active if TroopMaster is not up to date. The projection below assumes steady work starting today. ` + status.reason;
     } else status.reason = '';
     return { t, bm, dl, toBench, toDl, rankParts, lifeDate, lifeTenureEnd, projectEnd, projDays, rankDays, rankEnd,
       missing, par, sum, longest, badgeDays, critical, eagle, velocity, status, r };
@@ -400,7 +402,7 @@
     const o = onTrack();
     if (!o) { box.innerHTML = '<p>Enter a birthday in <strong>Your Data</strong> to see how you compare with the norm.</p>'; return; }
     const v = o.velocity;
-    const vTxt = isFinite(v) ? v.toFixed(2) : '∞';
+    const vTxt = velTxt(v);
     const pos = Math.min(100, (isFinite(v) ? v : 2) / 2 * 100);
     const card = (label, val, sub) => `<div class="col-6 col-md-3"><div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value">${val}</div><div class="small text-body-secondary">${sub}</div></div></div>`;
     const w = warnings(o);
@@ -425,7 +427,7 @@
       ${reasonHtml(o.status)}
       <div class="gauge" role="img" aria-label="Eagle velocity ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
       <div class="gauge-scale small text-body-secondary"><span data-left="0">0</span><span data-left="40">0.8</span><span data-left="50">1.0</span><span data-left="100">2+</span></div>
-      <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span> · <span class="text-warning-emphasis">Behind typical pace: below the rank a typical scout holds at this age</span> · <span class="text-body-secondary">Inactive: no activity for 12+ months</span></div>
+      <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span> · <span class="text-warning-emphasis">Behind typical pace: below the rank a typical scout holds at this age</span> · <span class="text-body-secondary">No recent activity: no dated activity in the report for 12+ months (the report may be out of date; not used once every badge is in)</span></div>
       <h3 class="h6">Warnings</h3>
       ${w.length ? '<ul class="list-unstyled">' + w.map((x) => `<li class="alert alert-${x.cls} py-2 small mb-2">${x.html}</li>`).join('') + '</ul>' : '<p class="small">No warnings.</p>'}
       <h3 class="h6 mt-3">How the score works</h3>
@@ -747,7 +749,7 @@
     $('#whatif-val').textContent = whatIf;
     const o = onTrack(whatIf);
     out.innerHTML = `${o.missing.length} badges left at ${whatIf}/month take about <strong>${Math.round(o.badgeDays)} days</strong>; the rank chain takes ${o.rankDays} days.
-      Projected Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), Eagle velocity ${isFinite(o.velocity) ? o.velocity.toFixed(2) : '∞'}
+      Projected Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), Eagle velocity ${velTxt(o.velocity)}
       <span class="badge text-bg-${o.status.cls}" id="whatif-status">${o.status.label}</span>${reasonHtml(o.status)}`;
   }
 
@@ -913,7 +915,7 @@
   // ---------- Hooks for troop mode (js/troop.js) ----------
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {
-    RANKS, BADGES, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM,
+    RANKS, BADGES, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt,
     computeFor(s) {
       const own = state;
       state = Object.assign(blank(), s, { weights: own.weights, parallel: own.parallel });
