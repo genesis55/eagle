@@ -125,6 +125,22 @@
       return rec;
     } catch (e) { clearStore(); return null; }
   }
+  // Site-wide average Eagle age (years). Kept on this device with the same one-year expiry.
+  const NORM_KEY = 'eagleScoutCalculator.avgAge', NORM_DEFAULT = 17.2;
+  let avgAge = NORM_DEFAULT;
+  try {
+    const rec = useLS && JSON.parse(localStorage.getItem(NORM_KEY) || 'null');
+    if (rec && Date.now() - rec.savedAt < 365 * DAY_MS && rec.v >= 14 && rec.v < 18) avgAge = rec.v;
+    else if (rec && useLS) localStorage.removeItem(NORM_KEY);
+  } catch (e) { /* ignore */ }
+  const NORM = () => String(+avgAge.toFixed(2));
+  function setAvgAge(v) {
+    avgAge = v;
+    if (!useLS) return;
+    if (v === NORM_DEFAULT) localStorage.removeItem(NORM_KEY);
+    else localStorage.setItem(NORM_KEY, JSON.stringify({ v, savedAt: Date.now() }));
+  }
+
   function clearStore() {
     if (useLS) localStorage.removeItem(STORE_KEY);
     document.cookie = STORE_KEY + '=; max-age=0; path=/';
@@ -236,14 +252,14 @@
     $('#kpi-mb-rate').textContent = left ? `${left} more for Eagle` : '';
     const o = onTrack();
     if (!o) { $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
-    $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : (o.toBench > 0 && isFinite(o.velocity) ? o.velocity.toFixed(2) : 'past 17y1m');
+    $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : (o.toBench > 0 && isFinite(o.velocity) ? o.velocity.toFixed(2) : 'past ' + NORM());
     pill('kpi-vel-pill', o.status.label, o.status.cls);
     box('kpi-vel-box', o.status.key === 'done' || o.status.key === 'ahead' || o.status.key === 'on');
   }
 
   // ---------- On-track model ----------
   const W = (name) => { const v = state.weights[name]; return v === undefined || v === '' ? DEFAULT_WEIGHTS[name] : Math.max(0, +v); };
-  function benchmark() { const bd = parse(state.birthday); if (!bd) return null; const d = new Date(bd); d.setFullYear(d.getFullYear() + 17); d.setMonth(d.getMonth() + 1); return d; }
+  function benchmark() { const bd = parse(state.birthday); if (!bd) return null; return addMonths(bd, avgAge * 12); }
   const daysBetween = (a, b) => Math.round((b - a) / DAY_MS);
 
   /* Remaining work, in days, along the critical path:
@@ -253,7 +269,7 @@
                      (never less than the single longest badge)
        work = max(rank chain, badge chain) + board of review
      Ranks and badges run at the same time, so the longer chain sets the date, not the sum. */
-  // Typical pace: from the Scout date (or age 11) to Eagle at 17y1m, split in RULES[k].typical proportions.
+  // Typical pace: from the Scout date (or age 11) to Eagle at the average Eagle age, split in RULES[k].typical proportions.
   function typicalLine(bd) {
     const start = parse(state.rankDates[1]) || new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate());
     const end = benchmark();
@@ -306,7 +322,7 @@
     const toBench = daysBetween(t, bm), toDl = daysBetween(t, dl);
     const velocity = r >= 7 ? 0 : (toBench > 0 ? critical / toBench : Infinity);
     let status;
-    // At risk is judged against the 18th birthday; the other labels against the 17y1m norm.
+    // At risk is judged against the 18th birthday; the other labels against the average-age norm.
     const fill18 = r >= 7 ? 0 : (toDl > 0 ? critical / toDl : Infinity);
     // Progress check: rank a typical scout holds by now (from the Scout date, or age 11), per the Path Graph's typical line.
     let expected = 0;
@@ -329,7 +345,7 @@
         : `rank chain sets the pace: ${o_lifeTxt(r, lifeTenureEnd, projDays, t)}`;
       const vt = isFinite(velocity) ? velocity.toFixed(2) : '∞';
       status.reason = eagle > dl ? `Projected ${fmt(eagle)} is after the 18th birthday; ${chain}.`
-        : `${toBench > 0 ? `Eagle velocity ${vt} vs 17y1m (${critical} days of work ÷ ${toBench} days)` : `17y1m norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
+        : `${toBench > 0 ? `Eagle velocity ${vt} vs ${NORM()} (${critical} days of work ÷ ${toBench} days)` : `${NORM()} norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
       if (status.key === 'slow') status.reason = `A typical scout this age holds ${RANKS[expected]}; this scout holds ${RANKS[r]}. ` + status.reason;
       if (status.key === 'inactive') status.reason = `No recorded activity for ${Math.floor(idle / 30.44)} months (last ${fmt(lastAct)}). The projection below assumes steady work starting today. ` + status.reason;
     } else status.reason = '';
@@ -363,14 +379,14 @@
       if (state.eagleMB[slot]) return;
       const startBy = new Date(+o.bm - (W(n) + BOARD_DAYS) * DAY_MS);
       const cls = startBy < t ? 'danger' : 'warning';
-      push(cls, `${n} needs about ${W(n)} days of tracking; start by <strong>${fmt(startBy)}</strong> to finish by the 17y1m norm${startBy < t ? ' — start now' : ''}.`);
+      push(cls, `${n} needs about ${W(n)} days of tracking; start by <strong>${fmt(startBy)}</strong> to finish by the ${NORM()} norm${startBy < t ? ' — start now' : ''}.`);
     });
     if (state.project < 2) {
       const by = new Date(+o.bm - (PROJECT_DAYS[state.project] + BOARD_DAYS) * DAY_MS);
       push(by < t ? 'danger' : 'warning', `Eagle project (${PROJECT[state.project].toLowerCase()}): about ${PROJECT_DAYS[state.project]} days left; get going by <strong>${fmt(by)}</strong>${by < t ? ' — that date has passed, start now' : ''}.`);
     }
     if (o.eagle > o.dl) push('danger', `Projected Eagle ${fmt(o.eagle)} is <strong>after the 18th birthday</strong> (${fmt(o.dl)}). Talk with your Scoutmaster now.`);
-    else if (o.eagle > o.bm) push('warning', `Projected Eagle ${fmt(o.eagle)} is after the average Eagle age of 17y1m (${fmt(o.bm)}), but before 18.`);
+    else if (o.eagle > o.bm) push('warning', `Projected Eagle ${fmt(o.eagle)} is after the average Eagle age of ${NORM()} (${fmt(o.bm)}), but before 18.`);
     return W2;
   }
 
@@ -395,11 +411,11 @@
         <li><strong>Badge chain: ${o.badgeDays} days.</strong> ${o.missing.length} badges still needed, ${o.sum} difficulty-days in all ÷ ${o.par} worked at once
           = ${Math.round(o.sum / o.par)}, but never less than the longest single badge (${o.longest}).</li>
         <li><strong>Remaining work = max(${o.rankDays}, ${o.badgeDays}) + ${BOARD_DAYS} board = ${o.critical} days</strong> → projected Eagle ${fmt(o.eagle)}.</li>
-        <li><strong>Eagle velocity = ${o.critical} ÷ ${o.toBench} days to 17y1m = ${vTxt}</strong>.</li>
+        <li><strong>Eagle velocity = ${o.critical} ÷ ${o.toBench} days to ${NORM()} = ${vTxt}</strong>.</li>
       </ol>`;
     box.innerHTML = `
       <div class="row g-2 mb-3">
-        ${card('Days to 17y1m norm', o.toBench > 0 ? o.toBench.toLocaleString() : 'passed', fmt(o.bm))}
+        ${card('Days to age ' + NORM(), o.toBench > 0 ? o.toBench.toLocaleString() : 'passed', fmt(o.bm))}
         ${card('Days to 18 (deadline)', o.toDl > 0 ? o.toDl.toLocaleString() : 'passed', fmt(o.dl))}
         ${card('Work left (days)', o.critical.toLocaleString(), 'critical path')}
         ${card('Projected Eagle', fmt(o.eagle), o.r >= 7 ? '' : 'age ' + ageAt(o.eagle))}
@@ -415,7 +431,7 @@
       <h3 class="h6 mt-3">How the score works</h3>
       <p class="small mb-1">Work left is the <em>critical path</em> in days. Time-in-rank and merit badges happen at the same time, so the longer of the two chains sets the date; adding them would double-count the overlap.</p>
       ${breakdown}
-      <p class="small">Eagle velocity is work left (badges, time in rank, project) ÷ days left until 17 years 1 month, the average Eagle age; under 1.0 is on pace. It measures time left at the minimum allowed pace, not progress made, so the status also checks the scout's rank against the typical pace for their age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
+      <p class="small">Eagle velocity is work left (badges, time in rank, project) ÷ days left until age ${NORM()}, the average Eagle age (set in the header); under 1.0 is on pace. It measures time left at the minimum allowed pace, not progress made, so the status also checks the scout's rank against the typical pace for their age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
     applyDataStyles(box);
   }
   function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12) + 'm'; }
@@ -488,10 +504,15 @@
       save(); render();
     });
     $('#weights-reset').addEventListener('click', () => { state.weights = {}; state.parallel = 2; buildWeights(); save(); render(); });
+    $('#avg-age').addEventListener('change', (e) => {
+      const v = Math.round(parseFloat(e.target.value) * 10) / 10;
+      setAvgAge(v >= 14 && v < 18 ? v : NORM_DEFAULT); syncNorm(); render();
+      document.dispatchEvent(new Event('eagle:norm'));
+    });
     $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
     $('#clear-btn').addEventListener('click', () => {
       if (!confirm('Clear all saved data for this scout from this browser?')) return;
-      clearStore(); state = blank(); fillForm(); buildWeights();
+      clearStore(); state = blank(); fillForm(); buildWeights(); setAvgAge(NORM_DEFAULT); syncNorm();
       $('#saved-text').textContent = 'Cleared. Nothing saved yet.';
       render();
     });
@@ -513,6 +534,11 @@
   }
 
   // ---------- Render ----------
+  function syncNorm() {
+    $('#avg-age').value = NORM();
+    $$('.norm-age').forEach((el) => { el.textContent = NORM(); });
+  }
+
   function render() {
     const c = counts();
     const bd = parse(state.birthday);
@@ -660,7 +686,7 @@
         <div class="d-flex align-items-center gap-3 mb-2">${icon(RANKS[n], 'rank-icon huge')}<div><h2 class="h4 mb-0">${RANKS[n]}</h2>
         <div class="small text-body-secondary">Earliest date</div><div class="big-num">${elig ? fmt(elig) : '–'}</div></div></div>`;
       if (n === 7 && o) {
-        head += `<div class="small mb-2">Norm (17y1m): <strong>${fmt(o.bm)}</strong> · 18th birthday: <strong>${fmt(o.dl)}</strong> · Projected: <strong>${fmt(o.eagle)}</strong>
+        head += `<div class="small mb-2">Norm (${NORM()}): <strong>${fmt(o.bm)}</strong> · 18th birthday: <strong>${fmt(o.dl)}</strong> · Projected: <strong>${fmt(o.eagle)}</strong>
           <span class="badge text-bg-${o.status.cls}">${o.status.label}</span>${reasonHtml(o.status)}</div>`;
       }
       const li = [];
@@ -761,7 +787,7 @@
     const tg = parse(state.targetEagle);
     if (tg) L.push({ x: tg, label: 'Target', color: '#d4a017', row: 3 });
     const bm = benchmark();
-    if (bm) L.push({ x: bm, label: 'Avg Eagle 17y1m', color: '#0d6efd', row: 2 });
+    if (bm) L.push({ x: bm, label: 'Avg Eagle ' + NORM(), color: '#0d6efd', row: 2 });
     return L;
   }
 
@@ -887,7 +913,7 @@
   // ---------- Hooks for troop mode (js/troop.js) ----------
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {
-    RANKS, BADGES, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT,
+    RANKS, BADGES, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM,
     computeFor(s) {
       const own = state;
       state = Object.assign(blank(), s, { weights: own.weights, parallel: own.parallel });
@@ -915,7 +941,7 @@
     const rec = load();
     // load() purges anything older than a year; a visit counts as use, so restart the year.
     if (rec) { state = Object.assign(blank(), rec.data); save(); }
-    fillForm();
+    fillForm(); syncNorm();
     buildWeights();
     $('#birthday').max = iso(today());
     wire();

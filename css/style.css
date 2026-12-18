@@ -79,3 +79,5 @@ img.off { filter: grayscale(1); opacity: .35; }
 .kpi-sub { font-size: .72rem; color: #6c757d; margin-top: .15rem; }
 .roster tr.row-inactive > td { color: #8a929a; background: #f6f7f8; }
 .roster tr.row-inactive a { color: #6c8fb8 !important; }
+.avg-age { color: #fff; white-space: nowrap; }
+.avg-age input { width: 4.5rem; margin-left: .25rem; }

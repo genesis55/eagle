@@ -259,11 +259,11 @@
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
       return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
         <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
-        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.inactive ? '–' : s.eagleVel != null ? s.eagleVel.toFixed(2) : 'past 17y1m'}</td>
+        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.inactive ? '–' : s.eagleVel != null ? s.eagleVel.toFixed(2) : 'past ' + E.NORM()}</td>
         <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
-    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · Eagle velocity = work left (badges, time in rank, project) ÷ time left to the average Eagle age, 17y1m; under 1.0 is on pace`;
+    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · Eagle velocity = work left (badges, time in rank, project) ÷ time left to the average Eagle age, ${E.NORM()}; under 1.0 is on pace`;
     const btn = (p, label, dis, act) => `<li class="page-item ${dis ? 'disabled' : ''} ${act ? 'active' : ''}"><a class="page-link" href="#" data-p="${p}">${label}</a></li>`;
     let h = btn(page - 1, '‹', page === 0);
     for (let p = 0; p < pages; p++) if (pages <= 7 || Math.abs(p - page) <= 2 || p === 0 || p === pages - 1) h += btn(p, p + 1, false, p === page);
@@ -296,6 +296,8 @@
     $('#troop-body').hidden = !scouts.length;
     page = 0; renderSummary(); applyFilters();
   }
+
+  document.addEventListener('eagle:norm', () => { if (scouts.length) { scouts.forEach(analyse); renderSummary(); applyFilters(); } });
 
   function openScout(i) {
     if (i < 0 || i >= view.length) return;
