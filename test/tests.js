@@ -63,6 +63,10 @@
     const aged = run({ birthday: born(19), rank: 6, rankDates: { 6: E.iso(new Date(Date.now() - 900 * 864e5)) } });
     check('19 and not Eagle: Aged out', aged.status.key === 'aged', aged.status.key);
     check('18 tomorrow is not aged out yet', run({ birthday: E.iso(new Date(Date.now() - (18 * 365.25 - 1) * 864e5)), rank: 6 }).status.key !== 'aged');
+    E.viewScout(scout({ rank: 5, eagleMB: { a: { name: 'First Aid', date: '' } }, otherMB: '6' }));
+    const rep = frame.contentDocument.getElementById('report').textContent;
+    check('Report Card: 6 electives leaves 2 more (Eagle needs 8)', /12 Eagle-required and 2 more electives/.test(rep), rep.slice(0, 300));
+    E.exitView();
     // Citizenship in Society must never be suggested as still needed (only its own optional row may name it)
     E.viewScout(scout({ rank: 4, rankDates: { 4: E.iso(new Date(Date.now() - 200 * 864e5)) }, eagleMB: { a: { name: 'First Aid', date: '' } }, otherMB: '6' }));
     const doc = frame.contentDocument, main = doc.querySelector('main').cloneNode(true);

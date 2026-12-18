@@ -796,53 +796,53 @@
 
   function renderReport(c, bd, dl, t, r) {
     const out = [];
+    const line = (label, html) => out.push(`<p class="rc-line"><span class="rc-label">${label}</span> ${html}</p>`);
+    const o = onTrack();
     if (!bd) {
-      out.push('<p>Enter a birthday and grade in <strong>Your Data</strong> to get started.</p>');
+      out.push('<p>Enter a birthday in <strong>Your Data</strong> to get started.</p>');
     } else {
       const a = age(bd);
       if (a.y < 10) out.push('<p>Scouts BSA starts at age 10 (or 11, or after 5th grade). Younger scouts can join Cub Scouts — find a pack at <a href="https://beascout.scouting.org/" target="_blank" rel="noopener">beascout.scouting.org</a>.</p>');
       else if (dl <= t) out.push(r >= 7 ? '<p>Eagle Scout earned — congratulations!</p>' : '<p>The 18th birthday has passed, so Eagle can no longer be earned (except under special disability provisions).</p>');
-      else {
-        const left = monthsBetween(t, dl);
-        out.push(`<p>You are <strong>${yearsMonths(a)}</strong> old with <strong>${ymText(left)}</strong> until your 18th birthday (${fmt(dl)}).</p>`);
-      }
+      else line('Age', `<strong>${yearsMonths(a)}</strong>, with ${moTxt(daysBetween(t, dl))} to the 18th birthday (${fmt(dl)}).`);
     }
-    out.push(`<p>Current rank: <strong>${RANKS[r]}</strong>.${r < 7 ? ' Next: <strong>' + RANKS[r + 1] + '</strong>.' : ''}</p>`);
-    out.push(`<p>Merit badges: <strong>${c.total}</strong> earned, ${c.emb} of 13 Eagle-required and ${c.other} electives. ` +
-      (c.towardEagle >= 21 && c.emb >= 13 ? 'Badge requirement for Eagle is met.' : `Still need <strong>${13 - c.emb}</strong> Eagle-required and <strong>${Math.max(0, 7 - c.other)}</strong> electives.`) + '</p>');
-    out.push(`<p>Eagle project: <strong>${PROJECT[state.project]}</strong>.</p>`);
-    if (r < 7 && bd && dl > t) {
-      const p = projection();
-      const ee = earliestEagle();
-      if (ee) out.push(`<p>Life earned ${fmt(parse(state.rankDates[6]))}: 6 months as Life ${ee <= t ? 'is done' : `ends <strong>${fmt(ee)}</strong>`}.</p>`);
-      out.push(`<p>Earliest Eagle: <strong>${fmt(p.eagle)}</strong> — ` + (p.fits
-        ? '<span class="text-success">on track to finish before 18.</span>'
-        : '<span class="text-danger">past the 18th birthday at minimum tenure. Talk with your Scoutmaster now.</span>') + '</p>');
-      const monthsLeft = monthsBetween(t, p.eagle);
-      const need = Math.max(0, 21 - c.towardEagle);
-      if (need && monthsLeft > 0) out.push(`<p>Still needed: <strong>${need} merit badge${need > 1 ? 's' : ''}</strong> for Eagle.</p>`);
+    line('Rank', `<strong>${RANKS[r]}</strong>${r < 7 ? `. Next: <strong>${RANKS[r + 1]}</strong>` : ''}.`);
+    const embLeft = 13 - c.emb, elecLeft = Math.max(0, 8 - c.other - c.cis);
+    const leftParts = [embLeft ? `${embLeft} Eagle-required` : '', elecLeft ? `${elecLeft} more elective${elecLeft > 1 ? 's' : ''}` : ''].filter(Boolean);
+    line('Merit badges', `<strong>${c.total}</strong> earned: ${c.emb} of the 13 Eagle-required and ${c.other + c.cis} other${c.other + c.cis === 1 ? '' : 's'}. ` +
+      (r >= 7 || (bd && dl <= t) ? '' : leftParts.length ? `Still needed for Eagle: <strong>${leftParts.join(' and ')}</strong>.` : '<span class="text-success">All the badges Eagle needs are done.</span>'));
+    line('Eagle project', `<strong>${PROJECT[state.project]}</strong>.`);
+    if (r === 6 && rd6() && !(bd && dl <= t)) line('6 months as Life', +earliestEagle() <= +t ? 'done.' : `done on <strong>${fmt(earliestEagle())}</strong>.`);
+    if (o && r < 7 && o.status.key !== 'aged') {
+      line('Earliest Eagle', `<strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), working with no breaks. ` + (o.eagle <= o.dl
+        ? `<span class="text-success">That is before the 18th birthday.</span>`
+        : `<span class="text-danger">That is after the 18th birthday. Talk with your Scoutmaster now.</span>`) +
+        ` <span class="badge text-bg-${o.status.cls}">${o.status.label}</span> <span class="small text-body-secondary">(details on On Track)</span>`);
     }
     $('#report').innerHTML = out.join('');
 
-    // countdown view
+    // Countdown card
     const cv = [];
     if (dl && dl > t) {
       const days = Math.ceil((dl - t) / DAY_MS);
       const joined = parse(state.rankDates[1]) || (bd ? new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate()) : t);
       const used = Math.min(100, Math.max(0, (t - joined) / (dl - joined) * 100));
-      cv.push(`<div class="big-num">${days.toLocaleString()}</div><div class="small text-body-secondary mb-2">days until 18 (${fmt(dl)})</div>`);
-      cv.push(`<div class="small">Time used since joining</div><div class="progress mb-3"><div class="progress-bar bg-warning" data-w="${used}">${Math.round(used)}%</div></div>`);
-    } else cv.push('<p class="text-body-secondary">Add a birthday to start the countdown.</p>');
-    cv.push(`<div class="small">Work done</div><div class="progress mb-3"><div class="progress-bar bg-success" data-w="${overallPct()}">${overallPct()}%</div></div>`);
+      cv.push(`<div class="big-num">${days.toLocaleString()}</div><div class="small text-body-secondary mb-2">days until the 18th birthday (${fmt(dl)}), ${moTxt(days)}</div>`);
+      cv.push(`<div class="small">Time already used, from joining${parse(state.rankDates[1]) ? '' : ' (age 11)'} to 18</div><div class="progress mb-3"><div class="progress-bar bg-warning" data-w="${used}">${Math.round(used)}%</div></div>`);
+    } else if (dl) cv.push(`<p class="text-body-secondary">Turned 18 on ${fmt(dl)}.</p>`);
+    else cv.push('<p class="text-body-secondary">Add a birthday to start the countdown.</p>');
+    cv.push(`<div class="small">Eagle work done (ranks, badges, project)</div><div class="progress mb-3"><div class="progress-bar bg-success" data-w="${overallPct()}">${overallPct()}%</div></div>`);
     const ee = earliestEagle();
-    cv.push(`<div class="stat"><span>Ranks still needed</span><strong>${7 - r}</strong></div>`);
-    cv.push(`<div class="stat"><span>Badges still needed</span><strong>${Math.max(0, 21 - c.towardEagle)}</strong></div>`);
-    cv.push(`<div class="stat"><span>Eagle-required still needed</span><strong>${13 - c.emb}</strong></div>`);
-    cv.push(`<div class="stat"><span>Life → Eagle tenure</span><strong>${r >= 7 ? 'done' : r === 6 ? (ee ? (+ee === +t ? 'met' : 'ends ' + fmt(ee)) : 'add Life date') : '6 mo after Life'}</strong></div>`);
+    cv.push(`<div class="stat"><span>Ranks to go</span><strong>${7 - r}</strong></div>`);
+    cv.push(`<div class="stat"><span>Merit badges to go</span><strong>${Math.max(0, 21 - c.towardEagle)}</strong></div>`);
+    cv.push(`<div class="stat"><span>…of them Eagle-required</span><strong>${13 - c.emb}</strong></div>`);
+    cv.push(`<div class="stat"><span>6 months as Life</span><strong>${r >= 7 ? 'done' : r === 6 ? (ee ? (+ee <= +t ? 'done' : 'done ' + fmt(ee)) : 'add the Life date') : 'starts at Life'}</strong></div>`);
     cv.push(`<div class="stat"><span>Eagle project</span><strong>${PROJECT[state.project]}</strong></div>`);
     $('#countdown-view').innerHTML = cv.join('');
     applyDataStyles($('#countdown-view'));
   }
+  const rd6 = () => parse(state.rankDates[6]);
+
 
   let whatIf = null; // badges per month for the What-if slider; never saved
   const TIPS = {

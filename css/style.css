@@ -135,3 +135,5 @@ img.off { filter: grayscale(1); opacity: .35; }
 @media (max-width: 575px) { .site-logo { width: 44px; height: 44px; } }
 .ot-headline { font-size: 1.05rem; }
 #ontrack details summary { cursor: pointer; color: var(--bs-link-color); }
+.rc-line { margin-bottom: .55rem; } .rc-label { display: inline-block; min-width: 8.5rem; font-weight: 600; color: var(--bs-secondary-color); }
+@media (max-width: 575px) { .rc-label { display: block; min-width: 0; } }
