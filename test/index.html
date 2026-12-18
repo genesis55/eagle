@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>Eagle Scout Calculator — tests</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; margin: 1rem; }
+    .pass { color: #146c43; } .fail { color: #b02a37; font-weight: 600; }
+    iframe { width: 1000px; height: 300px; border: 1px solid #ccc; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Eagle Scout Calculator — automated tests</h1>
+  <p>Runs the real app in the frame below with invented data only (the fake TroopMaster report in this folder).
+    Nothing is saved: the app's storage is cleared before and after.</p>
+  <div id="summary" data-result="running">Running…</div>
+  <ol id="results"></ol>
+  <iframe id="app" src="../index.html?test" title="App under test"></iframe>
+  <script src="tests.js"></script>
+</body>
+</html>

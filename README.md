@@ -71,3 +71,14 @@ All data stays in the visitor's browser, so the site is safe to publish. To publ
 make the repo public (Settings → General → Danger Zone → Change visibility), then
 Settings → Pages → Source: "Deploy from a branch", Branch `main`, folder `/ (root)`.
 The site appears at https://genesis55.github.io/eagle/. Never commit a real troop report.
+
+## Tests
+
+`test/index.html` runs the real app in a frame with invented data only (the fake TroopMaster
+report) and checks the badge rules, status and Velocity needed math, report parsing, and that
+nothing loads from other sites. Open it from a local server, e.g. `python3 -m http.server 8765`,
+then http://127.0.0.1:8765/test/.
+
+GitHub Actions runs the same page in headless Chrome on every push
+(`.github/workflows/test.yml`, using `test/run-headless.mjs`; Node 22, no packages).
+Locally: `node test/run-headless.mjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`.
