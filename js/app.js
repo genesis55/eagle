@@ -979,6 +979,25 @@
 
   // ---------- Charts ----------
   const charts = {};
+  // Draws thin labeled goal lines (Star 6, Life 11, Eagle 21) without adding them to the legend.
+  const hlinePlugin = {
+    id: 'hlines',
+    beforeDatasetsDraw(chart, _args, opts) {
+      const lines = (opts && opts.lines) || [];
+      const { ctx, chartArea: a, scales: { y } } = chart;
+      lines.forEach((l) => {
+        const py = y.getPixelForValue(l.y);
+        if (py < a.top || py > a.bottom) return;
+        ctx.save();
+        ctx.strokeStyle = l.strong ? '#495057' : '#ced4da'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(a.left, py); ctx.lineTo(a.right, py); ctx.stroke();
+        ctx.setLineDash([]); ctx.fillStyle = l.strong ? '#212529' : '#6c757d';
+        ctx.font = (l.strong ? '600 ' : '') + '11px system-ui, sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(l.label, a.left + 4, py - 4);
+        ctx.restore();
+      });
+    },
+  };
   // Draws labeled vertical lines (today, 18th birthday, target) on time-axis charts.
   const vlinePlugin = {
     id: 'vlines',
@@ -998,7 +1017,7 @@
       });
     },
   };
-  if (window.Chart) Chart.register(vlinePlugin);
+  if (window.Chart) Chart.register(vlinePlugin, hlinePlugin);
 
   const pointImgs = {};
   function rankPoint(k, size) {
@@ -1110,19 +1129,20 @@
       type: 'line',
       data: {
         datasets: [
-          { label: 'All badges earned', data: step(all), stepped: true, borderColor: '#12355b', backgroundColor: 'rgba(18,53,91,.08)', fill: true, pointRadius: 0 },
-          { label: 'Eagle-required', data: step(embDates), stepped: true, borderColor: '#d4a017', pointRadius: 0 },
-          { label: 'Earliest path (no breaks)', data: projMB, borderColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 3 },
-          { label: 'Star needs 6 (4 Eagle-required)', data: hline(6), borderColor: '#adb5bd', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
-          { label: 'Life needs 11 (7 Eagle-required)', data: hline(11), borderColor: '#6c757d', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
-          { label: 'Eagle needs 21 (13 Eagle-required)', data: hline(21), borderColor: '#dc3545', borderWidth: 1.5, borderDash: [4, 2], pointRadius: 0 },
+          { label: 'All badges earned', data: step(all), stepped: true, borderColor: '#12355b', backgroundColor: '#12355b', borderWidth: 2.5, pointRadius: 0 },
+          { label: 'Eagle-required', data: step(embDates), stepped: true, borderColor: '#d4a017', backgroundColor: '#d4a017', borderWidth: 2, pointRadius: 0 },
+          { label: 'Earliest path (no breaks)', data: projMB, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 3 },
         ],
       },
       options: {
         maintainAspectRatio: false, parsing: false,
         interaction: { mode: 'nearest', intersect: false },
         scales: { x: timeScale(xmin, xmax), y: { min: 0, suggestedMax: 24, title: { display: true, text: 'Badges' } } },
-        plugins: { vlines: { lines: vlines() } },
+        plugins: {
+          vlines: { lines: vlines() },
+          hlines: { lines: [{ y: 6, label: 'Star: 6' }, { y: 11, label: 'Life: 11' }, { y: 21, label: 'Eagle: 21', strong: true }] },
+          legend: { labels: { usePointStyle: true, pointStyle: 'line', pointStyleWidth: 28 } },
+        },
       },
     });
 
