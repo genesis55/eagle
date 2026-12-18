@@ -849,6 +849,7 @@
       }
     }
     const pathAll = earned.concat(estimated).sort((a, b) => a.x - b.x);
+    if (estimated.length && r < 7 && pathAll[pathAll.length - 1].x < +t) pathAll.push({ x: +t, y: r }); // carry on to today
     // Typical pace from Scout date (or age 11)
     const scoutDate = parse(state.rankDates[1]) || (bd ? new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate()) : (earned[0] ? new Date(earned[0].x) : addMonths(t, -12)));
     const typical = bd ? typicalLine(bd) : [{ x: +scoutDate, y: 1 }];
