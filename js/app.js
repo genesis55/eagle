@@ -500,7 +500,7 @@
     if (r >= 4 && r <= 6 && !rd(r)) push('warning', `No date for ${RANKS[r]}, so the projection assumes it was earned today and counts the full ${RULES[r + 1].tenure} months in rank from now. Add the ${RANKS[r]} date on Your Data for a sharper projection.`);
     if (r === 4) { const d = addMonths(rd(4) || t, 4); push('info', `Star needs 4 months as First Class; earliest Star date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
     if (r === 5) { const d = addMonths(rd(5) || t, 6); push('info', `Life needs 6 months as Star; earliest Life date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
-    if (r === 6) { const d = addMonths(rd(6) || t, 6); push('info', `Eagle needs 6 months as Life; earliest Eagle board date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
+    if (r === 6) { const d = addMonths(rd(6) || t, 6); push('info', d <= t ? `6 months as Life: done. Eagle now waits on the badges and project (earliest <strong>${fmt(o.eagle)}</strong>).` : `Eagle needs 6 months as Life, done <strong>${fmt(d)}</strong>; with the badges and project, earliest Eagle is <strong>${fmt(o.eagle)}</strong>.`); }
     if (r < 6) {
       const mustLife = addMonths(o.dl, -6), normLife = addMonths(o.bm, -6);
       const late = o.lifeDate > mustLife;
@@ -758,7 +758,7 @@
     if (r < 7 && bd && dl > t) {
       const p = projection();
       const ee = earliestEagle();
-      if (ee) out.push(`<p>With Life earned on ${fmt(parse(state.rankDates[6]))}, the earliest Eagle board date is <strong>${fmt(ee)}</strong> (6 months as Life).</p>`);
+      if (ee) out.push(`<p>Life earned ${fmt(parse(state.rankDates[6]))}: 6 months as Life ${ee <= t ? 'is done' : `ends <strong>${fmt(ee)}</strong>`}.</p>`);
       out.push(`<p>Earliest Eagle: <strong>${fmt(p.eagle)}</strong> — ` + (p.fits
         ? '<span class="text-success">on track to finish before 18.</span>'
         : '<span class="text-danger">past the 18th birthday at minimum tenure. Talk with your Scoutmaster now.</span>') + '</p>');
@@ -809,7 +809,7 @@
     const earliestFor = (k) => {
       if (!o || aged) return null;
       if (k <= 6) { const p = o.rankParts.find((x) => x.rank === RANKS[k]); return p ? p.date : null; }
-      return o.lifeTenureEnd < t ? t : o.lifeTenureEnd;
+      return o.eagle; // badges, project and 6 months as Life all done, with no breaks
     };
 
     // Ladder
@@ -832,9 +832,9 @@
       const elig = earliestFor(n);
       let head = `<div class="small text-uppercase text-body-secondary">Next rank</div>
         <div class="d-flex align-items-center gap-3 mb-2">${icon(RANKS[n], 'rank-icon huge')}<div><h2 class="h4 mb-0">${RANKS[n]}</h2>
-        <div class="small text-body-secondary">Earliest date</div><div class="big-num">${elig ? fmt(elig) : '–'}</div></div></div>`;
+        <div class="small text-body-secondary">Earliest date${n === 7 ? ' (with no breaks)' : ''}</div><div class="big-num">${elig ? fmt(elig) : '–'}</div></div></div>`;
       if (n === 7 && o) {
-        head += `<div class="small mb-2">Norm (${NORM()}): <strong>${fmt(o.bm)}</strong> · 18th birthday: <strong>${fmt(o.dl)}</strong> · Earliest Eagle (no breaks): <strong>${fmt(o.eagle)}</strong>
+        head += `<div class="small mb-2">Norm (${NORM()}): <strong>${fmt(o.bm)}</strong> · 18th birthday: <strong>${fmt(o.dl)}</strong>
           <span class="badge text-bg-${o.status.cls}">${o.status.label}</span>${reasonHtml(o.status)}</div>`;
       }
       const li = [];
@@ -844,9 +844,10 @@
         li.push(item(since && left <= 0, `${rule.tenure} months as ${RANKS[r]}: ${since ? (left > 0 ? `${left} days left, eligible ${fmt(end)}` : 'met') : 'starts when the date is entered'}`));
       }
       if (rule.mb) {
-        const total = Math.min(c.towardEagle, 21), emb = rule === RULES[7] ? c.emb : c.embRank;
+        const isEagle = rule === RULES[7];
+        const total = isEagle ? Math.min(c.towardEagle, 21) : c.total, emb = isEagle ? c.emb : c.embRank;
         const missing = CORE.filter(([l]) => !state.eagleMB[l]).map(([, ns]) => ns.join(' / '));
-        li.push(item(total >= rule.mb, `Merit badges: ${c.total} of ${rule.mb}`));
+        li.push(item(total >= rule.mb, `Merit badges: ${total} of ${rule.mb}` + (isEagle && c.total > total ? `<div class="small text-body-secondary">${c.total} earned, but only ${total} count until the Eagle-required ones are done: extra electives beyond 8 don't count toward the 21.</div>` : '')));
         li.push(item(emb >= rule.emb, `Eagle-required: ${emb} of ${rule.emb}` + (emb < rule.emb ? `<div class="small text-body-secondary">Still missing: ${missing.join(', ')}</div>` : '')));
       } else {
         li.push(item(false, RANK_NOTES[n]));
@@ -873,7 +874,7 @@
       }
       const e = earliestFor(k), p = projDate(k);
       return `<tr class="text-body-secondary"><td class="text-nowrap">${icon(nm, 'rank-icon off')}${nm}</td>
-        <td>${e ? fmt(e) : '–'}${p ? `<br><em>${fmt(p)}</em>` : ''}</td><td>${p && bd ? ageAt(p) : '–'}</td><td>–</td><td>${typ ? typ + ' mo' : '–'}</td><td>–</td></tr>`;
+        <td>${e ? fmt(e) : '–'}${p && (!e || fmt(p) !== fmt(e)) ? `<br><em>${fmt(p)}</em>` : ''}</td><td>${p && bd ? ageAt(p) : '–'}</td><td>–</td><td>${typ ? typ + ' mo' : '–'}</td><td>–</td></tr>`;
     }).join('');
 
     // Tips
