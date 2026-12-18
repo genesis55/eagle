@@ -232,14 +232,8 @@
     box('kpi-mb-box', mb === 7); box('kpi-emb-box', emb === 7);
     pill('kpi-mb-pill', mb ? `✓ Met for ${RANKS[mb]}` : `${6 - Math.min(c.towardEagle, 6)} more for Star`, mb === 7 ? 'success' : mb ? 'primary' : 'light');
     pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.emb} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
-    // MB velocity: badges per month since joining vs the pace needed to reach 21 by 17y1m.
-    const joined = parse(state.rankDates[1]) || parse(state.rankDates[2]);
-    const t = today(), bm = benchmark();
-    const rate = joined && joined < t ? c.total / Math.max(1, monthsBetween(joined, t)) : null;
     const left = Math.max(0, 21 - Math.min(c.towardEagle, 21));
-    const need = left === 0 ? 0 : bm && bm > t ? left / Math.max(0.5, monthsBetween(t, bm)) : null;
-    $('#kpi-mb-rate').innerHTML = (rate === null ? 'MB velocity: add Scout date' : `MB velocity <strong>${rate.toFixed(2)}</strong>/mo`) +
-      (left === 0 ? '' : need === null ? '' : ` · need <strong class="${rate !== null && rate >= need ? 'text-success' : 'text-danger'}">${need.toFixed(2)}</strong>/mo`);
+    $('#kpi-mb-rate').textContent = left ? `${left} more for Eagle` : '';
     const o = onTrack();
     if (!o) { $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
     $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : (o.toBench > 0 && isFinite(o.velocity) ? o.velocity.toFixed(2) : 'past 17y1m');
@@ -317,7 +311,7 @@
         : `rank chain sets the pace: ${o_lifeTxt(r, lifeTenureEnd, projDays, t)}`;
       const vt = isFinite(velocity) ? velocity.toFixed(2) : '∞';
       status.reason = eagle > dl ? `Projected ${fmt(eagle)} is after the 18th birthday; ${chain}.`
-        : `${toBench > 0 ? `Velocity ${vt} vs 17y1m (${critical} days of work ÷ ${toBench} days)` : `17y1m norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
+        : `${toBench > 0 ? `Eagle velocity ${vt} vs 17y1m (${critical} days of work ÷ ${toBench} days)` : `17y1m norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
     } else status.reason = '';
     // Actual pace vs needed pace, in % of total Eagle work per month
     const joined = rd(1) || new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate());
@@ -386,7 +380,7 @@
         <li><strong>Badge chain: ${o.badgeDays} days.</strong> ${o.missing.length} badges still needed, ${o.sum} difficulty-days in all ÷ ${o.par} worked at once
           = ${Math.round(o.sum / o.par)}, but never less than the longest single badge (${o.longest}).</li>
         <li><strong>Remaining work = max(${o.rankDays}, ${o.badgeDays}) + ${BOARD_DAYS} board = ${o.critical} days</strong> → projected Eagle ${fmt(o.eagle)}.</li>
-        <li><strong>Velocity = ${o.critical} ÷ ${o.toBench} days to 17y1m = ${vTxt}</strong>.</li>
+        <li><strong>Eagle velocity = ${o.critical} ÷ ${o.toBench} days to 17y1m = ${vTxt}</strong>.</li>
       </ol>`;
     box.innerHTML = `
       <div class="row g-2 mb-3">
@@ -395,10 +389,10 @@
         ${card('Work left (days)', o.critical.toLocaleString(), 'critical path')}
         ${card('Projected Eagle', fmt(o.eagle), o.r >= 7 ? '' : 'age ' + ageAt(o.eagle))}
       </div>
-      <div class="d-flex align-items-center gap-2 mb-1"><h3 class="h6 mb-0">Velocity ${vTxt}</h3>
+      <div class="d-flex align-items-center gap-2 mb-1"><h3 class="h6 mb-0">Eagle velocity ${vTxt}</h3>
         <span class="badge text-bg-${o.status.cls}" id="ot-status">${o.status.label}</span></div>
       ${reasonHtml(o.status)}
-      <div class="gauge" role="img" aria-label="Velocity ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
+      <div class="gauge" role="img" aria-label="Eagle velocity ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
       <div class="gauge-scale small text-body-secondary"><span data-left="0">0</span><span data-left="40">0.8</span><span data-left="50">1.0</span><span data-left="100">2+</span></div>
       <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span></div>
       <div class="row g-2 mb-3">
@@ -410,7 +404,7 @@
       <h3 class="h6 mt-3">How the score works</h3>
       <p class="small mb-1">Work left is the <em>critical path</em> in days. Time-in-rank and merit badges happen at the same time, so the longer of the two chains sets the date; adding them would double-count the overlap.</p>
       ${breakdown}
-      <p class="small">Velocity is work left ÷ days left until 17 years 1 month, the average Eagle age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
+      <p class="small">Eagle velocity is work left (badges, time in rank, project) ÷ days left until 17 years 1 month, the average Eagle age; under 1.0 is on pace. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
     applyDataStyles(box);
   }
   function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12) + 'm'; }
@@ -716,7 +710,7 @@
     $('#whatif-val').textContent = whatIf;
     const o = onTrack(whatIf);
     out.innerHTML = `${o.missing.length} badges left at ${whatIf}/month take about <strong>${Math.round(o.badgeDays)} days</strong>; the rank chain takes ${o.rankDays} days.
-      Projected Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), velocity ${isFinite(o.velocity) ? o.velocity.toFixed(2) : '∞'}
+      Projected Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), Eagle velocity ${isFinite(o.velocity) ? o.velocity.toFixed(2) : '∞'}
       <span class="badge text-bg-${o.status.cls}" id="whatif-status">${o.status.label}</span>${reasonHtml(o.status)}`;
   }
 

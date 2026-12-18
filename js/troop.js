@@ -162,8 +162,6 @@
     const dates = raw.dates.concat(Object.values(raw.rankDates)).filter(Boolean);
     if (joined) dates.push(joined);
     const last = dates.length ? new Date(Math.max(...dates.map(Number))) : null;
-    const since = joined || (raw.rankDates[1]) || (dates.length ? new Date(Math.min(...dates.map(Number))) : null);
-    const months = since ? Math.max(1, E.monthsBetween(since, E.today())) : null;
     const state = {
       birthday: E.iso(dob), grade: String(estGrade(dob) || ''), rank, rankDates: rd, eagleMB,
       otherMB: Math.max(0, total - filled), targetEagle: '', project: raw.projectDone ? 3 : 0,
@@ -172,7 +170,7 @@
     return {
       page, name, display: firstN ? `${firstN} ${lastN}` : name,
       patrol: f['Patrol:'] || '', position: f['Position:'] || '', age: +f['Age:'] || null,
-      grade: estGrade(dob), dob, total, eagleCount: filled, velocity: months ? total / months : null,
+      grade: estGrade(dob), dob, total, eagleCount: filled,
       last, partial: raw.partial.map((x) => ({ name: x.name, pct: x.pct, start: x.start ? E.iso(x.start) : '', last: x.last ? E.iso(x.last) : '' })),
       state,
     };
@@ -222,7 +220,7 @@
   const daysAgo = (d) => (d ? Math.floor((E.today() - d) / DAY) : Infinity);
   const COLS = [
     ['name', 'Name'], ['patrol', 'Patrol'], ['age', 'Age'], ['grade', 'Grade*'], ['rank', 'Rank'],
-    ['total', 'MB'], ['eagleCount', 'Eagle req.'], ['velocity', 'MB/mo'], ['eagleVel', 'Eagle vel.'], ['last', 'Last activity'],
+    ['total', 'MB'], ['eagleCount', 'Eagle req.'], ['eagleVel', 'Eagle velocity'], ['last', 'Last activity'],
     ['eagleDate', 'Projected Eagle'], ['status', 'Status'],
   ];
   const sortVal = (s, k) => (k === 'rank' ? s.state.rank : k === 'status' ? ['risk', 'behind', 'on', 'ahead', 'done', 'none'].indexOf(s.status.key)
@@ -254,11 +252,11 @@
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
       return `<tr data-i="${idx}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
         <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
-        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.velocity != null ? s.velocity.toFixed(2) : '–'}</td><td>${s.state.rank >= 7 ? '–' : s.eagleVel != null ? s.eagleVel.toFixed(2) : 'past 17y1m'}</td>
+        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.state.rank >= 7 ? '–' : s.eagleVel != null ? s.eagleVel.toFixed(2) : 'past 17y1m'}</td>
         <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : fmt(s.eagleDate)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
-    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · MB/mo = merit badges per month since joining · Eagle vel. = work left ÷ time to 17y1m (under 1.0 is on pace)`;
+    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · Eagle velocity = work left (badges, time in rank, project) ÷ time left to the average Eagle age, 17y1m; under 1.0 is on pace`;
     const btn = (p, label, dis, act) => `<li class="page-item ${dis ? 'disabled' : ''} ${act ? 'active' : ''}"><a class="page-link" href="#" data-p="${p}">${label}</a></li>`;
     let h = btn(page - 1, '‹', page === 0);
     for (let p = 0; p < pages; p++) if (pages <= 7 || Math.abs(p - page) <= 2 || p === 0 || p === pages - 1) h += btn(p, p + 1, false, p === page);
