@@ -7,7 +7,7 @@
   <title>Eagle Scout Calculator</title>
   <meta name="description" content="Plan and track a scout's path to the Eagle Scout rank: ranks, merit badges, and time left before 18.">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=36" rel="stylesheet">
+  <link href="css/style.css?v=37" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -81,6 +81,22 @@
           <label class="form-check-label small" for="troop-remember">Remember this troop on this device (erased after 1 year without use)</label>
         </div>
         <button class="btn btn-outline-danger btn-sm ms-auto" id="troop-forget" type="button">Forget troop data</button>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="modal fade" id="remember-modal" tabindex="-1" aria-labelledby="remember-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title h5" id="remember-title">Remember this troop on this device?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body small">
+        <p class="mb-2"><strong id="remember-count"></strong> loaded. Right now they are kept only in this tab and are <strong>erased when you close it</strong>.</p>
+        <p class="mb-2">Choose <em>Remember</em> to keep the roster in this browser so it is here next time you open the site. It stays only on this device, is never uploaded, and is erased after a year without use. You can erase it any time with <em>Forget troop data</em>.</p>
+        <p class="mb-0 text-body-secondary">On a shared or public computer, choose <em>Only this tab</em>: the report holds other families' children's information.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="remember-no" data-bs-dismiss="modal">Only this tab</button>
+        <button type="button" class="btn btn-primary" id="remember-yes">Remember on this device</button>
       </div>
     </div></div>
   </div>
@@ -307,8 +323,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=36"></script>
-  <script src="js/troop.js?v=36"></script>
-  <script src="js/stats.js?v=36"></script>
+  <script src="js/app.js?v=37"></script>
+  <script src="js/troop.js?v=37"></script>
+  <script src="js/stats.js?v=37"></script>
 </body>
 </html>

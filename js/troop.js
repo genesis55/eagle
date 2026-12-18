@@ -355,6 +355,10 @@
         (bad.length ? ` <span class="text-danger">Could not read the scout starting on page${bad.length > 1 ? 's' : ''} ${bad.join(', ')}.</span>` : '') +
         (!blocks.length ? ' <span class="text-danger">This does not look like an Individual Progress Report.</span>' : '');
       if ($('#troop-remember').checked) { await remember(); rememberedMsg(); }
+      else if (ok.length) {
+        $('#remember-count').textContent = `${ok.length} scout${ok.length > 1 ? 's' : ''}`;
+        bootstrap.Modal.getOrCreateInstance($('#remember-modal')).show();
+      }
     } catch (e) {
       $('#ipr-status').innerHTML = `<span class="text-danger">Could not read this PDF: ${esc(e.message || e)}</span>`;
     }
@@ -372,6 +376,11 @@
       if (e.target.checked && scouts.length) { await remember(); rememberedMsg(); }
       else if (!e.target.checked) { await forget(); if (scouts.length) $('#ipr-status').textContent = `${scouts.length} scouts in memory only: forgotten when this tab closes.`; }
     };
+    $('#remember-yes').onclick = async () => {
+      $('#troop-remember').checked = true; await remember(); rememberedMsg();
+      bootstrap.Modal.getInstance($('#remember-modal'))?.hide();
+    };
+    $('#remember-no').onclick = () => { $('#ipr-status').append(` Kept in this tab only: erased when you close it. Tick "Remember this troop" below to keep it.`); };
     $('#troop-forget').onclick = async () => {
       await forget(); scouts = []; view = []; $('#troop-remember').checked = false; $('#troop-body').hidden = true;
       $('#ipr-status').textContent = 'Troop data cleared from memory and this device.'; $('#ipr-progress-wrap').hidden = true; $('#ipr-file').value = '';
