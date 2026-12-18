@@ -253,6 +253,17 @@
                      (never less than the single longest badge)
        work = max(rank chain, badge chain) + board of review
      Ranks and badges run at the same time, so the longer chain sets the date, not the sum. */
+  // Typical pace: from the Scout date (or age 11) to Eagle at 17y1m, split in RULES[k].typical proportions.
+  function typicalLine(bd) {
+    const start = parse(state.rankDates[1]) || new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate());
+    const end = benchmark();
+    const span = Math.max(12, monthsBetween(start, end > start ? end : addMonths(start, 54)));
+    const total = [2, 3, 4, 5, 6, 7].reduce((a, k) => a + RULES[k].typical, 0);
+    const pts = [{ x: +start, y: 1 }]; let m = 0;
+    for (let k = 2; k <= 7; k++) { m += RULES[k].typical; pts.push({ x: +addMonths(start, span * m / total), y: k }); }
+    return pts;
+  }
+
   function onTrack(bpm) {
     const bd = parse(state.birthday);
     if (!bd) return null;
@@ -297,8 +308,15 @@
     let status;
     // At risk is judged against the 18th birthday; the other labels against the 17y1m norm.
     const fill18 = r >= 7 ? 0 : (toDl > 0 ? critical / toDl : Infinity);
+    // Progress check: rank a typical scout holds by now (from the Scout date, or age 11), per the Path Graph's typical line.
+    let expected = 0;
+    typicalLine(bd).forEach((p) => { if (p.x <= +t) expected = p.y; });
+    const lastAct = parse(state.lastActivity);
+    const idle = lastAct ? daysBetween(lastAct, t) : 0;
     if (r >= 7) status = { key: 'done', label: 'Eagle earned', cls: 'success' };
+    else if (idle >= 365) status = { key: 'inactive', label: 'Inactive', cls: 'secondary' };
     else if (eagle > dl || toDl <= 0 || fill18 > 0.8) status = { key: 'risk', label: 'At risk', cls: 'danger' };
+    else if (r < expected) status = { key: 'slow', label: 'Behind typical pace', cls: 'warning' };
     else if (velocity < 0.8) status = { key: 'ahead', label: 'Ahead of the norm', cls: 'success' };
     else if (velocity <= 1.0) status = { key: 'on', label: 'On track', cls: 'primary' };
     else status = { key: 'behind', label: 'Behind the norm, OK for 18', cls: 'warning' };
@@ -312,6 +330,8 @@
       const vt = isFinite(velocity) ? velocity.toFixed(2) : '∞';
       status.reason = eagle > dl ? `Projected ${fmt(eagle)} is after the 18th birthday; ${chain}.`
         : `${toBench > 0 ? `Eagle velocity ${vt} vs 17y1m (${critical} days of work ÷ ${toBench} days)` : `17y1m norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
+      if (status.key === 'slow') status.reason = `A typical scout this age holds ${RANKS[expected]}; this scout holds ${RANKS[r]}. ` + status.reason;
+      if (status.key === 'inactive') status.reason = `No recorded activity for ${Math.floor(idle / 30.44)} months (last ${fmt(lastAct)}). The projection below assumes steady work starting today. ` + status.reason;
     } else status.reason = '';
     return { t, bm, dl, toBench, toDl, rankParts, lifeDate, lifeTenureEnd, projectEnd, projDays, rankDays, rankEnd,
       missing, par, sum, longest, badgeDays, critical, eagle, velocity, status, r };
@@ -389,13 +409,13 @@
       ${reasonHtml(o.status)}
       <div class="gauge" role="img" aria-label="Eagle velocity ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
       <div class="gauge-scale small text-body-secondary"><span data-left="0">0</span><span data-left="40">0.8</span><span data-left="50">1.0</span><span data-left="100">2+</span></div>
-      <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span></div>
+      <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span> · <span class="text-warning-emphasis">Behind typical pace: below the rank a typical scout holds at this age</span> · <span class="text-body-secondary">Inactive: no activity for 12+ months</span></div>
       <h3 class="h6">Warnings</h3>
       ${w.length ? '<ul class="list-unstyled">' + w.map((x) => `<li class="alert alert-${x.cls} py-2 small mb-2">${x.html}</li>`).join('') + '</ul>' : '<p class="small">No warnings.</p>'}
       <h3 class="h6 mt-3">How the score works</h3>
       <p class="small mb-1">Work left is the <em>critical path</em> in days. Time-in-rank and merit badges happen at the same time, so the longer of the two chains sets the date; adding them would double-count the overlap.</p>
       ${breakdown}
-      <p class="small">Eagle velocity is work left (badges, time in rank, project) ÷ days left until 17 years 1 month, the average Eagle age; under 1.0 is on pace. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
+      <p class="small">Eagle velocity is work left (badges, time in rank, project) ÷ days left until 17 years 1 month, the average Eagle age; under 1.0 is on pace. It measures time left at the minimum allowed pace, not progress made, so the status also checks the scout's rank against the typical pace for their age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
     applyDataStyles(box);
   }
   function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12) + 'm'; }
@@ -775,9 +795,8 @@
     earned.sort((a, b) => a.x - b.x);
     // Typical pace from Scout date (or age 11)
     const scoutDate = parse(state.rankDates[1]) || (bd ? new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate()) : (earned[0] ? new Date(earned[0].x) : addMonths(t, -12)));
-    const typical = [{ x: +scoutDate, y: 1 }];
-    let cur = scoutDate;
-    for (let k = 2; k <= 7; k++) { cur = addMonths(cur, RULES[k].typical); typical.push({ x: +cur, y: k }); }
+    const typical = bd ? typicalLine(bd) : [{ x: +scoutDate, y: 1 }];
+    const cur = new Date(typical[typical.length - 1].x);
     const proj = projection();
     const projPts = proj.pts.map((p) => ({ x: +p.x, y: p.y }));
     const xmin = addMonths(scoutDate, -3);
