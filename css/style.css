@@ -158,3 +158,4 @@ img.off { filter: grayscale(1); opacity: .35; }
   .pp-foot { font-size: 8.5pt !important; }
   .pp-foot p { margin: 0 0 3pt; }
 }
+@media print { .pp-sub { font-style: normal !important; font-size: 8.5pt !important; } .pp-sub .text-success { color: #146c43 !important; } }

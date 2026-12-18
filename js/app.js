@@ -299,6 +299,12 @@
     return out.sort((a, b) => a.pri - b.pri).slice(0, 4).map((x) => x.html);
   }
   // One-page printable plan, built from the same numbers as the dashboard. Printing happens in the browser only.
+  // The lines under "16 / 21": what is left, and the electives (shared by the header and the print).
+  function mbSubHtml(c) {
+    const left = Math.max(0, 21 - Math.min(c.towardEagle, 21)), elec = c.other + c.cis, extra = Math.max(0, elec - 8);
+    return (left ? (elec >= 8 ? `${left} Eagle-required to go` : `${left} more for Eagle`) : '') +
+      (elec >= 8 ? `<div class="text-success">✓ Electives met${extra ? ` (+${extra} extra)` : ''}</div>` : `<div>${elec} of 8 electives</div>`);
+  }
   function buildPrintPlan() {
     const c = counts(), r = +state.rank, o = onTrack(), t = today(), bd = parse(state.birthday);
     const banner = $('#troop-banner');
@@ -325,7 +331,7 @@
         <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}<br>Eagle Scout Calculator</div></div>
       <div class="pp-kpis">
         <div><span>Rank</span><strong>${RANKS[r]}</strong></div>
-        <div><span>Merit badges</span><strong>${Math.min(c.towardEagle, 21)} / 21</strong>${c.total > Math.min(c.towardEagle, 21) ? `<em>${c.total} earned</em>` : ''}</div>
+        <div><span>Merit badges</span><strong>${Math.min(c.towardEagle, 21)} / 21</strong><em class="pp-sub">${mbSubHtml(c)}</em></div>
         <div><span>Eagle-required</span><strong>${c.emb} / 13</strong></div>
         <div><span>Velocity needed</span><strong>${ve}</strong><em>lower is better</em></div>
         <div><span>Status</span><strong>${o ? o.status.label : '–'}</strong></div>
@@ -388,10 +394,7 @@
     box('kpi-mb-box', mb === 7); box('kpi-emb-box', emb === 7);
     pill('kpi-mb-pill', mb ? `✓ Met for ${RANKS[mb]}` : `${6 - Math.min(c.total, 6)} more for Star`, mb === 7 ? 'success' : mb ? 'primary' : 'light');
     pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.embRank} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
-    const left = Math.max(0, 21 - Math.min(c.towardEagle, 21));
-    const elec = c.other + c.cis, extra = Math.max(0, elec - 8);
-    $('#kpi-mb-rate').innerHTML = (left ? (elec >= 8 ? `${left} Eagle-required to go` : `${left} more for Eagle`) : '') +
-      (elec >= 8 ? `<div class="text-success">✓ Electives met${extra ? ` (+${extra} extra)` : ''}</div>` : `<div>${elec} of 8 electives</div>`);
+    $('#kpi-mb-rate').innerHTML = mbSubHtml(c);
     const o = onTrack();
     if (!o) { $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
     $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : o.status.key === 'aged' ? '–' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '');
@@ -1072,10 +1075,10 @@
       data: {
         datasets: [
           { label: 'Your ranks', data: earned, borderColor: '#12355b', backgroundColor: '#12355b', pointStyle: earned.map((p) => rankPoint(p.y, 40)), pointRadius: 20, tension: 0 },
-          ...(estimated.length ? [{ label: 'Estimated (no date)', data: pathAll, borderColor: '#8a929a', backgroundColor: '#fff', borderDash: [3, 3], borderWidth: 1.5,
+          ...(estimated.length ? [{ label: 'Estimated (no date entered)', data: pathAll, borderColor: '#8a929a', backgroundColor: '#fff', borderDash: [3, 3], borderWidth: 1.5,
             pointRadius: pathAll.map((p) => (estimated.includes(p) ? 9 : 0)), pointBorderWidth: 2, pointBorderColor: '#8a929a', tension: 0 }] : []),
-          { label: 'Typical pace', data: typical, borderColor: '#9aa5b1', backgroundColor: '#9aa5b1', borderDash: [2, 3], pointRadius: 2 },
-          { label: 'Projection', data: projPts, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointStyle: projPts.map((p, i) => (i ? rankPoint(p.y, 32) : false)), pointRadius: 16 },
+          { label: 'Typical scout', data: typical, borderColor: '#9aa5b1', backgroundColor: '#9aa5b1', borderDash: [2, 3], pointRadius: 2 },
+          { label: 'Earliest path (no breaks)', data: projPts, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointStyle: projPts.map((p, i) => (i ? rankPoint(p.y, 32) : false)), pointRadius: 16 },
         ],
       },
       options: {
@@ -1107,12 +1110,12 @@
       type: 'line',
       data: {
         datasets: [
-          { label: 'All badges', data: step(all), stepped: true, borderColor: '#12355b', backgroundColor: 'rgba(18,53,91,.08)', fill: true, pointRadius: 0 },
+          { label: 'All badges earned', data: step(all), stepped: true, borderColor: '#12355b', backgroundColor: 'rgba(18,53,91,.08)', fill: true, pointRadius: 0 },
           { label: 'Eagle-required', data: step(embDates), stepped: true, borderColor: '#d4a017', pointRadius: 0 },
-          { label: 'Projection', data: projMB, borderColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 3 },
-          { label: 'Star (6 / 4 ER)', data: hline(6), borderColor: '#adb5bd', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
-          { label: 'Life (11 / 7 ER)', data: hline(11), borderColor: '#6c757d', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
-          { label: 'Eagle (21 / 13 ER)', data: hline(21), borderColor: '#dc3545', borderWidth: 1.5, borderDash: [4, 2], pointRadius: 0 },
+          { label: 'Earliest path (no breaks)', data: projMB, borderColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 3 },
+          { label: 'Star needs 6 (4 Eagle-required)', data: hline(6), borderColor: '#adb5bd', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
+          { label: 'Life needs 11 (7 Eagle-required)', data: hline(11), borderColor: '#6c757d', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
+          { label: 'Eagle needs 21 (13 Eagle-required)', data: hline(21), borderColor: '#dc3545', borderWidth: 1.5, borderDash: [4, 2], pointRadius: 0 },
         ],
       },
       options: {
@@ -1129,9 +1132,9 @@
     upsert('progressChart', {
       type: 'bar',
       data: {
-        labels: ['Time used (join → 18)', 'Ranks', 'All badges', 'Eagle-required', 'Life → Eagle tenure', 'Eagle project'],
+        labels: ['Time already used (joining to 18)', 'Ranks (of 7)', 'Badges toward Eagle (of 21)', 'Eagle-required (of 13)', '6 months as Life', 'Eagle project'],
         datasets: [{
-          label: '% complete',
+          label: 'Done',
           data: [
             Math.round(timeUsed),
             Math.round(r / 7 * 100),

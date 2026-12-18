@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=80" rel="stylesheet">
+  <link href="css/style.css?v=83" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -320,17 +320,18 @@
     <!-- PATH GRAPH -->
     <section class="tab-pane fade" id="tab-graph" role="tabpanel">
       <div class="card mb-3"><div class="card-body">
-        <h2 class="h5">Rank timeline</h2>
-        <p class="small text-body-secondary mb-2">Your earned ranks, the typical pace, and a projection to Eagle before the 18th birthday.</p>
+        <h2 class="h5">Ranks over time</h2>
+        <p class="small text-body-secondary mb-2">Solid line: ranks earned. Thin grey line: when a typical scout reaches each rank. Dashed line: the earliest path to Eagle with no breaks (green if it lands before the 18th birthday, red if after). Hover a point for details.</p>
         <div class="chart-box"><canvas id="rankChart"></canvas></div>
       </div></div>
       <div class="card mb-3"><div class="card-body">
         <h2 class="h5">Merit badges over time</h2>
-        <p class="small text-body-secondary mb-2">Undated badges are placed at today; elective badges are spread evenly from your Scout date, so treat their line as an estimate.</p>
+        <p class="small text-body-secondary mb-2">How the badge count grew, and the earliest path to 21. Badges without a date are shown at today, and electives are spread out from the Scout date, so the past part of the line is an estimate. Eagle needs 13 Eagle-required plus 8 more; extra electives beyond 8 don't count toward the 21.</p>
         <div class="chart-box"><canvas id="mbChart"></canvas></div>
       </div></div>
       <div class="card"><div class="card-body">
         <h2 class="h5">Time left vs. work left</h2>
+        <p class="small text-body-secondary mb-2">The yellow bar is how much of the time from joining to the 18th birthday is already gone. The others show how much of each Eagle requirement is done. Work bars well behind the yellow bar mean it is time to speed up.</p>
         <div class="chart-box short"><canvas id="progressChart"></canvas></div>
       </div></div>
     </section>
@@ -390,8 +391,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=80"></script>
-  <script src="js/troop.js?v=80"></script>
-  <script src="js/stats.js?v=80"></script>
+  <script src="js/app.js?v=83"></script>
+  <script src="js/troop.js?v=83"></script>
+  <script src="js/stats.js?v=83"></script>
 </body>
 </html>
