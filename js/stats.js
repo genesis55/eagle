@@ -1,0 +1,28 @@
+/* Eagle Scout Calculator — visit counting with GoatCounter (no cookies, no personal data).
+   Sends one tiny image request per page view and per tab opened. Never sends scout data:
+   only the page path, the tab name, the screen width and the referring site.
+   Off until GC_CODE is set, and only on the published site (not localhost). */
+(function () {
+  'use strict';
+  const GC_CODE = ''; // GoatCounter site code, e.g. 'eaglescoutcalc' for eaglescoutcalc.goatcounter.com
+  if (!GC_CODE || !/\.github\.io$/.test(location.hostname)) return;
+  if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+
+  function count(path, title, isEvent) {
+    const q = new URLSearchParams({ p: path, t: title, s: String(screen.width), rnd: Math.random().toString(36).slice(2) });
+    if (isEvent) q.set('e', 'true');
+    else if (document.referrer && !document.referrer.startsWith(location.origin)) q.set('r', new URL(document.referrer).origin);
+    new Image().src = `https://${GC_CODE}.goatcounter.com/count?${q}`;
+  }
+
+  count('/', document.title, false);
+  document.addEventListener('shown.bs.tab', (e) => {
+    const name = (e.target.textContent || '').trim();
+    if (name) count('tab: ' + name, name, true);
+  });
+  ['#mode-troop', '#mode-me'].forEach((sel) => {
+    const b = document.querySelector(sel);
+    if (b) b.addEventListener('click', () => count('mode: ' + b.textContent.trim(), b.textContent.trim(), true));
+  });
+  document.addEventListener('eagle:troop-loaded', () => count('troop report read', 'troop report read', true));
+})();

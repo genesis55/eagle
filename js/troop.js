@@ -350,6 +350,7 @@
       const ok = [], bad = [];
       blocks.forEach((b) => { const s = toScout(parseScout(b.lines), b.page); if (s) ok.push(s); else bad.push(b.page); });
       load(ok);
+      document.dispatchEvent(new Event('eagle:troop-loaded'));
       $('#ipr-status').innerHTML = `Read ${pages} pages: <strong>${ok.length} scouts</strong>.` +
         (bad.length ? ` <span class="text-danger">Could not read the scout starting on page${bad.length > 1 ? 's' : ''} ${bad.join(', ')}.</span>` : '') +
         (!blocks.length ? ' <span class="text-danger">This does not look like an Individual Progress Report.</span>' : '');
