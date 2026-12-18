@@ -279,6 +279,17 @@
     else if (velocity <= 1.0) status = { key: 'on', label: 'On track', cls: 'primary' };
     else if (velocity <= 1.25) status = { key: 'behind', label: 'Behind the norm, OK for 18', cls: 'warning' };
     else status = { key: 'risk', label: 'At risk', cls: 'danger' };
+    // Why: one line shown under every status badge
+    if (r < 7) {
+      const embLeft = BADGES.filter(([l]) => !state.eagleMB[l]).length;
+      const long = missing.filter((m) => m.days >= 90).length;
+      const chain = badgeDays >= rankDays
+        ? `badges set the pace: ${embLeft} Eagle-required${long ? ` incl. ${long} × 90-day tracking` : ''}${elecNeed ? ` + ${elecNeed} elective${elecNeed > 1 ? 's' : ''}` : ''}`
+        : `rank chain sets the pace: ${o_lifeTxt(r, lifeTenureEnd, projDays, t)}`;
+      const vt = isFinite(velocity) ? velocity.toFixed(2) : '∞';
+      status.reason = eagle > dl ? `Projected ${fmt(eagle)} is after the 18th birthday; ${chain}.`
+        : `Velocity ${vt} (${critical} days of work ÷ ${toBench} days to 17y1m); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
+    } else status.reason = '';
     // Actual pace vs needed pace, in % of total Eagle work per month
     const joined = rd(1) || new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate());
     const done = overallPct();
@@ -287,6 +298,15 @@
     return { t, bm, dl, toBench, toDl, rankParts, lifeDate, lifeTenureEnd, projectEnd, projDays, rankDays, rankEnd,
       missing, par, sum, longest, badgeDays, critical, eagle, velocity, status, pace, r };
   }
+
+  function o_lifeTxt(r, lifeEnd, projDays, t) {
+    const parts = [];
+    if (lifeEnd > t) parts.push(`6 months as Life until ${fmt(lifeEnd)}`);
+    if (projDays) parts.push(`Eagle project ${projDays} days`);
+    if (r < 6) parts.push('time-in-rank to reach Life');
+    return parts.join(', ') || 'board of review';
+  }
+  const reasonHtml = (st) => st.reason ? `<div class="small text-body-secondary status-reason">${st.reason}</div>` : '';
 
   function warnings(o) {
     const W2 = [], r = o.r, t = o.t, rd = (k) => parse(state.rankDates[k]);
@@ -343,6 +363,7 @@
       </div>
       <div class="d-flex align-items-center gap-2 mb-1"><h3 class="h6 mb-0">Velocity ${vTxt}</h3>
         <span class="badge text-bg-${o.status.cls}" id="ot-status">${o.status.label}</span></div>
+      ${reasonHtml(o.status)}
       <div class="gauge" role="img" aria-label="Velocity ${vTxt}"><div class="gauge-mark" style="left:${pos}%"></div></div>
       <div class="gauge-scale small text-body-secondary"><span style="left:0">0</span><span style="left:40%">0.8</span><span style="left:50%">1.0</span><span style="left:62.5%">1.25</span><span style="left:100%">2+</span></div>
       <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind norm 1.0–1.25</span> · <span class="text-danger">At risk &gt; 1.25 or past 18</span></div>
@@ -597,7 +618,7 @@
         <div class="small text-body-secondary">Earliest date</div><div class="big-num">${elig ? fmt(elig) : '–'}</div></div></div>`;
       if (n === 7 && o) {
         head += `<div class="small mb-2">Norm (17y1m): <strong>${fmt(o.bm)}</strong> · 18th birthday: <strong>${fmt(o.dl)}</strong> · Projected: <strong>${fmt(o.eagle)}</strong>
-          <span class="badge text-bg-${o.status.cls}">${o.status.label}</span></div>`;
+          <span class="badge text-bg-${o.status.cls}">${o.status.label}</span>${reasonHtml(o.status)}</div>`;
       }
       const li = [];
       li.push(item(r > 0 && !!since, r > 0 ? `Held ${RANKS[r]} since ${since ? fmt(since) : '<em>add the date in Your Data</em>'}` : 'Join a troop'));
@@ -658,7 +679,7 @@
     const o = onTrack(whatIf);
     out.innerHTML = `${o.missing.length} badges left at ${whatIf}/month take about <strong>${Math.round(o.badgeDays)} days</strong>; the rank chain takes ${o.rankDays} days.
       Projected Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), velocity ${isFinite(o.velocity) ? o.velocity.toFixed(2) : '∞'}
-      <span class="badge text-bg-${o.status.cls}" id="whatif-status">${o.status.label}</span>`;
+      <span class="badge text-bg-${o.status.cls}" id="whatif-status">${o.status.label}</span>${reasonHtml(o.status)}`;
   }
 
   // ---------- Charts ----------
