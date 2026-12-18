@@ -72,7 +72,7 @@
     const doc = frame.contentDocument, main = doc.querySelector('main').cloneNode(true);
     main.querySelectorAll('#badge-list li.optional').forEach((e) => e.remove());
     const txt = main.textContent;
-    check('Citizenship in Society never listed as still needed', !txt.includes('Citizenship in Society') && /Still missing:/.test(txt), (txt.match(/.{0,80}Citizenship in Society.{0,40}/) || [''])[0]);
+    check('Citizenship in Society never listed as still needed', !txt.includes('Citizenship in Society') && /more of these for Star:/.test(txt), (txt.match(/.{0,80}Citizenship in Society.{0,40}/) || [''])[0]);
     E.viewScout(scout({ rank: 6, rankDates: { 6: E.iso(new Date(Date.now() - 300 * 864e5)) }, eagleMB: { a: { name: 'First Aid', date: '' } }, otherMB: '14' }));
     const rung = [...frame.contentDocument.querySelectorAll('#rank-ladder .rung')].pop().textContent;
     const todayTxt = E.fmt ? E.fmt(new Date()) : new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });

@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=71" rel="stylesheet">
+  <link href="css/style.css?v=80" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -155,7 +155,7 @@
     </div>
     <div class="card mt-3 next-steps" id="next-card" hidden><div class="card-body py-2">
       <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-1">What to do next</h2>
-        <button type="button" class="btn btn-sm btn-outline-primary ms-auto py-0" id="print-plan-btn" title="A one-page plan to print or save as PDF, for a Scoutmaster conference or the fridge">Print one-page plan</button></div>
+        <button type="button" class="btn btn-sm btn-outline-primary ms-auto py-0" id="print-plan-btn" title="A one-page progress report to print or save as PDF, for a Scoutmaster conference or the fridge">Print progress report</button></div>
       <ol class="mb-0 small" id="next-steps"></ol>
     </div></div>
   </section>
@@ -248,7 +248,7 @@
               <span class="badge text-bg-secondary ms-auto" id="emb-pct">0%</span>
             </div>
             <div class="progress mb-2" role="progressbar" aria-label="Eagle-required badges"><div class="progress-bar" id="emb-bar"></div></div>
-            <p class="small text-body-secondary mb-2">Tick each badge you've finished and, if you know it, the date. Starred rows: pick only one badge. Eagle needs all 13 plus 8 more badges (21 in all).</p>
+            <p class="small text-body-secondary mb-2">Tick each badge you've finished and, if you know it, the date. Rows marked <em>pick one</em> need just one of the badges listed (for example Swimming, Hiking or Cycling). Eagle needs all 13 plus 8 more badges (21 in all).</p>
             <div id="badge-msg" class="alert py-2 small" hidden></div>
             <ol id="badge-list" class="badge-list list-unstyled mb-3"></ol>
             <div class="row g-2 align-items-end">
@@ -351,7 +351,7 @@
                 <tbody id="facts-table"></tbody>
               </table>
             </div>
-            <div class="small text-body-secondary">Future rows show the earliest possible date and, in italics, the projected date.</div>
+            <div class="small text-body-secondary">For ranks still ahead: the earliest possible date, working with no breaks; in italics, the date at the current pace when that is later. Typical is how long most scouts take for each rank.</div>
           </div></div>
           <div class="card"><div class="card-body">
             <h2 class="h5">What if?</h2>
@@ -390,8 +390,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=71"></script>
-  <script src="js/troop.js?v=71"></script>
-  <script src="js/stats.js?v=71"></script>
+  <script src="js/app.js?v=80"></script>
+  <script src="js/troop.js?v=80"></script>
+  <script src="js/stats.js?v=80"></script>
 </body>
 </html>

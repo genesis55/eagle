@@ -137,3 +137,24 @@ img.off { filter: grayscale(1); opacity: .35; }
 #ontrack details summary { cursor: pointer; color: var(--bs-link-color); }
 .rc-line { margin-bottom: .55rem; } .rc-label { display: inline-block; min-width: 8.5rem; font-weight: 600; color: var(--bs-secondary-color); }
 @media (max-width: 575px) { .rc-label { display: block; min-width: 0; } }
+
+/* Progress report: larger type, room for a name, fills the page */
+@media print {
+  #print-plan { font-size: 12pt !important; min-height: 9.95in; display: flex !important; flex-direction: column; }
+  #print-plan h1 { font-size: 20pt !important; }
+  #print-plan h2 { font-size: 12.5pt !important; margin-top: 8pt !important; }
+  .pp-title { flex: 1; }
+  .pp-name { font-size: 13pt; margin-top: 4pt; }
+  .pp-blank { width: 4.2in !important; }
+  .pp-kpis strong { font-size: 13pt !important; }
+  .pp-kpis span { font-size: 8pt !important; }
+  .pp-line { font-size: 11pt !important; }
+  #print-plan table { font-size: 11pt !important; }
+  #print-plan td { padding: 2pt 3pt !important; }
+  .pp-cols { flex: 1; }
+  .pp-cols > div:first-child { display: flex; flex-direction: column; }
+  .pp-notes { flex: 1; min-height: .8in; }
+  .pp-kpis > div:last-child { flex: 1.5; }
+  .pp-foot { font-size: 8.5pt !important; }
+  .pp-foot p { margin: 0 0 3pt; }
+}
