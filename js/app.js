@@ -254,10 +254,10 @@
     const target = o.vsDl ? o.dl : o.bm, targetTxt = o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`;
     const by = before(target), byDl = before(o.dl), doneIfToday = new Date(+t + days * DAY_MS);
     // Measured against 18: that date is the last safe start, not a goal. Advise starting now.
-    if (by > t && o.vsDl) return { level: 'now', when: t, text: `start now: started today it is done about <strong>${fmt(doneIfToday)}</strong>. The latest start that still finishes before 18 is ${fmt(by)}, with no room for delays` };
+    if (by > t && o.vsDl) return { level: 'now', when: t, text: `start now. Started today, it is done about <strong>${fmt(doneIfToday)}</strong>. Waiting past ${fmt(by)} leaves no room for delays before 18` };
     if (by > t) return { level: 'ok', when: by, text: `start by <strong>${fmt(by)}</strong> to finish before ${targetTxt}` };
-    if (byDl > t) return { level: 'late', when: t, text: `start now: started today it is done about <strong>${fmt(doneIfToday)}</strong>. Too late for the average Eagle age, but it fits before 18 if started by <strong>${fmt(byDl)}</strong>` };
-    return { level: 'urgent', when: t, text: `start now: started today it is done about <strong>${fmt(doneIfToday)}</strong>, close to or after the 18th birthday. Talk with your Scoutmaster` };
+    if (byDl > t) return { level: 'late', when: t, text: `start now. Started today, it is done about <strong>${fmt(doneIfToday)}</strong>. It is too late for the average Eagle age, but it still fits before 18 if started by <strong>${fmt(byDl)}</strong>` };
+    return { level: 'urgent', when: t, text: `start now. Started today, it is done about <strong>${fmt(doneIfToday)}</strong>, close to or after the 18th birthday. Talk with your Scoutmaster` };
   }
 
   function nextSteps(c, r) {
@@ -475,10 +475,10 @@
     else if (idle >= 365 && missing.length) status = { key: 'inactive', label: 'No recent activity', cls: 'secondary' };
     else if (eagle > dl || toDl <= 0 || fill18 > 0.8) status = { key: 'risk', label: 'At risk', cls: 'danger' };
     else if (r < expected) status = { key: 'slow', label: 'Behind typical pace', cls: 'warning' };
-    else if (vsDl) status = eagle <= bm ? { key: 'on', label: 'On track', cls: 'primary' } : { key: 'behind', label: 'Behind the norm, OK for 18', cls: 'warning' };
-    else if (velocity < 0.8) status = { key: 'ahead', label: 'Ahead of the norm', cls: 'success' };
+    else if (vsDl) status = eagle <= bm ? { key: 'on', label: 'On track', cls: 'primary' } : { key: 'behind', label: 'Behind average age, OK for 18', cls: 'warning' };
+    else if (velocity < 0.8) status = { key: 'ahead', label: 'Ahead', cls: 'success' };
     else if (velocity <= 1.0) status = { key: 'on', label: 'On track', cls: 'primary' };
-    else status = { key: 'behind', label: 'Behind the norm, OK for 18', cls: 'warning' };
+    else status = { key: 'behind', label: 'Behind average age, OK for 18', cls: 'warning' };
     // Why: one line shown under every status badge
     if (r < 7) {
       const embLeft = CORE.filter(([l]) => !state.eagleMB[l]).length;
@@ -510,29 +510,37 @@
   function warnings(o) {
     const W2 = [], r = o.r, t = o.t, rd = (k) => parse(state.rankDates[k]);
     const push = (cls, html) => W2.push({ cls, html });
+    const pushSummary = (cls, html) => W2.push({ cls, html, summary: true }); // repeated by the On Track summary
     if (r >= 7) return W2;
     if (o.status.key === 'aged') return W2;
-    if (r >= 4 && r <= 6 && !rd(r)) push('warning', `No date for ${RANKS[r]}, so the projection assumes it was earned today and counts the full ${RULES[r + 1].tenure} months in rank from now. Add the ${RANKS[r]} date on Your Data for a sharper projection.`);
+    if (r >= 4 && r <= 6 && !rd(r)) push('warning', `No ${RANKS[r]} date entered, so the app assumes ${RANKS[r]} was earned today and counts the full ${RULES[r + 1].tenure} months from now. Add the date on Your Data for a better estimate.`);
     if (r === 4) { const d = addMonths(rd(4) || t, 4); push('info', `Star needs 4 months as First Class; earliest Star date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
     if (r === 5) { const d = addMonths(rd(5) || t, 6); push('info', `Life needs 6 months as Star; earliest Life date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
-    if (r === 6) { const d = addMonths(rd(6) || t, 6); push('info', d <= t ? `6 months as Life: done. Eagle now waits on the badges and project (earliest <strong>${fmt(o.eagle)}</strong>).` : `Eagle needs 6 months as Life, done <strong>${fmt(d)}</strong>; with the badges and project, earliest Eagle is <strong>${fmt(o.eagle)}</strong>.`); }
+    if (r === 6) { const d = addMonths(rd(6) || t, 6); pushSummary('info', d <= t ? `6 months as Life: done. Eagle now waits on the badges and project (earliest <strong>${fmt(o.eagle)}</strong>).` : `Eagle needs 6 months as Life, done <strong>${fmt(d)}</strong>; with the badges and project, earliest Eagle is <strong>${fmt(o.eagle)}</strong>.`); }
     if (r < 6) {
       const mustLife = addMonths(o.dl, -6), normLife = addMonths(o.bm, -6);
-      const late = o.lifeDate > mustLife;
-      push(late ? 'danger' : 'warning', `Eagle needs 6 months as Life: be Life by <strong>${fmt(normLife)}</strong> to match the norm, and no later than <strong>${fmt(mustLife)}</strong> (18th birthday − 6 months). Earliest possible Life: ${fmt(o.lifeDate)}.`);
+      if (o.lifeDate > mustLife) push('danger', `Eagle needs 6 months as Life, so Life is needed by <strong>${fmt(mustLife)}</strong> to finish by 18, but the earliest possible Life is ${fmt(o.lifeDate)}. Talk with your Scoutmaster.`);
+      else if (normLife > t && o.lifeDate <= normLife) push('warning', `Eagle needs 6 months as Life: reach Life by <strong>${fmt(normLife)}</strong> to make Eagle by the average age (earliest possible: ${fmt(o.lifeDate)}).`);
+      else push('warning', `Eagle needs 6 months as Life: reach Life by <strong>${fmt(mustLife)}</strong> at the latest to finish by 18 (earliest possible: ${fmt(o.lifeDate)}).`);
     }
+    const tracking = new Map(); // same advice → one line
     ['Personal Management', 'Personal Fitness', 'Family Life'].forEach((n) => {
       const slot = BADGES.find(([, ns]) => ns.includes(n))[0];
       if (state.eagleMB[slot]) return;
-      const adv = startAdvice(o, W(n));
-      push(adv.level === 'urgent' ? 'danger' : 'warning', `${n} needs about ${W(n)} days of tracking; ${adv.text}.`);
+      const adv = startAdvice(o, W(n)), key = adv.text + W(n);
+      if (!tracking.has(key)) tracking.set(key, { adv, days: W(n), names: [] });
+      tracking.get(key).names.push(n);
+    });
+    tracking.forEach(({ adv, days, names }) => {
+      const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+      push(adv.level === 'urgent' ? 'danger' : 'warning', `<strong>${list}</strong> (about ${days} days of tracking${names.length > 1 ? ' each; they can overlap' : ''}): ${names.length > 1 ? adv.text.replace('it is done', 'they are done') : adv.text}.`);
     });
     if (state.project < 2) {
       const adv = startAdvice(o, PROJECT_DAYS[state.project]);
-      push(adv.level === 'urgent' ? 'danger' : 'warning', `Eagle project (${PROJECT[state.project].toLowerCase()}): about ${PROJECT_DAYS[state.project]} days of work left; ${adv.text}.`);
+      push(adv.level === 'urgent' ? 'danger' : 'warning', `<strong>Eagle project</strong> (${PROJECT[state.project].toLowerCase()}, about ${moTxt(PROJECT_DAYS[state.project]).replace('about ', '')} of work left): ${adv.text}.`);
     }
-    if (o.eagle > o.dl) push('danger', `Earliest Eagle ${fmt(o.eagle)} is <strong>after the 18th birthday</strong> (${fmt(o.dl)}). Talk with your Scoutmaster now.`);
-    else if (o.eagle > o.bm) push('warning', `Earliest Eagle ${fmt(o.eagle)} is after the average Eagle age of ${NORM()} (${fmt(o.bm)}), but before 18.`);
+    if (o.eagle > o.dl) pushSummary('danger', `Earliest Eagle ${fmt(o.eagle)} is <strong>after the 18th birthday</strong> (${fmt(o.dl)}). Talk with your Scoutmaster now.`);
+    else if (o.eagle > o.bm) pushSummary('warning', `Earliest Eagle (${fmt(o.eagle)}) is after the average Eagle age (${fmt(o.bm)}), but before 18: still fine, with less room for breaks.`);
     return W2;
   }
 
@@ -541,46 +549,79 @@
     root.querySelectorAll('[data-w]').forEach((e) => { e.style.width = e.dataset.w + '%'; });
     root.querySelectorAll('[data-left]').forEach((e) => { e.style.left = e.dataset.left + '%'; });
   }
+  // Months, in words a parent reads easily: "about 6½ months", "about 2 years".
+  function moTxt(days) {
+    if (days <= 0) return 'none';
+    const m = days / 30.44;
+    if (m < 1) return `${Math.max(1, Math.round(days / 7))} week${Math.round(days / 7) > 1 ? 's' : ''}`;
+    if (m >= 24) return `about ${Math.round(m / 12 * 2) / 2} years`.replace('.5', '½');
+    const h = Math.round(m * 2) / 2;
+    return `about ${String(h).replace('.5', '½')} month${h > 1 ? 's' : ''}`;
+  }
   function renderOnTrack() {
     const box = $('#ontrack');
     const o = onTrack();
-    if (!o) { box.innerHTML = '<p>Enter a birthday in <strong>Your Data</strong> to see how you compare with the norm.</p>'; return; }
+    if (!o) { box.innerHTML = '<p>Enter a birthday in <strong>Your Data</strong> to see whether the scout is on track for Eagle.</p>'; return; }
     if (o.status.key === 'aged') { box.innerHTML = agedHtml(o); return; }
-    const v = o.velocity;
-    const vTxt = velTxt(v);
+    const v = o.velocity, vTxt = velTxt(v), k = o.status.key;
     const pos = Math.min(100, (isFinite(v) ? v : 2) / 2 * 100);
     const card = (label, val, sub) => `<div class="col-6 col-md-3"><div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value">${val}</div><div class="small text-body-secondary">${sub}</div></div></div>`;
-    const w = warnings(o);
-    const breakdown = o.r >= 7 ? '' : `
+    const w = warnings(o).filter((x) => !x.summary);
+    if (o.r >= 7) {
+      box.innerHTML = `<p class="lead mb-0"><strong>Eagle Scout earned${parse(state.rankDates[7]) ? ' on ' + fmt(parse(state.rankDates[7])) : ''}.</strong> Congratulations!</p>`;
+      return;
+    }
+    // One plain sentence on where things stand, then one on the earliest Eagle.
+    const before18 = daysBetween(o.eagle, o.dl);
+    const headline = {
+      risk: o.eagle > o.dl ? 'Even working with no breaks, Eagle would land after the 18th birthday. Talk with your Scoutmaster now.' : 'The work left only just fits before the 18th birthday: there is little room for breaks.',
+      slow: `Most scouts this age already hold ${RANKS[Math.min(7, o.r + 1)]} or higher.`,
+      inactive: 'Nothing dated in the troop report for a year; it may just be out of date.',
+      ahead: `Plenty of time to reach Eagle by the average Eagle age (${NORM()}), with room for breaks.`,
+      on: `Eagle by the average Eagle age (${NORM()}) is possible, with little time to spare.`,
+      behind: `There is time to finish before the 18th birthday, but not by the average Eagle age (${NORM()}).`,
+    }[k] || o.status.label;
+    const share = isFinite(v) ? Math.round(v * 100) : null;
+    const shareTxt = share === null ? '' : share > 100
+      ? `The work left needs more time than is left before ${o.vsDl ? 'the 18th birthday' : `age ${NORM()}`}.`
+      : `The work left uses about <strong>${share}%</strong> of the time left before ${o.vsDl ? 'the 18th birthday' : `age ${NORM()}`}.`;
+    const legend = [['success', 'Ahead', 'under 0.8: room to spare'], ['primary', 'On track', '0.8 to 1.0: no time to waste'],
+      ['warning-emphasis', 'Behind the average age', 'over 1.0: can still make it by 18'], ['danger', 'At risk', 'the work left fills most of the time to 18, or more'],
+      ['warning-emphasis', 'Behind typical pace', 'rank is lower than most scouts this age'], ['body-secondary', 'No recent activity', 'nothing dated in the troop report for a year']];
+    const math = `
+      <p class="small mb-1">Time in rank and merit badges happen at the same time, so the slower of the two sets the date.</p>
       <ol class="small mb-2">
-        <li><strong>Rank chain: ${o.rankDays} days.</strong> ${o.rankParts.map((p) => `${p.rank} ${fmt(p.date)}`).join(' → ') || 'Life earned ' + fmt(o.lifeDate)};
+        <li><strong>Ranks and project: ${o.rankDays} days.</strong> ${o.rankParts.map((p) => `${p.rank} ${fmt(p.date)}`).join(' → ') || 'Life earned ' + fmt(o.lifeDate)};
           then the longer of 6 months as Life (ends ${fmt(o.lifeTenureEnd)}) and the Eagle project (${o.projDays} days, ends ${fmt(o.projectEnd)}).</li>
-        <li><strong>Badge chain: ${o.badgeDays} days.</strong> ${o.missing.length} badges still needed, ${o.sum} difficulty-days in all ÷ ${o.par} worked at once
-          = ${Math.round(o.sum / o.par)}, but never less than the longest single badge (${o.longest}).</li>
-        <li><strong>Remaining work = max(${o.rankDays}, ${o.badgeDays}) + ${BOARD_DAYS} board = ${o.critical} days</strong> → earliest Eagle ${fmt(o.eagle)}.</li>
-        <li><strong>Velocity needed = ${o.critical} ÷ ${o.velDays} days to the ${o.velTo} = ${vTxt}</strong>.${o.vsDl ? ' Within 6 months of the average Eagle age, or past it, the 18th birthday is the target.' : ''}</li>
-      </ol>`;
+        <li><strong>Merit badges: ${o.badgeDays} days.</strong> ${o.missing.length} badges still needed, ${o.sum} days of work in all (see Badge time estimates), ${o.par} worked on at once
+          = ${Math.round(o.sum / o.par)} days, but never less than the longest single badge (${o.longest}).</li>
+        <li><strong>Work left = the slower of the two (${Math.max(o.rankDays, o.badgeDays)}) + ${BOARD_DAYS} days for the board of review = ${o.critical} days</strong> → earliest Eagle ${fmt(o.eagle)}.</li>
+        <li><strong>Velocity needed = ${o.critical} ÷ ${o.velDays} days to the ${o.velTo} = ${vTxt}.</strong>${o.vsDl ? ' Once the average Eagle age is less than 6 months away (or past), the 18th birthday is used instead.' : ''}
+          At 0.5 there is twice the time needed; at 1.0 the scout must work at the fastest pace the rules allow. "At risk" is checked against the 18th birthday: work left above 80% of the days left, or an Eagle date past it.</li>
+      </ol>
+      <p class="small mb-0 text-body-secondary">Days to age ${NORM()}: ${o.toBench > 0 ? o.toBench : 'passed'} · days to 18: ${o.toDl} · work left: ${o.critical} days.</p>`;
     box.innerHTML = `
+      <p class="ot-headline mb-1"><span class="badge text-bg-${o.status.cls} me-1" id="ot-status">${o.status.label}</span> <strong>${headline}</strong></p>
+      <p class="mb-3">Working with no breaks, the earliest Eagle is <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)})${before18 > 0 ? `, ${moTxt(before18).replace('about ', 'about ')} before the 18th birthday` : ''}.
+        ${k === 'inactive' ? esc(o.status.reason || '') : ''}</p>
       <div class="row g-2 mb-3">
-        ${card('Days to age ' + NORM(), o.toBench > 0 ? o.toBench.toLocaleString() : 'passed', fmt(o.bm))}
-        ${card('Days to 18 (deadline)', o.toDl > 0 ? o.toDl.toLocaleString() : 'passed', fmt(o.dl))}
-        ${card('Work left (days)', o.critical.toLocaleString(), 'critical path')}
-        ${card(o.r >= 7 ? 'Eagle' : 'Earliest Eagle', fmt(o.eagle), o.r >= 7 ? '' : 'age ' + ageAt(o.eagle) + ', with no breaks')}
+        ${card('Time to 18', moTxt(o.toDl), 'deadline ' + fmt(o.dl))}
+        ${card('Work left', moTxt(o.critical), 'at the fastest pace allowed')}
+        ${card('Earliest Eagle', fmt(o.eagle), 'age ' + ageAt(o.eagle))}
+        ${card('Average Eagle age', fmt(o.bm), o.toBench <= 0 ? 'passed' : o.eagle > o.bm ? 'will be missed' : 'can be met')}
       </div>
-      <div class="d-flex align-items-center gap-2 mb-1"><h3 class="h6 mb-0">Velocity needed ${vTxt}</h3>
-        <span class="badge text-bg-${o.status.cls}" id="ot-status">${o.status.label}</span></div>
-      ${reasonHtml(o.status)}
+      <div class="d-flex align-items-baseline gap-2 mb-1"><h3 class="h6 mb-0">Velocity needed: ${vTxt}</h3><span class="small text-body-secondary">lower is better</span></div>
+      <p class="small mb-1">${shareTxt}</p>
       <div class="gauge" role="img" aria-label="Velocity needed ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
       <div class="gauge-scale small text-body-secondary"><span data-left="0">0</span><span data-left="40">0.8</span><span data-left="50">1.0</span><span data-left="100">2+</span></div>
-      <div class="small mb-3"><strong>Lower is better.</strong> <span class="text-success">Ahead &lt; 0.8 (room to spare)</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span> · <span class="text-warning-emphasis">Behind typical pace: below the rank a typical scout holds at this age</span> · <span class="text-body-secondary">No recent activity: no dated activity in the report for 12+ months (the report may be out of date; not used once every badge is in)</span></div>
-      <h3 class="h6">Warnings</h3>
-      ${w.length ? '<ul class="list-unstyled">' + w.map((x) => `<li class="alert alert-${x.cls} py-2 small mb-2">${x.html}</li>`).join('') + '</ul>' : '<p class="small">No warnings.</p>'}
-      <h3 class="h6 mt-3">How the score works</h3>
-      <p class="small mb-1">Work left is the <em>critical path</em> in days. Time-in-rank and merit badges happen at the same time, so the longer of the two chains sets the date; adding them would double-count the overlap.</p>
-      ${breakdown}
-      <p class="small"><strong>Lower is better.</strong> Velocity needed is how hard the scout has to push to reach Eagle by age ${NORM()}, the average Eagle age (set in the header): the least work left (badges, time in rank, project) ÷ the days left. At 0.5 there is twice the time needed, so there is room for school, sports and breaks. At 1.0 the scout must keep working at the fastest pace the rules allow, with no breaks. Above 1.0 the average age can't be met, but 18 still may be. It measures time left at the minimum allowed pace, not progress made, so the status also checks the scout's rank against the typical pace for their age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
+      <details class="small mb-3"><summary>What the colors mean</summary>
+        <ul class="mb-0 mt-1">${legend.map(([c, n, d]) => `<li><span class="text-${c} fw-semibold">${n}</span> — ${d}</li>`).join('')}</ul></details>
+      <h3 class="h6">What needs attention</h3>
+      ${w.length ? '<ul class="list-unstyled">' + w.map((x) => `<li class="alert alert-${x.cls} py-2 small mb-2">${x.html}</li>`).join('') + '</ul>' : '<p class="small">Nothing right now.</p>'}
+      <details class="mt-2"><summary class="small fw-semibold">Show the math</summary><div class="mt-2">${math}</div></details>`;
     applyDataStyles(box);
   }
+
   function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12 ? (m % 12) + 'm' : ''); }
 
   function buildWeights() {
@@ -849,7 +890,7 @@
         <div class="d-flex align-items-center gap-3 mb-2">${icon(RANKS[n], 'rank-icon huge')}<div><h2 class="h4 mb-0">${RANKS[n]}</h2>
         <div class="small text-body-secondary">Earliest date${n === 7 ? ' (with no breaks)' : ''}</div><div class="big-num">${elig ? fmt(elig) : '–'}</div></div></div>`;
       if (n === 7 && o) {
-        head += `<div class="small mb-2">Norm (${NORM()}): <strong>${fmt(o.bm)}</strong> · 18th birthday: <strong>${fmt(o.dl)}</strong>
+        head += `<div class="small mb-2">Average Eagle age (${NORM()}): <strong>${fmt(o.bm)}</strong> · 18th birthday: <strong>${fmt(o.dl)}</strong>
           <span class="badge text-bg-${o.status.cls}">${o.status.label}</span>${reasonHtml(o.status)}</div>`;
       }
       const li = [];

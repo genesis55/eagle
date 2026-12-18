@@ -244,7 +244,7 @@
     eagleVel: () => `Lower is better. The least work left (badges, time in rank, project) divided by the days left to the average Eagle age (${E.NORM()}). Under 1.0 leaves room for breaks; above 1.0 means rushing. "vs 18" means it is measured to the 18th birthday because the average age is under 6 months away or past.`,
     last: 'Latest dated entry in the report (rank, badge or requirement). Red if 90+ days ago. Eagle project work has no dates, and the report may be out of date if TroopMaster is not kept current.',
     eagleDate: 'Earliest likely Eagle date if the scout works steadily from today at the pace the rules allow.',
-    status: 'Ahead / On track / Behind the norm: against the average Eagle age. Behind typical pace: rank is below where a typical scout this age is. At risk: may not finish by 18. No recent activity: no dated entries for 12+ months. Aged out: 18 or older.',
+    status: 'Ahead / On track / Behind average age: compared with the average Eagle age. Behind typical pace: rank is below where a typical scout this age is. At risk: may not finish by 18. No recent activity: no dated entries for 12+ months. Aged out: 18 or older.',
   };
   const tip = (k) => { const t = typeof TIPS[k] === 'function' ? TIPS[k]() : TIPS[k]; return t ? `<button type="button" class="info-tip" data-bs-toggle="tooltip" aria-label="About this column" data-bs-title="${esc(t)}">i</button>` : ''; };
   const sortVal = (s, k) => (k === 'rank' ? s.state.rank : k === 'status' ? ['risk', 'slow', 'behind', 'inactive', 'on', 'ahead', 'done', 'aged', 'none'].indexOf(s.status.key)
@@ -327,7 +327,7 @@
       </div>`;
     const ranks = [...new Set(scouts.map((s) => s.state.rank))].sort((a, b) => a - b);
     $('#t-rank').innerHTML = '<option value="">All ranks</option>' + ranks.map((r) => `<option value="${r}">${E.RANKS[r]}</option>`).join('');
-    $('#t-status').innerHTML = '<option value="">All statuses</option>' + [['risk', 'At risk'], ['slow', 'Behind typical pace'], ['inactive', 'No recent activity (12+ months)'], ['behind', 'Behind the norm'], ['on', 'On track'], ['ahead', 'Ahead'], ['done', 'Eagle earned'], ['aged', 'Aged out (18+)']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+    $('#t-status').innerHTML = '<option value="">All statuses</option>' + [['risk', 'At risk'], ['slow', 'Behind typical pace'], ['inactive', 'No recent activity (12+ months)'], ['behind', 'Behind average age, OK for 18'], ['on', 'On track'], ['ahead', 'Ahead'], ['done', 'Eagle earned'], ['aged', 'Aged out (18+)']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   }
 
   function load(list) {

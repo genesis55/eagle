@@ -133,3 +133,5 @@ img.off { filter: grayscale(1); opacity: .35; }
 .site-logo { width: 60px; height: 60px; flex: none; align-self: flex-start; filter: drop-shadow(0 3px 6px rgba(0,0,0,.3)); }
 .site-logo.sm { width: 40px; height: 40px; }
 @media (max-width: 575px) { .site-logo { width: 44px; height: 44px; } }
+.ot-headline { font-size: 1.05rem; }
+#ontrack details summary { cursor: pointer; color: var(--bs-link-color); }
