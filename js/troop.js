@@ -244,9 +244,9 @@
 
   function applyFilters() {
     const q = $('#t-search').value.trim().toLowerCase();
-    const st = $('#t-status').value, rk = $('#t-rank').value, inact = $('#t-inactive').checked;
+    const st = $('#t-status').value, rk = $('#t-rank').value, inact = $('#t-inactive').checked, showAged = $('#t-aged').checked || st === 'aged';
     view = scouts.filter((s) => (!q || s.name.toLowerCase().includes(q) || s.display.toLowerCase().includes(q) || s.patrol.toLowerCase().includes(q))
-      && (!st || s.status.key === st) && (rk === '' || String(s.state.rank) === rk) && (!inact || daysAgo(s.last) >= 90));
+      && (!st || s.status.key === st) && (rk === '' || String(s.state.rank) === rk) && (!inact || daysAgo(s.last) >= 90) && (showAged || s.status.key !== 'aged'));
     view.sort((a, b) => { if (a.inactive !== b.inactive) return a.inactive ? 1 : -1; const x = sortVal(a, sortKey), y = sortVal(b, sortKey); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
     renderRoster();
   }
@@ -356,7 +356,7 @@
       await forget(); scouts = []; view = []; $('#troop-remember').checked = false; $('#troop-body').hidden = true;
       $('#ipr-status').textContent = 'Troop data cleared from memory and this device.'; $('#ipr-progress-wrap').hidden = true; $('#ipr-file').value = '';
     };
-    ['#t-search', '#t-status', '#t-rank', '#t-inactive', '#t-size'].forEach((s) => $(s).addEventListener('input', () => { page = 0; applyFilters(); }));
+    ['#t-search', '#t-status', '#t-rank', '#t-inactive', '#t-aged', '#t-size'].forEach((s) => $(s).addEventListener('input', () => { page = 0; applyFilters(); }));
     $('#t-head').onclick = (e) => { const k = e.target.closest('th')?.dataset.k; if (!k) return; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; applyFilters(); };
     $('#t-body').onclick = (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; e.preventDefault(); openScout(+tr.dataset.i); };
     $('#t-pages').onclick = (e) => { const a = e.target.closest('a[data-p]'); if (!a) return; e.preventDefault(); const p = +a.dataset.p; if (p >= 0) { page = p; renderRoster(); } };
