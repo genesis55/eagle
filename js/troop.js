@@ -182,6 +182,13 @@
     s.eagleDate = r.o ? r.o.eagle : null;
     s.eagleVel = r.o && r.o.r < 7 && r.o.toBench > 0 && isFinite(r.o.velocity) ? r.o.velocity : null;
     s.turns18 = new Date(s.dob.getFullYear() + 18, s.dob.getMonth(), s.dob.getDate());
+    // 18 and over: out of the program, so not "at risk". All requirements done → a board may still be pending.
+    if (s.state.rank < 7 && s.turns18 <= E.today()) {
+      const ready = s.state.rank >= 6 && s.total >= 21 && s.eagleCount >= 14;
+      s.status = ready ? { key: 'aged', label: 'Aged out – check board', cls: 'secondary' } : { key: 'aged', label: 'Aged out', cls: 'secondary' };
+      s.eagleDate = null; s.eagleVel = null;
+    }
+    s.inactive = s.state.rank >= 7 || s.status.key === 'aged';
     return s;
   }
 
@@ -200,7 +207,7 @@
       const req = fn(st); tx.oncomplete = () => res(req && req.result); tx.onerror = () => rej(tx.error);
     });
   }
-  const strip = (s) => Object.assign({}, s, { status: undefined, eagleDate: undefined, turns18: undefined, eagleVel: undefined });
+  const strip = (s) => Object.assign({}, s, { inactive: undefined, status: undefined, eagleDate: undefined, turns18: undefined, eagleVel: undefined });
   async function remember() { await idbOp('readwrite', (st) => st.put({ savedAt: Date.now(), scouts: scouts.map(strip) }, KEY)); }
   function rememberedMsg() { $('#ipr-status').textContent = `${scouts.length} scouts remembered on this device until ${E.fmt(new Date(Date.now() + YEAR))}. Each visit extends it; after a year without use it is erased.`; }
   async function forget() { try { await idbOp('readwrite', (st) => st.delete(KEY)); } catch (e) { /* ignore */ } }
@@ -223,7 +230,7 @@
     ['total', 'MB'], ['eagleCount', 'Eagle req.'], ['eagleVel', 'Eagle velocity'], ['last', 'Last activity'],
     ['eagleDate', 'Projected Eagle'], ['status', 'Status'],
   ];
-  const sortVal = (s, k) => (k === 'rank' ? s.state.rank : k === 'status' ? ['risk', 'behind', 'on', 'ahead', 'done', 'none'].indexOf(s.status.key)
+  const sortVal = (s, k) => (k === 'rank' ? s.state.rank : k === 'status' ? ['risk', 'behind', 'on', 'ahead', 'done', 'aged', 'none'].indexOf(s.status.key)
     : k === 'last' || k === 'eagleDate' ? (s[k] ? +s[k] : 0) : s[k] == null ? -1 : s[k]);
 
   function setMode(troop) {
@@ -240,7 +247,7 @@
     const st = $('#t-status').value, rk = $('#t-rank').value, inact = $('#t-inactive').checked;
     view = scouts.filter((s) => (!q || s.name.toLowerCase().includes(q) || s.display.toLowerCase().includes(q) || s.patrol.toLowerCase().includes(q))
       && (!st || s.status.key === st) && (rk === '' || String(s.state.rank) === rk) && (!inact || daysAgo(s.last) >= 90));
-    view.sort((a, b) => { const x = sortVal(a, sortKey), y = sortVal(b, sortKey); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+    view.sort((a, b) => { if (a.inactive !== b.inactive) return a.inactive ? 1 : -1; const x = sortVal(a, sortKey), y = sortVal(b, sortKey); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
     renderRoster();
   }
 
@@ -250,10 +257,10 @@
     $('#t-head').innerHTML = COLS.map(([k, n]) => `<th data-k="${k}">${n}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
     $('#t-body').innerHTML = view.slice(page * size, page * size + size).map((s, j) => {
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
-      return `<tr data-i="${idx}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
+      return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
         <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
-        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.state.rank >= 7 ? '–' : s.eagleVel != null ? s.eagleVel.toFixed(2) : 'past 17y1m'}</td>
-        <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : fmt(s.eagleDate)}</td>
+        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.inactive ? '–' : s.eagleVel != null ? s.eagleVel.toFixed(2) : 'past 17y1m'}</td>
+        <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
     $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · Eagle velocity = work left (badges, time in rank, project) ÷ time left to the average Eagle age, 17y1m; under 1.0 is on pace`;
@@ -266,19 +273,22 @@
 
   function renderSummary() {
     const by = (f) => scouts.reduce((m, s) => { const k = f(s); m[k] = (m[k] || 0) + 1; return m; }, {});
-    const st = by((s) => s.status.label), rk = by((s) => E.RANKS[s.state.rank]);
-    const stale = scouts.filter((s) => daysAgo(s.last) >= 90).length;
+    const active = scouts.filter((s) => !s.inactive);
+    const st = active.reduce((m, s) => { m[s.status.label] = (m[s.status.label] || 0) + 1; return m; }, {}), rk = by((s) => E.RANKS[s.state.rank]);
+    const stale = active.filter((s) => daysAgo(s.last) >= 90).length;
+    const eagles = scouts.filter((s) => s.state.rank >= 7).length, aged = scouts.filter((s) => s.status.key === 'aged').length;
     const soon = scouts.filter((s) => s.state.rank < 7 && s.turns18 > E.today()).sort((a, b) => a.turns18 - b.turns18).slice(0, 5);
     $('#troop-summary').innerHTML = `
       <div class="row g-3">
-        <div class="col-md-4"><h3 class="h6">${scouts.length} scouts by status</h3>${Object.entries(st).map(([k, v]) => `<span class="sum-chip">${k}: <strong>${v}</strong></span>`).join('')}
-          <div class="small mt-1"><span class="text-danger">${stale}</span> with no activity in 90+ days</div></div>
+        <div class="col-md-4"><h3 class="h6">${active.length} active scouts by status</h3>${Object.entries(st).map(([k, v]) => `<span class="sum-chip">${k}: <strong>${v}</strong></span>`).join('')}
+          <div class="small mt-1"><span class="text-danger">${stale}</span> active with no activity in 90+ days</div>
+          <div class="small text-body-secondary">Not counted: ${eagles} Eagle${eagles === 1 ? '' : 's'}, ${aged} aged out (18+)</div></div>
         <div class="col-md-4"><h3 class="h6">By rank</h3>${E.RANKS.filter((r) => rk[r]).map((r) => `<span class="sum-chip">${r}: <strong>${rk[r]}</strong></span>`).join('')}</div>
         <div class="col-md-4"><h3 class="h6">Next to turn 18</h3><ul class="small mb-0 ps-3">${soon.map((s) => `<li>${esc(s.display)} — ${fmt(s.turns18)} (${E.RANKS[s.state.rank]})</li>`).join('') || '<li>None</li>'}</ul></div>
       </div>`;
     const ranks = [...new Set(scouts.map((s) => s.state.rank))].sort((a, b) => a - b);
     $('#t-rank').innerHTML = '<option value="">All ranks</option>' + ranks.map((r) => `<option value="${r}">${E.RANKS[r]}</option>`).join('');
-    $('#t-status').innerHTML = '<option value="">All statuses</option>' + [['risk', 'At risk'], ['behind', 'Behind the norm'], ['on', 'On track'], ['ahead', 'Ahead'], ['done', 'Eagle earned']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+    $('#t-status').innerHTML = '<option value="">All statuses</option>' + [['risk', 'At risk'], ['behind', 'Behind the norm'], ['on', 'On track'], ['ahead', 'Ahead'], ['done', 'Eagle earned'], ['aged', 'Aged out (18+)']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   }
 
   function load(list) {
