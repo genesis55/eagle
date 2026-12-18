@@ -1,0 +1,520 @@
+/* Eagle Scout Dashboard — plain JS, no build step. */
+(function () {
+  'use strict';
+
+  // ---------- Constants ----------
+  const RANKS = ['No Rank', 'Scout', 'Tenderfoot', 'Second Class', 'First Class', 'Star', 'Life', 'Eagle'];
+  // Per rank (index 1..7): total badges, Eagle-required badges, months of tenure in previous rank, typical months after previous rank
+  const RULES = {
+    1: { mb: 0, emb: 0, tenure: 0, typical: 0 },
+    2: { mb: 0, emb: 0, tenure: 0, typical: 4 },
+    3: { mb: 0, emb: 0, tenure: 0, typical: 5 },
+    4: { mb: 0, emb: 0, tenure: 0, typical: 6 },
+    5: { mb: 6, emb: 4, tenure: 4, typical: 9 },
+    6: { mb: 11, emb: 7, tenure: 6, typical: 12 },
+    7: { mb: 21, emb: 14, tenure: 6, typical: 18 },
+  };
+  const RANK_NOTES = {
+    1: 'Learn the Scout Oath, Law, motto and slogan, the Scout sign and salute, and basic knots; complete a Scoutmaster conference.',
+    2: 'Camping, cooking, first aid, knots, fitness tracking over 30 days, and your first service hours.',
+    3: 'More camping, map and compass, swimming ability, first aid, and service.',
+    4: 'Plan a menu and cook for your patrol, orienteering, swimming test, first aid, and more outings.',
+    5: 'Earn 6 merit badges (4 Eagle-required), 4 months active as First Class, a position of responsibility, and 6 service hours.',
+    6: 'Earn 11 merit badges total (7 Eagle-required), 6 months active as Star, a position of responsibility, 6 service hours, and teach a skill.',
+    7: 'Earn 21 merit badges (14 Eagle-required), 6 months active as Life, a position of responsibility, plan and lead an Eagle service project, and pass the board of review before age 18.',
+  };
+  // 14 required slots; grouped slots accept one of several badges.
+  const BADGES = [
+    ['a', ['First Aid']],
+    ['b', ['Citizenship in the Community']],
+    ['c', ['Citizenship in the Nation']],
+    ['d', ['Citizenship in Society']],
+    ['e', ['Citizenship in the World']],
+    ['f', ['Communication']],
+    ['g', ['Cooking']],
+    ['h', ['Personal Fitness']],
+    ['i', ['Emergency Preparedness', 'Lifesaving']],
+    ['j', ['Environmental Science', 'Sustainability']],
+    ['k', ['Personal Management']],
+    ['l', ['Swimming', 'Hiking', 'Cycling']],
+    ['m', ['Camping']],
+    ['n', ['Family Life']],
+  ];
+  const PROJECT = ['Not started', 'Idea chosen', 'Proposal approved', 'Project done', 'Report signed off'];
+  const STORE_KEY = 'eagleDashboard.v1';
+  const YEAR_MS = 365 * 24 * 3600 * 1000;
+  const DAY_MS = 24 * 3600 * 1000;
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  // ---------- State ----------
+  const blank = () => ({ birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0 });
+  let state = blank();
+
+  // ---------- Storage (localStorage, 365-day expiry; cookie fallback) ----------
+  function storageOK() {
+    try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return true; } catch (e) { return false; }
+  }
+  const useLS = storageOK();
+
+  function save() {
+    const rec = JSON.stringify({ savedAt: Date.now(), data: state });
+    if (useLS) {
+      localStorage.setItem(STORE_KEY, rec);
+    } else {
+      document.cookie = STORE_KEY + '=' + encodeURIComponent(rec) + '; max-age=' + (365 * 24 * 3600) + '; path=/; SameSite=Lax';
+    }
+    showSaved(Date.now());
+  }
+  function load() {
+    let raw = null;
+    if (useLS) raw = localStorage.getItem(STORE_KEY);
+    else {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + STORE_KEY.replace('.', '\\.') + '=([^;]*)'));
+      if (m) raw = decodeURIComponent(m[1]);
+    }
+    if (!raw) return null;
+    try {
+      const rec = JSON.parse(raw);
+      if (!rec.savedAt || Date.now() - rec.savedAt > YEAR_MS) { clearStore(); return null; }
+      return rec;
+    } catch (e) { clearStore(); return null; }
+  }
+  function clearStore() {
+    if (useLS) localStorage.removeItem(STORE_KEY);
+    document.cookie = STORE_KEY + '=; max-age=0; path=/';
+  }
+  function showSaved(ts) {
+    const exp = new Date(ts + YEAR_MS);
+    $('#saved-text').textContent = 'Saved in this browser ' + (useLS ? '' : '(cookie) ') + '— kept until ' + fmt(exp) + ' unless you change or clear it.';
+  }
+
+  // ---------- Date helpers ----------
+  const parse = (s) => { if (!s) return null; const d = new Date(s + 'T00:00:00'); return isNaN(d) ? null : d; };
+  const addMonths = (d, m) => { const r = new Date(d); r.setMonth(r.getMonth() + Math.round(m)); return r; };
+  const monthsBetween = (a, b) => (b - a) / (DAY_MS * 30.4375);
+  const fmt = (d) => d ? d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '–';
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+
+  function age(bd) {
+    const t = today();
+    let y = t.getFullYear() - bd.getFullYear();
+    let m = t.getMonth() - bd.getMonth();
+    if (t.getDate() < bd.getDate()) m--;
+    if (m < 0) { y--; m += 12; }
+    return { y, m };
+  }
+  function ymText(months) {
+    if (months <= 0) return '0 months';
+    const y = Math.floor(months / 12), m = Math.floor(months % 12);
+    return (y ? y + ' yr ' : '') + m + ' mo';
+  }
+
+  // ---------- Derived numbers ----------
+  function counts() {
+    const emb = BADGES.filter(([letter]) => state.eagleMB[letter]).length;
+    const other = Math.max(0, parseInt(state.otherMB, 10) || 0);
+    const total = emb + other;
+    const towardEagle = emb + Math.min(other, 7);
+    return { emb, other, total, towardEagle };
+  }
+  function overallPct() {
+    const r = +state.rank;
+    const rankPct = r <= 4 ? r * 12.5 : r <= 6 ? 50 + (r - 4) * 15 : 100;
+    const mbPct = Math.min(100, counts().towardEagle / 21 * 100);
+    return Math.round(rankPct * 0.5 + mbPct * 0.5);
+  }
+  function deadline() { const bd = parse(state.birthday); if (!bd) return null; const d = new Date(bd); d.setFullYear(d.getFullYear() + 18); return d; }
+
+  /* Projection: from the last earned rank forward, typical gaps (never below tenure), squeezed
+     to fit before the 18th birthday (or target date) when needed. */
+  function projection() {
+    const r = +state.rank;
+    const dl = deadline();
+    const t = today();
+    let lastDate = parse(state.rankDates[r]) || (r > 0 ? t : null);
+    if (r === 0) lastDate = t;
+    const goal = parse(state.targetEagle) || (dl ? addMonths(dl, -1) : null);
+    const pts = [{ x: lastDate, y: r }];
+    if (r >= 7) return { pts, eagle: lastDate, fits: true };
+    const steps = [];
+    // Minimum months per step also covers badges still needed (about 1 a month) and, for Eagle, the project.
+    let have = counts().towardEagle;
+    const projectMonths = [6, 5, 4, 2, 0][state.project] || 0;
+    for (let k = r + 1; k <= 7; k++) {
+      if (k === 1) { steps.push({ k, typ: 1, min: 0 }); continue; }
+      const needMB = Math.max(0, RULES[k].mb - have);
+      have = Math.max(have, RULES[k].mb);
+      const work = k === 7 ? Math.max(projectMonths, needMB + 1) : needMB;
+      const min = Math.max(RULES[k].tenure, work);
+      steps.push({ k, typ: Math.max(RULES[k].typical, min), min, work });
+    }
+    const typSum = steps.reduce((s, x) => s + x.typ, 0);
+    let scale = 1;
+    const start = lastDate < t ? t : lastDate;
+    if (goal) {
+      const avail = monthsBetween(start, goal);
+      if (avail < typSum) scale = Math.max(0, avail / typSum);
+    }
+    let cur = lastDate;
+    steps.forEach((s, i) => {
+      let gap = Math.max(s.min, s.typ * scale);
+      let next = addMonths(cur, gap);
+      if (i === 0) { const w = addMonths(t, Math.max(1, s.work || 0)); if (next < w) next = w; }
+      pts.push({ x: next, y: s.k });
+      cur = next;
+    });
+    const eagle = cur;
+    return { pts, eagle, fits: !dl || eagle <= dl };
+  }
+  function earliestEagle() {
+    const life = parse(state.rankDates[6]);
+    if (+state.rank >= 6 && life) { const e = addMonths(life, 6); return e < today() ? today() : e; }
+    return null;
+  }
+
+  // ---------- Build UI ----------
+  function buildForm() {
+    const gg = $('#grade-group');
+    for (let g = 5; g <= 12; g++) {
+      gg.insertAdjacentHTML('beforeend',
+        `<input type="radio" class="btn-check" name="grade" id="grade${g}" value="${g}">` +
+        `<label class="btn btn-outline-primary btn-sm" for="grade${g}">${g}th</label>`);
+    }
+    $('#rank').innerHTML = RANKS.map((n, i) => `<option value="${i}">${n}${i >= 5 && i <= 6 ? ' Scout' : i === 7 ? ' Scout' : ''}</option>`).join('');
+    $('#rank-dates').innerHTML = RANKS.slice(1).map((n, i) =>
+      `<div class="col-6"><label class="form-label small mb-0" for="rd${i + 1}">${n}</label>` +
+      `<input type="date" class="form-control form-control-sm rank-date" id="rd${i + 1}" data-rank="${i + 1}"></div>`).join('');
+    $('#badge-list').innerHTML = BADGES.map(([letter, names]) => {
+      const opts = names.map((n, j) =>
+        `<div class="form-check"><input class="form-check-input mb-check" type="checkbox" id="mb-${letter}-${j}" data-slot="${letter}" value="${n}">` +
+        `<label class="form-check-label" for="mb-${letter}-${j}">${n}</label></div>`).join(names.length > 1 ? '<span class="text-body-secondary small">or</span>' : '');
+      return `<li data-slot="${letter}"><span class="letter">${letter}.${names.length > 1 ? '*' : ''}</span><div class="opts">${opts}</div>` +
+        `<input type="date" class="form-control form-control-sm mb-date" data-slot="${letter}" aria-label="Date earned" title="Date earned (optional)"></li>`;
+    }).join('');
+    $('#facts-table').innerHTML = RANKS.slice(1).map((n, i) => {
+      const r = RULES[i + 1];
+      return `<tr><td>${n}</td><td>${r.mb ? r.mb + ' (' + r.emb + ' ER)' : '–'}</td><td>${r.tenure ? r.tenure + ' mo' : '–'}</td><td>${r.typical ? r.typical + ' mo' : '–'}</td></tr>`;
+    }).join('');
+  }
+
+  function fillForm() {
+    $('#birthday').value = state.birthday || '';
+    $$('input[name=grade]').forEach((el) => { el.checked = el.value === String(state.grade); });
+    $('#rank').value = state.rank;
+    $('#otherMB').value = state.otherMB;
+    $('#targetEagle').value = state.targetEagle || '';
+    $('#project').value = state.project;
+    $$('.rank-date').forEach((el) => { el.value = state.rankDates[el.dataset.rank] || ''; });
+    $$('.mb-check').forEach((el) => { el.checked = state.eagleMB[el.dataset.slot] && state.eagleMB[el.dataset.slot].name === el.value; });
+    $$('.mb-date').forEach((el) => { const v = state.eagleMB[el.dataset.slot]; el.value = v ? (v.date || '') : ''; el.disabled = !v; });
+  }
+
+  function wire() {
+    $('#data-form').addEventListener('input', onFormChange);
+    $('#data-form').addEventListener('change', onFormChange);
+    $('#badge-list').addEventListener('change', (e) => {
+      const el = e.target, slot = el.dataset.slot;
+      if (el.classList.contains('mb-check')) {
+        // OR groups: only one badge per slot
+        $$(`.mb-check[data-slot="${slot}"]`).forEach((o) => { if (o !== el) o.checked = false; });
+        if (el.checked) state.eagleMB[slot] = { name: el.value, date: (state.eagleMB[slot] || {}).date || iso(today()) };
+        else delete state.eagleMB[slot];
+      } else if (el.classList.contains('mb-date') && state.eagleMB[slot]) {
+        state.eagleMB[slot].date = el.value;
+      }
+      fillForm(); save(); render();
+    });
+    $('#clear-btn').addEventListener('click', () => {
+      if (!confirm('Clear all saved data for this scout from this browser?')) return;
+      clearStore(); state = blank(); fillForm();
+      $('#saved-text').textContent = 'Cleared. Nothing saved yet.';
+      render();
+    });
+    $$('button[data-bs-toggle="pill"]').forEach((b) => b.addEventListener('shown.bs.tab', () => renderCharts()));
+  }
+
+  function onFormChange(e) {
+    const el = e.target;
+    if (el.id === 'birthday') state.birthday = el.value;
+    else if (el.name === 'grade') state.grade = el.value;
+    else if (el.id === 'rank') state.rank = +el.value;
+    else if (el.id === 'otherMB') state.otherMB = Math.max(0, parseInt(el.value, 10) || 0);
+    else if (el.id === 'targetEagle') state.targetEagle = el.value;
+    else if (el.id === 'project') state.project = +el.value;
+    else if (el.classList.contains('rank-date')) {
+      if (el.value) state.rankDates[el.dataset.rank] = el.value; else delete state.rankDates[el.dataset.rank];
+    } else return;
+    save(); render();
+  }
+
+  // ---------- Render ----------
+  function render() {
+    const c = counts();
+    const bd = parse(state.birthday);
+    const dl = deadline();
+    const t = today();
+    const r = +state.rank;
+
+    $('#kpi-rank').textContent = RANKS[r];
+    $('#kpi-mb').textContent = c.total + ' / 21';
+    $('#kpi-emb').textContent = c.emb + ' / 14';
+    $('#kpi-overall').textContent = overallPct() + '%';
+    $('#welcome').hidden = !!(state.birthday || c.total || r);
+
+    // header countdown
+    const hc = $('#hdr-countdown');
+    if (dl && dl > t) { hc.hidden = false; hc.textContent = Math.ceil((dl - t) / DAY_MS) + ' days until 18'; }
+    else hc.hidden = true;
+
+    // age & grade
+    let ageTxt = '', gradeWarn = '';
+    if (bd) {
+      const a = age(bd);
+      ageTxt = a.y < 0 || bd > t ? 'That date is in the future.' : `Age ${a.y} years ${a.m} months. 18th birthday: ${fmt(dl)}.`;
+      if (state.grade) {
+        const diff = a.y - +state.grade;
+        if (diff >= 8) gradeWarn = 'That grade looks low for this age — double-check it.';
+        else if (diff <= 3) gradeWarn = 'That grade looks high for this age — double-check it.';
+      }
+    }
+    $('#age-text').textContent = ageTxt;
+    $('#grade-warn').textContent = gradeWarn;
+
+    // badges tab
+    const pct = Math.round(c.emb / 14 * 100);
+    $('#emb-pct').textContent = pct + '%';
+    $('#emb-bar').style.width = pct + '%';
+    $$('#badge-list > li').forEach((li) => li.classList.toggle('done', !!state.eagleMB[li.dataset.slot]));
+    const msg = $('#badge-msg');
+    let m = '', cls = '';
+    if (c.emb >= 14) { m = 'All 14 Eagle-required badges done — congratulations!'; cls = 'alert-success'; }
+    else if (c.emb >= 7) { m = `Life requirement met (7 Eagle-required). ${14 - c.emb} to go for Eagle.`; cls = 'alert-primary'; }
+    else if (c.emb >= 4) { m = `Star requirement met (4 Eagle-required). ${7 - c.emb} more for Life.`; cls = 'alert-secondary'; }
+    msg.hidden = !m; msg.className = 'alert py-2 small ' + cls; msg.textContent = m;
+
+    renderReport(c, bd, dl, t, r);
+    renderFacts(r);
+    renderCharts();
+  }
+
+  function renderReport(c, bd, dl, t, r) {
+    const out = [];
+    if (!bd) {
+      out.push('<p>Enter a birthday and grade in <strong>Your Data</strong> to get started.</p>');
+    } else {
+      const a = age(bd);
+      if (a.y < 10) out.push('<p>Scouts BSA starts at age 10 (or 11, or after 5th grade). Younger scouts can join Cub Scouts — find a pack at <a href="https://beascout.scouting.org/" target="_blank" rel="noopener">beascout.scouting.org</a>.</p>');
+      else if (dl <= t) out.push(r >= 7 ? '<p>Eagle Scout earned — congratulations!</p>' : '<p>The 18th birthday has passed, so Eagle can no longer be earned (except under special disability provisions).</p>');
+      else {
+        const left = monthsBetween(t, dl);
+        out.push(`<p>You are <strong>${a.y} years ${a.m} months</strong> old with <strong>${ymText(left)}</strong> until your 18th birthday (${fmt(dl)}).</p>`);
+      }
+    }
+    out.push(`<p>Current rank: <strong>${RANKS[r]}</strong>.${r < 7 ? ' Next: <strong>' + RANKS[r + 1] + '</strong>.' : ''}</p>`);
+    out.push(`<p>Merit badges: <strong>${c.total}</strong> earned, ${c.emb} of 14 Eagle-required and ${c.other} electives. ` +
+      (c.towardEagle >= 21 && c.emb >= 14 ? 'Badge requirement for Eagle is met.' : `Still need <strong>${14 - c.emb}</strong> Eagle-required and <strong>${Math.max(0, 7 - c.other)}</strong> electives.`) + '</p>');
+    out.push(`<p>Eagle project: <strong>${PROJECT[state.project]}</strong>.</p>`);
+    if (r < 7 && bd && dl > t) {
+      const p = projection();
+      const ee = earliestEagle();
+      if (ee) out.push(`<p>With Life earned on ${fmt(parse(state.rankDates[6]))}, the earliest Eagle board date is <strong>${fmt(ee)}</strong> (6 months as Life).</p>`);
+      out.push(`<p>Projected Eagle: <strong>${fmt(p.eagle)}</strong> — ` + (p.fits
+        ? '<span class="text-success">on track to finish before 18.</span>'
+        : '<span class="text-danger">past the 18th birthday at minimum tenure. Talk with your Scoutmaster now.</span>') + '</p>');
+      const monthsLeft = monthsBetween(t, p.eagle);
+      const need = Math.max(0, 21 - c.towardEagle);
+      if (need && monthsLeft > 0) out.push(`<p>Pace needed: about <strong>${(need / monthsLeft).toFixed(1)} badges a month</strong> to reach 21 by then.</p>`);
+    }
+    $('#report').innerHTML = out.join('');
+
+    // countdown view
+    const cv = [];
+    if (dl && dl > t) {
+      const days = Math.ceil((dl - t) / DAY_MS);
+      const joined = parse(state.rankDates[1]) || (bd ? new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate()) : t);
+      const used = Math.min(100, Math.max(0, (t - joined) / (dl - joined) * 100));
+      cv.push(`<div class="big-num">${days.toLocaleString()}</div><div class="small text-body-secondary mb-2">days until 18 (${fmt(dl)})</div>`);
+      cv.push(`<div class="small">Time used since joining</div><div class="progress mb-3"><div class="progress-bar bg-warning" style="width:${used}%">${Math.round(used)}%</div></div>`);
+    } else cv.push('<p class="text-body-secondary">Add a birthday to start the countdown.</p>');
+    cv.push(`<div class="small">Work done</div><div class="progress mb-3"><div class="progress-bar bg-success" style="width:${overallPct()}%">${overallPct()}%</div></div>`);
+    const ee = earliestEagle();
+    cv.push(`<div class="stat"><span>Ranks still needed</span><strong>${7 - r}</strong></div>`);
+    cv.push(`<div class="stat"><span>Badges still needed</span><strong>${Math.max(0, 21 - c.towardEagle)}</strong></div>`);
+    cv.push(`<div class="stat"><span>Eagle-required still needed</span><strong>${14 - c.emb}</strong></div>`);
+    cv.push(`<div class="stat"><span>Life → Eagle tenure</span><strong>${r >= 7 ? 'done' : r === 6 ? (ee ? (+ee === +t ? 'met' : 'ends ' + fmt(ee)) : 'add Life date') : '6 mo after Life'}</strong></div>`);
+    cv.push(`<div class="stat"><span>Eagle project</span><strong>${PROJECT[state.project]}</strong></div>`);
+    $('#countdown-view').innerHTML = cv.join('');
+  }
+
+  function renderFacts(r) {
+    const n = Math.min(7, r + 1);
+    const rule = RULES[n];
+    $('#next-rank-card').innerHTML = (r >= 7
+      ? '<h2 class="h5">Eagle Scout</h2><p>You made it. Consider Eagle Palms for extra badges and tenure after Eagle.</p>'
+      : `<div class="small text-uppercase text-body-secondary">Your next rank</div><h2 class="h4">${RANKS[n]}</h2>` +
+        `<p>${RANK_NOTES[n]}</p>` +
+        (rule.mb ? `<p class="small mb-1">Badges: ${rule.mb} total, ${rule.emb} Eagle-required.</p>` : '') +
+        (rule.tenure ? `<p class="small mb-1">Tenure: ${rule.tenure} months active in ${RANKS[n - 1]}.</p>` : '') +
+        `<p class="small mb-0">Typical time from ${RANKS[n - 1]}: about ${rule.typical || 1} months.</p>`);
+  }
+
+  // ---------- Charts ----------
+  const charts = {};
+  // Draws labeled vertical lines (today, 18th birthday, target) on time-axis charts.
+  const vlinePlugin = {
+    id: 'vlines',
+    afterDatasetsDraw(chart, _args, opts) {
+      const lines = (opts && opts.lines) || [];
+      const { ctx, chartArea: a, scales: { x } } = chart;
+      lines.forEach((l) => {
+        const px = x.getPixelForValue(+l.x);
+        if (px < a.left || px > a.right) return;
+        ctx.save();
+        ctx.strokeStyle = l.color; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
+        ctx.setLineDash([]); ctx.fillStyle = l.color; ctx.font = '11px system-ui, sans-serif';
+        ctx.textAlign = px > a.right - 60 ? 'right' : 'left';
+        ctx.fillText(l.label, px + (ctx.textAlign === 'right' ? -4 : 4), a.top + 12 + (l.row || 0) * 13);
+        ctx.restore();
+      });
+    },
+  };
+  if (window.Chart) Chart.register(vlinePlugin);
+
+  function vlines() {
+    const L = [{ x: today(), label: 'Today', color: '#6c757d' }];
+    const dl = deadline();
+    if (dl) L.push({ x: dl, label: '18th birthday', color: '#dc3545', row: 1 });
+    const tg = parse(state.targetEagle);
+    if (tg) L.push({ x: tg, label: 'Target', color: '#d4a017', row: 2 });
+    return L;
+  }
+
+  function upsert(id, config) {
+    const canvas = document.getElementById(id);
+    if (!canvas || canvas.offsetParent === null) return; // hidden tab: draw when shown
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart(canvas, config);
+  }
+
+  function timeScale(min, max) {
+    return { type: 'time', min: +min, max: +max, time: { unit: 'year', tooltipFormat: 'MMM d, yyyy' }, grid: { color: '#eee' } };
+  }
+
+  function renderCharts() {
+    if (!window.Chart) return;
+    const t = today();
+    const bd = parse(state.birthday);
+    const dl = deadline() || addMonths(t, 60);
+    const r = +state.rank;
+
+    // Earned points
+    const earned = [];
+    for (let k = 1; k <= 7; k++) { const d = parse(state.rankDates[k]); if (d && k <= Math.max(r, 7)) earned.push({ x: +d, y: k }); }
+    earned.sort((a, b) => a.x - b.x);
+    // Typical pace from Scout date (or age 11)
+    const scoutDate = parse(state.rankDates[1]) || (bd ? new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate()) : (earned[0] ? new Date(earned[0].x) : addMonths(t, -12)));
+    const typical = [{ x: +scoutDate, y: 1 }];
+    let cur = scoutDate;
+    for (let k = 2; k <= 7; k++) { cur = addMonths(cur, RULES[k].typical); typical.push({ x: +cur, y: k }); }
+    const proj = projection();
+    const projPts = proj.pts.map((p) => ({ x: +p.x, y: p.y }));
+    const xmin = addMonths(scoutDate, -3);
+    const xmax = new Date(Math.max(+dl, +proj.eagle, +cur) + 90 * DAY_MS);
+
+    upsert('rankChart', {
+      type: 'line',
+      data: {
+        datasets: [
+          { label: 'Your ranks', data: earned, borderColor: '#12355b', backgroundColor: '#12355b', pointRadius: 5, tension: 0 },
+          { label: 'Typical pace', data: typical, borderColor: '#9aa5b1', backgroundColor: '#9aa5b1', borderDash: [2, 3], pointRadius: 2 },
+          { label: 'Projection', data: projPts, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 4, pointStyle: 'rectRot' },
+        ],
+      },
+      options: {
+        maintainAspectRatio: false, parsing: false,
+        interaction: { mode: 'nearest', intersect: false },
+        scales: {
+          x: timeScale(xmin, xmax),
+          y: { min: 0, max: 7, grace: 0, ticks: { stepSize: 1, callback: (v) => (v >= 1 ? RANKS[v] : '') } },
+        },
+        plugins: {
+          vlines: { lines: vlines() },
+          tooltip: { callbacks: { label: (ctx) => ctx.dataset.label + ': ' + RANKS[ctx.parsed.y] } },
+        },
+      },
+    });
+
+    // Merit badges over time
+    const c = counts();
+    const embDates = BADGES.map(([l]) => state.eagleMB[l]).filter(Boolean).map((v) => parse(v.date) || t).sort((a, b) => a - b);
+    const otherDates = [];
+    const n = c.other, start = scoutDate < t ? scoutDate : addMonths(t, -12);
+    for (let i = 1; i <= n; i++) otherDates.push(new Date(+start + (t - start) * i / (n + 1)));
+    const all = embDates.concat(otherDates).sort((a, b) => a - b);
+    const step = (arr) => [{ x: +xmin, y: 0 }].concat(arr.map((d, i) => ({ x: +d, y: i + 1 }))).concat(arr.length ? [{ x: +t, y: arr.length }] : []);
+    const hline = (y) => [{ x: +xmin, y }, { x: +xmax, y }];
+    const projMB = c.towardEagle < 21 ? [{ x: +t, y: c.total }, { x: +proj.eagle, y: Math.max(21, c.total) }] : [];
+
+    upsert('mbChart', {
+      type: 'line',
+      data: {
+        datasets: [
+          { label: 'All badges', data: step(all), stepped: true, borderColor: '#12355b', backgroundColor: 'rgba(18,53,91,.08)', fill: true, pointRadius: 0 },
+          { label: 'Eagle-required', data: step(embDates), stepped: true, borderColor: '#d4a017', pointRadius: 0 },
+          { label: 'Projection', data: projMB, borderColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 3 },
+          { label: 'Star (6 / 4 ER)', data: hline(6), borderColor: '#adb5bd', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
+          { label: 'Life (11 / 7 ER)', data: hline(11), borderColor: '#6c757d', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
+          { label: 'Eagle (21 / 14 ER)', data: hline(21), borderColor: '#dc3545', borderWidth: 1.5, borderDash: [4, 2], pointRadius: 0 },
+        ],
+      },
+      options: {
+        maintainAspectRatio: false, parsing: false,
+        interaction: { mode: 'nearest', intersect: false },
+        scales: { x: timeScale(xmin, xmax), y: { min: 0, suggestedMax: 24, title: { display: true, text: 'Badges' } } },
+        plugins: { vlines: { lines: vlines() } },
+      },
+    });
+
+    // Time left vs work left (percent bars)
+    const joined = scoutDate;
+    const timeUsed = bd ? Math.min(100, Math.max(0, (t - joined) / (deadline() - joined) * 100)) : 0;
+    upsert('progressChart', {
+      type: 'bar',
+      data: {
+        labels: ['Time used (join → 18)', 'Ranks', 'All badges', 'Eagle-required', 'Life → Eagle tenure', 'Eagle project'],
+        datasets: [{
+          label: '% complete',
+          data: [
+            Math.round(timeUsed),
+            Math.round(r / 7 * 100),
+            Math.round(Math.min(21, c.towardEagle) / 21 * 100),
+            Math.round(c.emb / 14 * 100),
+            r >= 7 ? 100 : r === 6 && parse(state.rankDates[6]) ? Math.round(Math.min(6, monthsBetween(parse(state.rankDates[6]), t)) / 6 * 100) : 0,
+            state.project * 25,
+          ],
+          backgroundColor: ['#ffc107', '#12355b', '#1f5fa0', '#d4a017', '#6f42c1', '#198754'],
+        }],
+      },
+      options: {
+        indexAxis: 'y', maintainAspectRatio: false,
+        scales: { x: { min: 0, max: 100, ticks: { callback: (v) => v + '%' } } },
+        plugins: { legend: { display: false } },
+      },
+    });
+  }
+
+  // ---------- Init ----------
+  document.addEventListener('DOMContentLoaded', () => {
+    buildForm();
+    const rec = load();
+    if (rec) { state = Object.assign(blank(), rec.data); showSaved(rec.savedAt); }
+    fillForm();
+    $('#birthday').max = iso(today());
+    wire();
+    render();
+  });
+})();

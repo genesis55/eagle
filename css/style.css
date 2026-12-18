@@ -1,32 +1,37 @@
-.card {
-    width: 100%;
+:root { --eagle-navy: #12355b; --eagle-gold: #d4a017; }
+body { background: #f4f6f9; }
+.hero { background: linear-gradient(135deg, var(--eagle-navy), #1f5fa0); }
+.countdown-pill { background: rgba(255,255,255,.15); border-radius: 999px; padding: .4rem .9rem; font-weight: 600; white-space: nowrap; }
+
+.kpi { background: #fff; border-radius: .6rem; padding: .6rem .8rem; box-shadow: 0 1px 2px rgba(0,0,0,.06); height: 100%; }
+.kpi-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #6c757d; }
+.kpi-value { font-size: 1.25rem; font-weight: 700; color: var(--eagle-navy); }
+
+.nav-wrap { background: #f4f6f9; padding-top: .4rem; padding-bottom: .4rem; z-index: 1010; }
+.nav-pills .nav-link { white-space: nowrap; }
+.nav-pills .nav-link.active { background: var(--eagle-navy); }
+
+.card { border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+#grade-group .btn { min-width: 3rem; }
+
+.badge-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .45rem 0; border-bottom: 1px solid #eee; }
+.badge-list > li:last-child { border-bottom: 0; }
+.badge-list .letter { width: 1.6rem; font-weight: 600; color: #6c757d; }
+.badge-list .opts { display: flex; flex-wrap: wrap; gap: .25rem 1rem; flex: 1 1 14rem; }
+.badge-list .form-check { margin: 0; }
+.badge-list input[type=date] { width: 10.5rem; }
+.badge-list li.done .letter { color: #198754; }
+
+.chart-box { position: relative; height: 340px; }
+.chart-box.short { height: 220px; }
+@media (max-width: 576px) {
+  .chart-box { height: 280px; }
+  .kpi-value { font-size: 1.05rem; }
 }
 
-.bold {
-    font-weight: bold;
-    font-size:larger;
-}
-.input-area {
-    border-radius:10px;
-    border:solid coral 1px;
-    background-color:whitesmoke;
-}
-h6.card-subtitle {
-    color: #660000;
-}
-.mb-needed {
-    font-size:small;
-    font-weight:bold;
-}
-
-#eagle-required-list a:link {
-    text-decoration: none;
-}
-
-#eagle-required-list a {
-    color:black;
-}
-
-#eagle-required-list a:hover { 
-    text-decoration: none;
-}
+.stat { display: flex; justify-content: space-between; padding: .35rem 0; border-bottom: 1px dashed #e3e3e3; }
+.stat:last-child { border-bottom: 0; }
+.big-num { font-size: 2rem; font-weight: 700; color: var(--eagle-navy); line-height: 1; }
+.nav-pills { scrollbar-width: none; }
+.nav-pills::-webkit-scrollbar { display: none; }
