@@ -7,7 +7,7 @@
   <title>Eagle Scout Calculator</title>
   <meta name="description" content="Plan and track a scout's path to the Eagle Scout rank: ranks, merit badges, and time left before 18.">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=39" rel="stylesheet">
+  <link href="css/style.css?v=42" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -109,7 +109,7 @@
     <div class="row g-2 g-md-3 kpis">
       <div class="col-6 col-md"><div class="kpi" id="kpi-rank-box"><div class="kpi-label">Rank</div><div class="kpi-value" id="kpi-rank">–</div><div class="kpi-pill" id="kpi-rank-pill"></div></div></div>
       <div class="col-6 col-md"><div class="kpi" id="kpi-mb-box"><div class="kpi-label">Merit badges</div><div class="kpi-value" id="kpi-mb">0 / 21</div><div class="kpi-pill" id="kpi-mb-pill"></div><div class="kpi-sub" id="kpi-mb-rate"></div></div></div>
-      <div class="col-6 col-md"><div class="kpi" id="kpi-emb-box"><div class="kpi-label">Eagle-required</div><div class="kpi-value" id="kpi-emb">0 / 14</div><div class="kpi-pill" id="kpi-emb-pill"></div></div></div>
+      <div class="col-6 col-md"><div class="kpi" id="kpi-emb-box"><div class="kpi-label">Eagle-required</div><div class="kpi-value" id="kpi-emb">0 / 13</div><div class="kpi-pill" id="kpi-emb-pill"></div></div></div>
       <div class="col-6 col-md"><div class="kpi"><div class="kpi-label">Overall</div><div class="kpi-value" id="kpi-overall">0%</div></div></div>
       <div class="col-12 col-md"><div class="kpi" id="kpi-vel-box"><div class="kpi-label">Velocity needed <span class="kpi-hint">· lower is better</span></div><div class="kpi-value" id="kpi-vel">–</div><div class="kpi-pill" id="kpi-vel-pill"></div></div></div>
     </div>
@@ -163,7 +163,7 @@
                   <button type="button" class="info-tip" data-bs-toggle="tooltip" data-bs-placement="top" aria-label="About elective badges"
                     data-bs-title="Count only badges that are NOT on the Eagle-required list. Eagle-required badges (First Aid, Camping, Citizenship and the rest) are checked off on the Merit Badges tab, so don't count them here.">i</button></label>
                 <input type="number" min="0" max="150" class="form-control" id="otherMB" name="otherMB" value="0">
-                <div class="form-text">Not the Eagle-required badges; those go on the <a href="#" id="goto-mb">Merit Badges tab</a>. 7 electives needed for Eagle.</div>
+                <div class="form-text">Not the Eagle-required badges; those go on the <a href="#" id="goto-mb">Merit Badges tab</a>. 8 electives needed for Eagle.</div>
               </div>
               <div class="col-sm-6">
                 <label class="form-label" for="targetEagle">Target Eagle date <span class="text-body-secondary">(optional)</span></label>
@@ -209,6 +209,7 @@
         </div>
         <div class="progress mb-2" role="progressbar" aria-label="Eagle-required badges"><div class="progress-bar" id="emb-bar"></div></div>
         <p class="small text-body-secondary">Tick each badge you've finished and, if you know it, the date. For the starred rows, pick only one badge.</p>
+        <p class="small text-body-secondary"><strong>2026 change:</strong> Citizenship in Society was discontinued on Feb 27, 2026. Eagle now needs 13 Eagle-required badges and 8 more (still 21 in all). Scouts who started Citizenship in Society before Feb 27, 2026 may finish it by Dec 31, 2026 and still use it for Eagle; if earned, tick it below and it counts toward the 21 and toward Star and Life.</p>
         <div id="badge-msg" class="alert py-2 small" hidden></div>
         <ol id="badge-list" class="badge-list list-unstyled mb-0"></ol>
       </div></div>
@@ -303,9 +304,9 @@
             <details class="small">
               <summary>Official rules in brief</summary>
               <ul class="mt-2 mb-1">
-                <li>Eagle takes seven ranks, 21 merit badges (14 Eagle-required), a position of responsibility, an Eagle service project, and a board of review, all before the 18th birthday.</li>
+                <li>Eagle takes seven ranks, 21 merit badges (13 Eagle-required), a position of responsibility, an Eagle service project, and a board of review, all before the 18th birthday.</li>
                 <li>Time in rank: 4 months as First Class before Star, 6 months as Star before Life, 6 months as Life before Eagle.</li>
-                <li>Badges: Star needs 6 (4 Eagle-required), Life 11 (7 Eagle-required), Eagle 21 (14 Eagle-required).</li>
+                <li>Badges: Star needs 6 (4 Eagle-required), Life 11 (7 Eagle-required), Eagle 21 (13 Eagle-required).</li>
               </ul>
               Requirements summarized from Scouting America (BSA) rank rules; always confirm with the current Scouts BSA Requirements book and your troop.
               Timeline background: <a href="https://scoutsmarts.com/timeline-and-info-for-becoming-an-eagle-scout/" target="_blank" rel="noopener">ScoutSmarts</a>.
@@ -327,8 +328,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=39"></script>
-  <script src="js/troop.js?v=39"></script>
-  <script src="js/stats.js?v=39"></script>
+  <script src="js/app.js?v=42"></script>
+  <script src="js/troop.js?v=42"></script>
+  <script src="js/stats.js?v=42"></script>
 </body>
 </html>

@@ -91,3 +91,4 @@ img.off { filter: grayscale(1); opacity: .35; }
 .next-steps { border-left: 4px solid #e0a91b; }
 .next-steps li { margin-bottom: .15rem; }
 .coming-up { border-top: 1px solid #eee; padding-top: .75rem; order: 9; }
+.badge-list li.optional { opacity: .85; border-style: dashed; }

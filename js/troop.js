@@ -149,13 +149,13 @@
     if (rank && !rd[rank] && toDate(f['Date:'] || '')) rd[rank] = E.iso(toDate(f['Date:']));
     // Eagle-required slots from the earned list; extras count as electives
     const eagleMB = {};
-    let filled = 0;
+    let filled = 0, extraEagle = 0;
     raw.earned.forEach((b) => {
       const hit = BADGE_KEY[norm(b)];
       if (hit && !eagleMB[hit.slot]) {
         const d = raw.reqDates[norm(b)];
         eagleMB[hit.slot] = { name: hit.name, date: d ? E.iso(d) : '' };
-        filled++;
+        if (hit.slot !== 'd') filled++; else extraEagle++;
       }
     });
     const total = raw.total != null ? raw.total : raw.earned.length;
@@ -165,7 +165,7 @@
     const last = dates.length ? new Date(Math.max(...dates.map(Number))) : null;
     const state = {
       birthday: E.iso(dob), grade: String(estGrade(dob) || ''), rank, rankDates: rd, eagleMB,
-      otherMB: Math.max(0, total - filled), targetEagle: '', lastActivity: last ? E.iso(last) : '', project: raw.projectDone ? 3 : 0,
+      otherMB: Math.max(0, total - filled - extraEagle), targetEagle: '', lastActivity: last ? E.iso(last) : '', project: raw.projectDone ? 3 : 0,
     };
     const [lastN, firstN] = name.split(',').map((x) => (x || '').trim());
     return {
@@ -185,7 +185,7 @@
     s.turns18 = new Date(s.dob.getFullYear() + 18, s.dob.getMonth(), s.dob.getDate());
     // 18 and over: out of the program, so not "at risk". All requirements done → a board may still be pending.
     if (s.state.rank < 7 && s.turns18 <= E.today()) {
-      const ready = s.state.rank >= 6 && s.total >= 21 && s.eagleCount >= 14;
+      const ready = s.state.rank >= 6 && s.total >= 21 && s.eagleCount >= 13;
       s.status = ready ? { key: 'aged', label: 'Aged out – check board', cls: 'secondary' } : { key: 'aged', label: 'Aged out', cls: 'secondary' };
       s.eagleDate = null; s.eagleVel = null;
     }
@@ -238,7 +238,7 @@
     grade: 'Estimated school grade from the birthday, using a Sep 1 cutoff. Not in the report, so it may be off by one.',
     rank: 'Current rank and the date it was earned.',
     total: 'All merit badges earned: Eagle-required and electives together. Eagle needs 21.',
-    eagleCount: 'Eagle-required slots filled, out of 14. An either/or group (like Emergency Prep or Lifesaving) counts once.',
+    eagleCount: 'Eagle-required badges done, out of the 13 needed. Citizenship in Society (discontinued in 2026) is not counted here but, if earned, still counts toward the 21 and toward Star and Life. An either/or group (like Emergency Prep or Lifesaving) counts once.',
     eagleVel: () => `Lower is better. The least work left (badges, time in rank, project) divided by the days left to the average Eagle age (${E.NORM()}). Under 1.0 leaves room for breaks; above 1.0 means rushing. "vs 18" means it is measured to the 18th birthday because the average age is under 6 months away or past.`,
     last: 'Latest dated entry in the report (rank, badge or requirement). Red if 90+ days ago. Eagle project work has no dates, and the report may be out of date if TroopMaster is not kept current.',
     eagleDate: 'Earliest likely Eagle date if the scout works steadily from today at the pace the rules allow.',
@@ -276,7 +276,7 @@
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
       return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
         <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
-        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.inactive ? '–' : s.eagleVel != null ? E.velTxt(s.eagleVel) + (s.velVsDl ? ' vs 18' : '') : 'past 18'}</td>
+        <td>${s.total}</td><td>${s.eagleCount}/13</td><td>${s.inactive ? '–' : s.eagleVel != null ? E.velTxt(s.eagleVel) + (s.velVsDl ? ' vs 18' : '') : 'past 18'}</td>
         <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
@@ -303,7 +303,7 @@
       if (r < 4 || r > 6) return;
       const since = E.parse(s.state.rankDates[r]); if (!since) return;
       const need = E.RULES[r + 1], done = E.addMonths(since, need.tenure);
-      const badgesOk = Math.min(s.total, 21) >= need.mb && s.eagleCount >= need.emb;
+      const badgesOk = Math.min(s.total, 21) >= need.mb && s.eagleCount + (r + 1 < 7 && s.state.eagleMB.d ? 1 : 0) >= need.emb;
       if (r === 6 && badgesOk) project.push({ s, d: done, note: s.state.project >= 3 ? 'project done: ready for Eagle board' : done <= t ? 'Life time done' : 'Life time done ' + fmt(done) });
       else if (done <= t && badgesOk) ready.push({ s, d: done, note: `for ${E.RANKS[r + 1]}` });
       else if (done > t && done <= soon60) ending.push({ s, d: done, note: `${E.RANKS[r + 1]} time done ${fmt(done)}${badgesOk ? ', badges in' : ', still needs badges'}` });
@@ -417,12 +417,12 @@
     $('#t-pages').onclick = (e) => { const a = e.target.closest('a[data-p]'); if (!a) return; e.preventDefault(); const p = +a.dataset.p; if (p >= 0) { page = p; renderRoster(); } };
     const rec = await recall();
     if (rec) {
-      rec.scouts.forEach((s) => { s.dob = new Date(s.dob); s.last = s.last ? new Date(s.last) : null; });
+      rec.scouts.forEach((s) => { s.dob = new Date(s.dob); s.last = s.last ? new Date(s.last) : null; s.eagleCount = E.CORE.filter(([l]) => s.state.eagleMB[l]).length; });
       $('#troop-remember').checked = true; load(rec.scouts);
       $('#ipr-status').textContent = `${rec.scouts.length} scouts remembered on this device until ${E.fmt(new Date(rec.savedAt + YEAR))}. Each visit extends it; after a year without use it is erased.`;
     }
   });
 
   // Exposed for the local fixture test only.
-  window.EagleTroop = { scouts: () => scouts, parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(parseScout(b.lines), b.page)) };
+  window.EagleTroop = { scouts: () => scouts, read: handleFile, parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(parseScout(b.lines), b.page)) };
 })();

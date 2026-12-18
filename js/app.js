@@ -12,7 +12,7 @@
     4: { mb: 0, emb: 0, tenure: 0, typical: 6 },
     5: { mb: 6, emb: 4, tenure: 4, typical: 9 },
     6: { mb: 11, emb: 7, tenure: 6, typical: 12 },
-    7: { mb: 21, emb: 14, tenure: 6, typical: 18 },
+    7: { mb: 21, emb: 13, tenure: 6, typical: 18 },
   };
   const RANK_NOTES = {
     1: 'Learn the Scout Oath, Law, motto and slogan, the Scout sign and salute, and basic knots; complete a Scoutmaster conference.',
@@ -21,14 +21,16 @@
     4: 'Plan a menu and cook for your patrol, orienteering, swimming test, first aid, and more outings.',
     5: 'Earn 6 merit badges (4 Eagle-required), 4 months active as First Class, a position of responsibility, and 6 service hours.',
     6: 'Earn 11 merit badges total (7 Eagle-required), 6 months active as Star, a position of responsibility, 6 service hours, and teach a skill.',
-    7: 'Earn 21 merit badges (14 Eagle-required), 6 months active as Life, a position of responsibility, plan and lead an Eagle service project, and pass the board of review before age 18.',
+    7: 'Earn 21 merit badges (13 Eagle-required), 6 months active as Life, a position of responsibility, plan and lead an Eagle service project, and pass the board of review before age 18.',
   };
-  // 14 required slots; grouped slots accept one of several badges.
+  // 13 required slots, plus Citizenship in Society (third element true): discontinued Feb 27, 2026, it is no longer
+  // needed for Eagle, but if already earned it still counts toward the 21 and toward Star/Life's Eagle-required counts.
+  // Grouped slots accept one of several badges.
   const BADGES = [
     ['a', ['First Aid']],
     ['b', ['Citizenship in the Community']],
     ['c', ['Citizenship in the Nation']],
-    ['d', ['Citizenship in Society']],
+    ['d', ['Citizenship in Society'], true],
     ['e', ['Citizenship in the World']],
     ['f', ['Communication']],
     ['g', ['Cooking']],
@@ -41,6 +43,7 @@
     ['n', ['Family Life']],
   ];
   // Typical days to finish each badge (tracking requirements make some long). Editable on the On Track tab.
+  const CORE = BADGES.filter((b) => !b[2]);
   const DEFAULT_WEIGHTS = {
     'First Aid': 30, 'Citizenship in the Community': 30, 'Citizenship in the Nation': 30,
     'Citizenship in Society': 30, 'Citizenship in the World': 30, 'Communication': 30,
@@ -176,11 +179,12 @@
 
   // ---------- Derived numbers ----------
   function counts() {
-    const emb = BADGES.filter(([letter]) => state.eagleMB[letter]).length;
+    const emb = CORE.filter(([letter]) => state.eagleMB[letter]).length; // the 13 needed for Eagle
+    const cis = state.eagleMB.d ? 1 : 0;
     const other = Math.max(0, parseInt(state.otherMB, 10) || 0);
-    const total = emb + other;
-    const towardEagle = emb + Math.min(other, 7);
-    return { emb, other, total, towardEagle };
+    const total = emb + cis + other;
+    const towardEagle = emb + Math.min(other + cis, 8);
+    return { emb, cis, embRank: emb + cis, other, total, towardEagle };
   }
   function overallPct() {
     const r = +state.rank;
@@ -250,7 +254,7 @@
     if (r < 4) add(3, `Work on <strong>${RANKS[r + 1]}</strong>${r < 3 ? `, then on to First Class` : ''}. Lower ranks take about ${Math.round(LOWER_RANK_DAYS / 30)} weeks each when you keep at it; Star needs 4 months as First Class.`);
     else {
       const next = r + 1, need = RULES[next];
-      const mbLeft = Math.max(0, need.mb - Math.min(c.towardEagle, 21)), embLeft = Math.max(0, need.emb - c.emb);
+      const mbLeft = Math.max(0, need.mb - Math.min(c.towardEagle, 21)), embLeft = Math.max(0, need.emb - (next === 7 ? c.emb : c.embRank));
       const since = rd(r), ready = since ? addMonths(since, need.tenure) : null;
       if (!since) add(2, `Add the date you earned <strong>${RANKS[r]}</strong> on Your Data: time in rank for ${RANKS[next]} counts from it.`);
       else if (ready <= t && !mbLeft && !embLeft) add(1, `<strong>Ready for ${RANKS[next]}:</strong> ${need.tenure} months as ${RANKS[r]} are done and the badges are in. Ask for your Scoutmaster conference and board of review.`);
@@ -273,7 +277,7 @@
       const by = new Date(+o.bm - (PROJECT_DAYS[state.project] + BOARD_DAYS) * DAY_MS);
       add(by <= t ? 1 : 3, `${state.project === 0 ? 'Choose an Eagle project idea' : 'Get the Eagle project proposal approved'}${by <= t ? ' now' : ` by ${fmt(by)}`}.${r === 5 ? ' You can plan it as Star; the project itself is done as Life.' : ''}`);
     }
-    const elec = Math.max(0, 7 - c.other);
+    const elec = Math.max(0, 8 - c.other - c.cis);
     if (elec && r >= 4) add(6, `Earn ${elec} more elective badge${elec > 1 ? 's' : ''} (any badges not on the Eagle-required list).`);
     return out.sort((a, b) => a.pri - b.pri).slice(0, 4).map((x) => x.html);
   }
@@ -290,10 +294,10 @@
     const box = (id, on) => $('#' + id).classList.toggle('kpi-met', on);
     box('kpi-rank-box', r >= 7);
     pill('kpi-rank-pill', r >= 7 ? '✓ Eagle earned' : `Next: ${RANKS[r + 1]}`, r >= 7 ? 'success' : 'light');
-    const mb = metFor(Math.min(c.towardEagle, 21), 'mb'), emb = metFor(c.emb, 'emb');
+    const mb = metFor(Math.min(c.towardEagle, 21), 'mb'), emb = c.emb >= RULES[7].emb ? 7 : metFor(c.embRank, 'emb') === 7 ? 6 : metFor(c.embRank, 'emb');
     box('kpi-mb-box', mb === 7); box('kpi-emb-box', emb === 7);
     pill('kpi-mb-pill', mb ? `✓ Met for ${RANKS[mb]}` : `${6 - Math.min(c.towardEagle, 6)} more for Star`, mb === 7 ? 'success' : mb ? 'primary' : 'light');
-    pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.emb} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
+    pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.embRank} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
     const left = Math.max(0, 21 - Math.min(c.towardEagle, 21));
     $('#kpi-mb-rate').textContent = left ? `${left} more for Eagle` : '';
     const o = onTrack();
@@ -352,12 +356,12 @@
     const rankDays = Math.max(0, daysBetween(t, rankEnd));
     // Badge chain
     const missing = [];
-    BADGES.forEach(([l, names]) => {
+    CORE.forEach(([l, names]) => {
       if (state.eagleMB[l]) return;
       const best = names.reduce((a, n) => (W(n) < W(a) ? n : a), names[0]);
       missing.push({ name: best + (names.length > 1 ? ' (or other)' : ''), days: W(best) });
     });
-    const elecNeed = Math.max(0, 7 - (parseInt(state.otherMB, 10) || 0));
+    const elecNeed = Math.max(0, 8 - (parseInt(state.otherMB, 10) || 0) - (state.eagleMB.d ? 1 : 0));
     for (let i = 0; i < elecNeed; i++) missing.push({ name: 'Elective', days: W('Elective (each)') });
     const par = Math.max(1, +state.parallel || 1);
     const sum = missing.reduce((a, m) => a + m.days, 0);
@@ -514,7 +518,8 @@
       const opts = names.map((n, j) =>
         `<div class="form-check"><input class="form-check-input mb-check" type="checkbox" id="mb-${letter}-${j}" data-slot="${letter}" value="${n}">` +
         `<label class="form-check-label" for="mb-${letter}-${j}">${icon(n, 'mb-icon')}${n}</label></div>`).join(names.length > 1 ? '<span class="text-body-secondary small">or</span>' : '');
-      return `<li data-slot="${letter}"><span class="letter">${letter}.${names.length > 1 ? '*' : ''}</span><div class="opts">${opts}</div>` +
+      const optional = BADGES.find((b) => b[0] === letter)[2];
+      return `<li data-slot="${letter}"${optional ? ' class="optional"' : ''}><span class="letter">${letter}.${names.length > 1 ? '*' : ''}</span><div class="opts">${opts}${optional ? '<div class="small text-body-secondary">Discontinued Feb 27, 2026; not needed for Eagle. Tick it if earned (started before Feb 27, 2026 and finished by Dec 31, 2026): it still counts toward the 21 and toward Star and Life.</div>' : ''}</div>` +
         `<input type="date" class="form-control form-control-sm mb-date" data-slot="${letter}" aria-label="Date earned" title="Date earned (optional)"></li>`;
     }).join('');
   }
@@ -607,7 +612,7 @@
 
     $('#kpi-rank').textContent = RANKS[r];
     $('#kpi-mb').textContent = c.total + ' / 21';
-    $('#kpi-emb').textContent = c.emb + ' / 14';
+    $('#kpi-emb').textContent = c.emb + ' / 13';
     $('#kpi-overall').textContent = overallPct() + '%';
     renderKpiPills(c, r);
     renderNextSteps(c, r);
@@ -633,7 +638,7 @@
     $('#grade-warn').textContent = gradeWarn;
 
     // badges tab
-    const pct = Math.round(c.emb / 14 * 100);
+    const pct = Math.round(c.emb / 13 * 100);
     $('#emb-pct').textContent = pct + '%';
     $('#emb-bar').style.width = pct + '%';
     $$('#badge-list > li').forEach((li) => li.classList.toggle('done', !!state.eagleMB[li.dataset.slot]));
@@ -642,9 +647,9 @@
     $$('.rank-date-wrap').forEach((w) => w.classList.toggle('recommended', +w.dataset.rank === r && r >= 4 && r <= 6 && !state.rankDates[r]));
     const msg = $('#badge-msg');
     let m = '', cls = '';
-    if (c.emb >= 14) { m = 'All 14 Eagle-required badges done — congratulations!'; cls = 'alert-success'; }
-    else if (c.emb >= 7) { m = `Life requirement met (7 Eagle-required). ${14 - c.emb} to go for Eagle.`; cls = 'alert-primary'; }
-    else if (c.emb >= 4) { m = `Star requirement met (4 Eagle-required). ${7 - c.emb} more for Life.`; cls = 'alert-secondary'; }
+    if (c.emb >= 13) { m = 'All 13 Eagle-required badges done — congratulations!'; cls = 'alert-success'; }
+    else if (c.embRank >= 7) { m = `Life requirement met (7 Eagle-required). ${13 - c.emb} to go for Eagle.`; cls = 'alert-primary'; }
+    else if (c.embRank >= 4) { m = `Star requirement met (4 Eagle-required). ${7 - c.embRank} more for Life.`; cls = 'alert-secondary'; }
     msg.hidden = !m; msg.className = 'alert py-2 small ' + cls; msg.textContent = m;
 
     renderReport(c, bd, dl, t, r);
@@ -667,8 +672,8 @@
       }
     }
     out.push(`<p>Current rank: <strong>${RANKS[r]}</strong>.${r < 7 ? ' Next: <strong>' + RANKS[r + 1] + '</strong>.' : ''}</p>`);
-    out.push(`<p>Merit badges: <strong>${c.total}</strong> earned, ${c.emb} of 14 Eagle-required and ${c.other} electives. ` +
-      (c.towardEagle >= 21 && c.emb >= 14 ? 'Badge requirement for Eagle is met.' : `Still need <strong>${14 - c.emb}</strong> Eagle-required and <strong>${Math.max(0, 7 - c.other)}</strong> electives.`) + '</p>');
+    out.push(`<p>Merit badges: <strong>${c.total}</strong> earned, ${c.emb} of 13 Eagle-required and ${c.other} electives. ` +
+      (c.towardEagle >= 21 && c.emb >= 13 ? 'Badge requirement for Eagle is met.' : `Still need <strong>${13 - c.emb}</strong> Eagle-required and <strong>${Math.max(0, 7 - c.other)}</strong> electives.`) + '</p>');
     out.push(`<p>Eagle project: <strong>${PROJECT[state.project]}</strong>.</p>`);
     if (r < 7 && bd && dl > t) {
       const p = projection();
@@ -696,7 +701,7 @@
     const ee = earliestEagle();
     cv.push(`<div class="stat"><span>Ranks still needed</span><strong>${7 - r}</strong></div>`);
     cv.push(`<div class="stat"><span>Badges still needed</span><strong>${Math.max(0, 21 - c.towardEagle)}</strong></div>`);
-    cv.push(`<div class="stat"><span>Eagle-required still needed</span><strong>${14 - c.emb}</strong></div>`);
+    cv.push(`<div class="stat"><span>Eagle-required still needed</span><strong>${13 - c.emb}</strong></div>`);
     cv.push(`<div class="stat"><span>Life → Eagle tenure</span><strong>${r >= 7 ? 'done' : r === 6 ? (ee ? (+ee === +t ? 'met' : 'ends ' + fmt(ee)) : 'add Life date') : '6 mo after Life'}</strong></div>`);
     cv.push(`<div class="stat"><span>Eagle project</span><strong>${PROJECT[state.project]}</strong></div>`);
     $('#countdown-view').innerHTML = cv.join('');
@@ -949,7 +954,7 @@
           { label: 'Projection', data: projMB, borderColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 3 },
           { label: 'Star (6 / 4 ER)', data: hline(6), borderColor: '#adb5bd', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
           { label: 'Life (11 / 7 ER)', data: hline(11), borderColor: '#6c757d', borderWidth: 1, borderDash: [2, 2], pointRadius: 0 },
-          { label: 'Eagle (21 / 14 ER)', data: hline(21), borderColor: '#dc3545', borderWidth: 1.5, borderDash: [4, 2], pointRadius: 0 },
+          { label: 'Eagle (21 / 13 ER)', data: hline(21), borderColor: '#dc3545', borderWidth: 1.5, borderDash: [4, 2], pointRadius: 0 },
         ],
       },
       options: {
@@ -973,7 +978,7 @@
             Math.round(timeUsed),
             Math.round(r / 7 * 100),
             Math.round(Math.min(21, c.towardEagle) / 21 * 100),
-            Math.round(c.emb / 14 * 100),
+            Math.round(c.emb / 13 * 100),
             r >= 7 ? 100 : r === 6 && parse(state.rankDates[6]) ? Math.round(Math.min(6, monthsBetween(parse(state.rankDates[6]), t)) / 6 * 100) : 0,
             state.project * 25,
           ],
@@ -989,12 +994,15 @@
   }
 
   // ---------- Hooks for troop mode (js/troop.js) ----------
+  function migrate(s) {
+    return s; // Citizenship in Society stays where it was saved; see BADGES.
+  }
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {
-    RANKS, BADGES, RULES, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt,
+    RANKS, BADGES, CORE, RULES, migrate, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt,
     computeFor(s) {
       const own = state;
-      state = Object.assign(blank(), s, { weights: own.weights, parallel: own.parallel });
+      state = Object.assign(blank(), migrate(JSON.parse(JSON.stringify(s))), { weights: own.weights, parallel: own.parallel });
       try { const c = counts(); const o = onTrack(); return { c, o, overall: overallPct() }; } finally { state = own; }
     },
     viewScout(s) {
@@ -1006,7 +1014,7 @@
     exitView() {
       if (!viewing) return;
       viewing = false; $('#clear-btn').hidden = false;
-      const rec = load(); state = rec ? Object.assign(blank(), rec.data) : blank(); whatIf = null;
+      const rec = load(); state = rec ? Object.assign(blank(), migrate(rec.data)) : blank(); whatIf = null;
       fillForm(); render();
       if (rec) showSaved(rec.savedAt); else $('#saved-text').textContent = 'Nothing saved yet.';
     },
@@ -1018,7 +1026,7 @@
     buildForm();
     const rec = load();
     // load() purges anything older than a year; a visit counts as use, so restart the year.
-    if (rec) { state = Object.assign(blank(), rec.data); save(); }
+    if (rec) { state = Object.assign(blank(), migrate(rec.data)); save(); }
     fillForm(); syncNorm();
     buildWeights();
     $('#birthday').max = iso(today());
