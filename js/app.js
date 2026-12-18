@@ -372,6 +372,7 @@
     const W2 = [], r = o.r, t = o.t, rd = (k) => parse(state.rankDates[k]);
     const push = (cls, html) => W2.push({ cls, html });
     if (r >= 7) return W2;
+    if (r >= 4 && r <= 6 && !rd(r)) push('warning', `No date for ${RANKS[r]}, so the projection assumes it was earned today and counts the full ${RULES[r + 1].tenure} months in rank from now. Add the ${RANKS[r]} date on Your Data for a sharper projection.`);
     if (r === 4) { const d = addMonths(rd(4) || t, 4); push('info', `Star needs 4 months as First Class; earliest Star date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
     if (r === 5) { const d = addMonths(rd(5) || t, 6); push('info', `Life needs 6 months as Star; earliest Life date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
     if (r === 6) { const d = addMonths(rd(6) || t, 6); push('info', `Eagle needs 6 months as Life; earliest Eagle board date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
@@ -463,7 +464,7 @@
     }
     $('#rank').innerHTML = RANKS.map((n, i) => `<option value="${i}">${n}${i >= 5 && i <= 6 ? ' Scout' : i === 7 ? ' Scout' : ''}</option>`).join('');
     $('#rank-dates').innerHTML = RANKS.slice(1).map((n, i) =>
-      `<div class="col-6"><label class="form-label small mb-0" for="rd${i + 1}">${icon(n, 'rank-icon')}${n}</label>` +
+      `<div class="col-6 rank-date-wrap" data-rank="${i + 1}"><label class="form-label small mb-0" for="rd${i + 1}">${icon(n, 'rank-icon')}${n}<span class="rec-tag">recommended</span></label>` +
       `<input type="date" class="form-control form-control-sm rank-date" id="rd${i + 1}" data-rank="${i + 1}"></div>`).join('');
     $('#badge-list').innerHTML = BADGES.map(([letter, names]) => {
       const opts = names.map((n, j) =>
@@ -593,6 +594,7 @@
     $$('#badge-list > li').forEach((li) => li.classList.toggle('done', !!state.eagleMB[li.dataset.slot]));
     $$('.mb-check').forEach((el) => { const im = el.parentElement.querySelector('img'); if (im) im.classList.toggle('off', !el.checked); });
     $$('#rank-dates img').forEach((im, i) => im.classList.toggle('off', (i % 7) + 1 > r));
+    $$('.rank-date-wrap').forEach((w) => w.classList.toggle('recommended', +w.dataset.rank === r && r >= 4 && r <= 6 && !state.rankDates[r]));
     const msg = $('#badge-msg');
     let m = '', cls = '';
     if (c.emb >= 14) { m = 'All 14 Eagle-required badges done — congratulations!'; cls = 'alert-success'; }
@@ -833,6 +835,20 @@
     const earned = [];
     for (let k = 1; k <= 7; k++) { const d = parse(state.rankDates[k]); if (d && k <= Math.max(r, 7)) earned.push({ x: +d, y: k }); }
     earned.sort((a, b) => a.x - b.x);
+    // Ranks held but not dated: estimate along the typical pace, kept between the dated ranks around them.
+    const estimated = [];
+    if (bd) {
+      const typ = typicalLine(bd);
+      for (let k = 1; k <= Math.min(r, 6); k++) {
+        if (parse(state.rankDates[k])) continue;
+        let lo = -Infinity, hi = +t;
+        for (let j = 1; j < k; j++) { const d = parse(state.rankDates[j]); if (d) lo = Math.max(lo, +d); }
+        for (let j = k + 1; j <= r; j++) { const d = parse(state.rankDates[j]); if (d) { hi = Math.min(hi, +d); break; } }
+        estimated.forEach((p) => { lo = Math.max(lo, p.x); });
+        estimated.push({ x: Math.min(hi, Math.max(lo + DAY_MS, typ[k - 1].x)), y: k });
+      }
+    }
+    const pathAll = earned.concat(estimated).sort((a, b) => a.x - b.x);
     // Typical pace from Scout date (or age 11)
     const scoutDate = parse(state.rankDates[1]) || (bd ? new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate()) : (earned[0] ? new Date(earned[0].x) : addMonths(t, -12)));
     const typical = bd ? typicalLine(bd) : [{ x: +scoutDate, y: 1 }];
@@ -847,6 +863,8 @@
       data: {
         datasets: [
           { label: 'Your ranks', data: earned, borderColor: '#12355b', backgroundColor: '#12355b', pointStyle: earned.map((p) => rankPoint(p.y, 40)), pointRadius: 20, tension: 0 },
+          ...(estimated.length ? [{ label: 'Estimated (no date)', data: pathAll, borderColor: '#8a929a', backgroundColor: '#fff', borderDash: [3, 3], borderWidth: 1.5,
+            pointRadius: pathAll.map((p) => (estimated.includes(p) ? 9 : 0)), pointBorderWidth: 2, pointBorderColor: '#8a929a', tension: 0 }] : []),
           { label: 'Typical pace', data: typical, borderColor: '#9aa5b1', backgroundColor: '#9aa5b1', borderDash: [2, 3], pointRadius: 2 },
           { label: 'Projection', data: projPts, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointStyle: projPts.map((p, i) => (i ? rankPoint(p.y, 32) : false)), pointRadius: 16 },
         ],
