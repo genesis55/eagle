@@ -229,7 +229,7 @@
   const COLS = [
     ['name', 'Name'], ['patrol', 'Patrol'], ['age', 'Age'], ['grade', 'Grade*'], ['rank', 'Rank'],
     ['total', 'MB'], ['eagleCount', 'Eagle req.'], ['eagleVel', 'Velocity needed'], ['last', 'Last activity'],
-    ['eagleDate', 'Projected Eagle'], ['status', 'Status'],
+    ['eagleDate', 'Earliest Eagle'], ['status', 'Status'],
   ];
   const TIPS = {
     name: 'Name from the report. Click a name to open that scout\'s full dashboard (read-only). Click any column title to sort.',
