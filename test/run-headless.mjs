@@ -10,15 +10,16 @@ const chrome = process.argv[2] || process.env.CHROME || 'google-chrome';
 const url = 'http://127.0.0.1:8765/test/';
 const port = 9333;
 const proc = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', `--remote-debugging-port=${port}`,
-  `--user-data-dir=${mkdtempSync(join(tmpdir(), 'esc-test-'))}`, 'about:blank'], { stdio: 'ignore' });
+  `--user-data-dir=${mkdtempSync(join(tmpdir(), 'esc-test-'))}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+let chromeErr = ''; proc.stderr.on('data', (d) => { chromeErr = (chromeErr + d).slice(-2000); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const finish = (code, msg) => { console.log(msg); proc.kill(); process.exit(code); };
 
 let target;
-for (let i = 0; i < 50 && !target; i++) {
+for (let i = 0; i < 150 && !target; i++) { // up to 30 s: Chrome can start slowly on CI
   try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page'); } catch { await sleep(200); }
 }
-if (!target) finish(2, 'Could not start Chrome');
+if (!target) finish(2, 'Could not start Chrome within 30 s. Chrome said:\n' + chromeErr);
 
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r, { once: true }));
