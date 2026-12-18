@@ -81,3 +81,4 @@ img.off { filter: grayscale(1); opacity: .35; }
 .roster tr.row-inactive a { color: #6c8fb8 !important; }
 .avg-age { color: #fff; white-space: nowrap; }
 .avg-age input { width: 4.5rem; margin-left: .25rem; }
+.kpi-hint { text-transform: none; letter-spacing: 0; font-weight: 400; }

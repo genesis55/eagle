@@ -227,7 +227,7 @@
   const daysAgo = (d) => (d ? Math.floor((E.today() - d) / DAY) : Infinity);
   const COLS = [
     ['name', 'Name'], ['patrol', 'Patrol'], ['age', 'Age'], ['grade', 'Grade*'], ['rank', 'Rank'],
-    ['total', 'MB'], ['eagleCount', 'Eagle req.'], ['eagleVel', 'Eagle velocity'], ['last', 'Last activity'],
+    ['total', 'MB'], ['eagleCount', 'Eagle req.'], ['eagleVel', 'Velocity needed'], ['last', 'Last activity'],
     ['eagleDate', 'Projected Eagle'], ['status', 'Status'],
   ];
   const sortVal = (s, k) => (k === 'rank' ? s.state.rank : k === 'status' ? ['risk', 'slow', 'behind', 'inactive', 'on', 'ahead', 'done', 'aged', 'none'].indexOf(s.status.key)
@@ -263,7 +263,7 @@
         <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
-    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · Eagle velocity = work left (badges, time in rank, project) ÷ time left to the average Eagle age, ${E.NORM()}; under 1.0 is on pace`;
+    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · Velocity needed = least work left (badges, time in rank, project) ÷ time left to the average Eagle age, ${E.NORM()}; lower is better (under 1.0 leaves slack, above 1.0 means rushing)`;
     const btn = (p, label, dis, act) => `<li class="page-item ${dis ? 'disabled' : ''} ${act ? 'active' : ''}"><a class="page-link" href="#" data-p="${p}">${label}</a></li>`;
     let h = btn(page - 1, '‹', page === 0);
     for (let p = 0; p < pages; p++) if (pages <= 7 || Math.abs(p - page) <= 2 || p === 0 || p === pages - 1) h += btn(p, p + 1, false, p === page);

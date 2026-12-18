@@ -347,7 +347,7 @@
         : `rank chain sets the pace: ${o_lifeTxt(r, lifeTenureEnd, projDays, t)}`;
       const vt = velTxt(velocity);
       status.reason = eagle > dl ? `Projected ${fmt(eagle)} is after the 18th birthday; ${chain}.`
-        : `${toBench > 0 ? `Eagle velocity ${vt} vs ${NORM()} (${critical} days of work ÷ ${toBench} days)` : `${NORM()} norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
+        : `${toBench > 0 ? `Velocity needed ${vt} vs ${NORM()} (${critical} days of work ÷ ${toBench} days)` : `${NORM()} norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
       if (status.key === 'slow') status.reason = `A typical scout this age holds ${RANKS[expected]}; this scout holds ${RANKS[r]}. ` + status.reason;
       if (status.key === 'inactive') status.reason = `No dated activity in the report for ${Math.floor(idle / 30.44)} months (last ${fmt(lastAct)}); the scout may still be active if TroopMaster is not up to date. The projection below assumes steady work starting today. ` + status.reason;
     } else status.reason = '';
@@ -413,7 +413,7 @@
         <li><strong>Badge chain: ${o.badgeDays} days.</strong> ${o.missing.length} badges still needed, ${o.sum} difficulty-days in all ÷ ${o.par} worked at once
           = ${Math.round(o.sum / o.par)}, but never less than the longest single badge (${o.longest}).</li>
         <li><strong>Remaining work = max(${o.rankDays}, ${o.badgeDays}) + ${BOARD_DAYS} board = ${o.critical} days</strong> → projected Eagle ${fmt(o.eagle)}.</li>
-        <li><strong>Eagle velocity = ${o.critical} ÷ ${o.toBench} days to ${NORM()} = ${vTxt}</strong>.</li>
+        <li><strong>Velocity needed = ${o.critical} ÷ ${o.toBench} days to ${NORM()} = ${vTxt}</strong>.</li>
       </ol>`;
     box.innerHTML = `
       <div class="row g-2 mb-3">
@@ -422,18 +422,18 @@
         ${card('Work left (days)', o.critical.toLocaleString(), 'critical path')}
         ${card('Projected Eagle', fmt(o.eagle), o.r >= 7 ? '' : 'age ' + ageAt(o.eagle))}
       </div>
-      <div class="d-flex align-items-center gap-2 mb-1"><h3 class="h6 mb-0">Eagle velocity ${vTxt}</h3>
+      <div class="d-flex align-items-center gap-2 mb-1"><h3 class="h6 mb-0">Velocity needed ${vTxt}</h3>
         <span class="badge text-bg-${o.status.cls}" id="ot-status">${o.status.label}</span></div>
       ${reasonHtml(o.status)}
-      <div class="gauge" role="img" aria-label="Eagle velocity ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
+      <div class="gauge" role="img" aria-label="Velocity needed ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
       <div class="gauge-scale small text-body-secondary"><span data-left="0">0</span><span data-left="40">0.8</span><span data-left="50">1.0</span><span data-left="100">2+</span></div>
-      <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span> · <span class="text-warning-emphasis">Behind typical pace: below the rank a typical scout holds at this age</span> · <span class="text-body-secondary">No recent activity: no dated activity in the report for 12+ months (the report may be out of date; not used once every badge is in)</span></div>
+      <div class="small mb-3"><strong>Lower is better.</strong> <span class="text-success">Ahead &lt; 0.8 (room to spare)</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span> · <span class="text-warning-emphasis">Behind typical pace: below the rank a typical scout holds at this age</span> · <span class="text-body-secondary">No recent activity: no dated activity in the report for 12+ months (the report may be out of date; not used once every badge is in)</span></div>
       <h3 class="h6">Warnings</h3>
       ${w.length ? '<ul class="list-unstyled">' + w.map((x) => `<li class="alert alert-${x.cls} py-2 small mb-2">${x.html}</li>`).join('') + '</ul>' : '<p class="small">No warnings.</p>'}
       <h3 class="h6 mt-3">How the score works</h3>
       <p class="small mb-1">Work left is the <em>critical path</em> in days. Time-in-rank and merit badges happen at the same time, so the longer of the two chains sets the date; adding them would double-count the overlap.</p>
       ${breakdown}
-      <p class="small">Eagle velocity is work left (badges, time in rank, project) ÷ days left until age ${NORM()}, the average Eagle age (set in the header); under 1.0 is on pace. It measures time left at the minimum allowed pace, not progress made, so the status also checks the scout's rank against the typical pace for their age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
+      <p class="small"><strong>Lower is better.</strong> Velocity needed is how hard the scout has to push to reach Eagle by age ${NORM()}, the average Eagle age (set in the header): the least work left (badges, time in rank, project) ÷ the days left. At 0.5 there is twice the time needed, so there is room for school, sports and breaks. At 1.0 the scout must keep working at the fastest pace the rules allow, with no breaks. Above 1.0 the average age can't be met, but 18 still may be. It measures time left at the minimum allowed pace, not progress made, so the status also checks the scout's rank against the typical pace for their age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
     applyDataStyles(box);
   }
   function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12) + 'm'; }
@@ -749,7 +749,7 @@
     $('#whatif-val').textContent = whatIf;
     const o = onTrack(whatIf);
     out.innerHTML = `${o.missing.length} badges left at ${whatIf}/month take about <strong>${Math.round(o.badgeDays)} days</strong>; the rank chain takes ${o.rankDays} days.
-      Projected Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), Eagle velocity ${velTxt(o.velocity)}
+      Projected Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), Velocity needed ${velTxt(o.velocity)}
       <span class="badge text-bg-${o.status.cls}" id="whatif-status">${o.status.label}</span>${reasonHtml(o.status)}`;
   }
 
