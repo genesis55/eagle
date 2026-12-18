@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=83" rel="stylesheet">
+  <link href="css/style.css?v=84" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -56,7 +56,6 @@
         <button type="button" class="btn btn-light btn-sm active" id="mode-me">My Scout</button>
         <button type="button" class="btn btn-outline-light btn-sm" id="mode-troop">Troop</button>
       </div>
-      <label class="avg-age small ms-2">Avg Eagle age <input type="number" id="avg-age" min="14" max="17.9" step="0.1" value="17.2" class="form-control form-control-sm d-inline-block" title="Average age at Eagle, used across the whole site. National average is about 17.2 (often cited 17.2 to 17.5)."></label>
     </div>
   </header>
 
@@ -300,13 +299,17 @@
         <div class="col-lg-8">
           <div class="card h-100"><div class="card-body">
             <h2 class="h5">On track for Eagle?</h2>
-            <p class="small text-body-secondary">Compared with the average Eagle age (<span class="norm-age">17.2</span>, set in the header) and the 18th birthday, the last day to finish.</p>
+            <p class="small text-body-secondary">Compared with the average Eagle age (<span class="norm-age">17.2</span>, <a href="#avg-age">change it</a>) and the 18th birthday, the last day to finish.</p>
             <div id="ontrack"></div>
           </div></div>
         </div>
         <div class="col-lg-4">
           <div class="card h-100" id="weights-card"><div class="card-body">
-            <h2 class="h5">Badge time estimates</h2>
+            <h2 class="h5">Estimate settings</h2>
+            <label class="form-label small mb-1" for="avg-age">Average Eagle age</label>
+            <input type="number" id="avg-age" min="14" max="17.9" step="0.1" value="17.2" class="form-control form-control-sm mb-1">
+            <p class="small text-body-secondary">Used across the site, including the troop roster. The national average is about 17.2 (often cited as 17.2 to 17.5).</p>
+            <h3 class="h6 mt-3">Badge time estimates</h3>
             <p class="small text-body-secondary">Typical days to finish each badge. Change them to fit your scout; they're saved with your data.</p>
             <label class="form-label small" for="parallel">Badges worked on at once</label>
             <input type="number" min="1" max="6" class="form-control form-control-sm mb-2" id="parallel" value="2">
@@ -391,8 +394,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=83"></script>
-  <script src="js/troop.js?v=83"></script>
-  <script src="js/stats.js?v=83"></script>
+  <script src="js/app.js?v=84"></script>
+  <script src="js/troop.js?v=84"></script>
+  <script src="js/stats.js?v=84"></script>
 </body>
 </html>
