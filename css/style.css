@@ -119,3 +119,14 @@ img.off { filter: grayscale(1); opacity: .35; }
   .pp-notes { height: 1.1in; border: 1px solid #bbb; border-radius: 4pt; }
   .pp-small, .pp-foot { font-size: 8pt; color: #444; } .pp-foot { margin-top: 8pt; border-top: 1px solid #999; padding-top: 3pt; }
 }
+
+/* ---------- Your Data steps ---------- */
+.steps .accordion-button { gap: .6rem; flex-wrap: wrap; font-weight: 600; }
+.steps .step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #12355b; color: #fff; font-size: .85rem; }
+.steps .step-done .step-num { background: #198754; }
+.steps .step-status { font-size: .75rem; font-weight: 600; padding: .1rem .55rem; border-radius: 1rem; }
+.steps .step-status.done { background: #d1e7dd; color: #0f5132; }
+.steps .step-status.todo { background: #fff3cd; color: #7a5b00; }
+.steps .step-sum { font-weight: 400; margin-right: auto; }
+.badge-list li.optional { color: #6c757d; }
+.badge-list li.optional .letter { visibility: hidden; }

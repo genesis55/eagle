@@ -325,6 +325,32 @@
       <p class="pp-foot">Velocity needed = least work left (badges, time in rank, project) ÷ days left to the average Eagle age; under 1.0 leaves room to spare. Projections assume steady work and the minimum time each rank allows. Check requirements with your Scoutmaster.</p>`;
   }
 
+  function renderSteps(c, r) {
+    const bd = parse(state.birthday);
+    const set = (n, done, label, sum) => {
+      const el = $(`#step${n}-status`); if (!el) return;
+      el.className = 'step-status ' + (done ? 'done' : 'todo');
+      el.textContent = done ? '✓ ' + (label || 'Filled in') : label || 'To do';
+      $(`#step${n}-sum`).textContent = sum;
+      el.closest('.accordion-item').classList.toggle('step-done', done);
+    };
+    set(1, !!bd, bd ? '' : 'Add birthday', bd ? `${RANKS[r]} · age ${ageAt(today())}${state.project ? ' · project: ' + PROJECT[state.project].toLowerCase() : ''}` : '');
+    const datesNeeded = r >= 4 && r <= 6, datesHave = Object.keys(state.rankDates).filter((k) => +k <= r && state.rankDates[k]).length;
+    set(2, !datesNeeded || !!state.rankDates[r], datesNeeded && !state.rankDates[r] ? `Add ${RANKS[r]} date` : '', r ? `${datesHave} of ${r} dates` : 'no ranks yet');
+    const anyBadges = c.total > 0, eagleReady = c.emb >= 13 && c.towardEagle >= 21;
+    set(3, anyBadges, eagleReady ? 'All done for Eagle' : anyBadges ? '' : 'To do', `${c.emb}/13 required · ${c.other + c.cis} others · ${c.total} total`);
+  }
+  // Open the first step still to do; fold the finished ones. Only on load or when switching scouts.
+  function openSteps() {
+    let opened = false;
+    $$('#steps .accordion-item').forEach((it) => {
+      const want = !opened && !it.classList.contains('step-done');
+      if (want) opened = true;
+      bootstrap.Collapse.getOrCreateInstance(it.querySelector('.accordion-collapse'), { toggle: false })[want ? 'show' : 'hide']();
+    });
+    if (!opened) bootstrap.Collapse.getOrCreateInstance($('#step3'), { toggle: false }).show();
+  }
+
   function renderNextSteps(c, r) {
     const steps = nextSteps(c, r);
     $('#next-card').hidden = !steps.length;
@@ -563,7 +589,7 @@
         `<div class="form-check"><input class="form-check-input mb-check" type="checkbox" id="mb-${letter}-${j}" data-slot="${letter}" value="${n}">` +
         `<label class="form-check-label" for="mb-${letter}-${j}">${icon(n, 'mb-icon')}${n}</label></div>`).join(names.length > 1 ? '<span class="text-body-secondary small">or</span>' : '');
       const optional = BADGES.find((b) => b[0] === letter)[2];
-      return `<li data-slot="${letter}"${optional ? ' class="optional"' : ''}><span class="letter">${letter}.${names.length > 1 ? '*' : ''}</span><div class="opts">${opts}${optional ? '<div class="small text-body-secondary">Discontinued Feb 27, 2026; not needed for Eagle. Tick it if earned (started before Feb 27, 2026 and finished by Dec 31, 2026): it still counts toward the 21 and toward Star and Life.</div>' : ''}</div>` +
+      return `<li data-slot="${letter}"${optional ? ' class="optional"' : ''}><span class="letter">${optional ? '' : letter + '.'}${names.length > 1 ? '*' : ''}</span><div class="opts">${opts}${optional ? '<span class="small text-body-secondary ms-1">discontinued 2026: tick only if already earned</span><button type="button" class="info-tip" data-bs-toggle="tooltip" aria-label="About Citizenship in Society" data-bs-title="Discontinued Feb 27, 2026 and no longer needed for Eagle. Scouts who started it before then may finish it by Dec 31, 2026. If earned, it still counts toward the 21 badges and toward the Eagle-required counts for Star and Life.">i</button>' : ''}</div>` +
         `<input type="date" class="form-control form-control-sm mb-date" data-slot="${letter}" aria-label="Date earned" title="Date earned (optional)"></li>`;
     }).join('');
   }
@@ -616,7 +642,6 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideTips(); document.activeElement?.blur(); } });
     window.addEventListener('scroll', () => hideTips(), { passive: true });
     document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.info-tip')) { hideTips(); if (document.activeElement?.classList.contains('info-tip')) document.activeElement.blur(); } });
-    $('#goto-mb').addEventListener('click', (e) => { e.preventDefault(); bootstrap.Tab.getOrCreateInstance($('[data-bs-target="#tab-badges"]')).show(); });
     $('#print-plan-btn').addEventListener('click', () => { buildPrintPlan(); window.print(); });
     window.addEventListener('beforeprint', buildPrintPlan);
     $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
@@ -662,6 +687,7 @@
     $('#kpi-overall').textContent = overallPct() + '%';
     renderKpiPills(c, r);
     renderNextSteps(c, r);
+    renderSteps(c, r);
     $('#welcome').hidden = !!(state.birthday || c.total || r);
 
     // header countdown
@@ -1054,14 +1080,14 @@
     viewScout(s) {
       if (!viewing) $('#clear-btn').hidden = true;
       viewing = true; state = scoutState(s); whatIf = null;
-      fillForm(); render();
+      fillForm(); render(); openSteps();
       $('#saved-text').textContent = 'Viewing troop data. Changes here are not saved.';
     },
     exitView() {
       if (!viewing) return;
       viewing = false; $('#clear-btn').hidden = false;
       const rec = load(); state = rec ? Object.assign(blank(), migrate(rec.data)) : blank(); whatIf = null;
-      fillForm(); render();
+      fillForm(); render(); openSteps();
       if (rec) showSaved(rec.savedAt); else $('#saved-text').textContent = 'Nothing saved yet.';
     },
     rerender() { renderCharts(); },
@@ -1077,6 +1103,6 @@
     buildWeights();
     $('#birthday').max = iso(today());
     wire();
-    render();
+    render(); openSteps();
   });
 })();

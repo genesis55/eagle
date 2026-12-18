@@ -7,7 +7,7 @@
   <title>Eagle Scout Calculator</title>
   <meta name="description" content="Plan and track a scout's path to the Eagle Scout rank: ranks, merit badges, and time left before 18.">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=44" rel="stylesheet">
+  <link href="css/style.css?v=46" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -116,7 +116,7 @@
       <div class="col-12 col-md"><div class="kpi" id="kpi-vel-box"><div class="kpi-label">Velocity needed <span class="kpi-hint">· lower is better</span></div><div class="kpi-value" id="kpi-vel">–</div><div class="kpi-pill" id="kpi-vel-pill"></div></div></div>
     </div>
     <div id="welcome" class="alert alert-primary mt-3 mb-0 small" role="status">
-      Welcome! Start in <strong>Your Data</strong>, then tick off finished badges in <strong>Merit Badges</strong>.
+      Welcome! Start in <strong>Your Data</strong>: fill in the three steps (about the scout, rank dates, merit badges).
     </div>
     <div class="card mt-3 next-steps" id="next-card" hidden><div class="card-body py-2">
       <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-1">What to do next</h2>
@@ -129,7 +129,6 @@
   <nav class="container mt-3 sticky-top nav-wrap">
     <ul class="nav nav-pills flex-nowrap overflow-auto" role="tablist">
       <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-data" type="button" role="tab">Your Data</button></li>
-      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-badges" type="button" role="tab">Merit Badges</button></li>
       <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-report" type="button" role="tab">Report Card</button></li>
       <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-ontrack" type="button" role="tab">On Track</button></li>
       <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-graph" type="button" role="tab">Path Graph</button></li>
@@ -140,10 +139,17 @@
   <main class="container my-3 tab-content">
     <!-- YOUR DATA -->
     <section class="tab-pane fade show active" id="tab-data" role="tabpanel">
-      <form id="data-form" class="row g-3" autocomplete="off">
-        <div class="col-lg-6">
-          <div class="card h-100"><div class="card-body">
-            <h2 class="h5">About the scout</h2>
+      <form id="data-form" autocomplete="off">
+        <div class="accordion steps" id="steps">
+          <div class="accordion-item" data-step="1">
+            <h2 class="accordion-header">
+              <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#step1" aria-expanded="true" aria-controls="step1">
+                <span class="step-num">1</span><span class="step-title">About the scout</span>
+                <span class="step-status" id="step1-status"></span><span class="step-sum small text-body-secondary" id="step1-sum"></span>
+              </button>
+            </h2>
+            <div id="step1" class="accordion-collapse collapse show">
+              <div class="accordion-body">
             <div class="mb-3">
               <label class="form-label" for="birthday">Birthday</label>
               <input type="date" class="form-control" id="birthday" name="birthday">
@@ -162,13 +168,6 @@
             </div>
             <div class="row g-2">
               <div class="col-sm-6">
-                <label class="form-label" for="otherMB">Elective badges earned
-                  <button type="button" class="info-tip" data-bs-toggle="tooltip" data-bs-placement="top" aria-label="About elective badges"
-                    data-bs-title="Count only badges that are NOT on the Eagle-required list. Eagle-required badges (First Aid, Camping, Citizenship and the rest) are checked off on the Merit Badges tab, so don't count them here.">i</button></label>
-                <input type="number" min="0" max="150" class="form-control" id="otherMB" name="otherMB" value="0">
-                <div class="form-text">Not the Eagle-required badges; those go on the <a href="#" id="goto-mb">Merit Badges tab</a>. 8 electives needed for Eagle.</div>
-              </div>
-              <div class="col-sm-6">
                 <label class="form-label" for="targetEagle">Target Eagle date <span class="text-body-secondary">(optional)</span></label>
                 <input type="date" class="form-control" id="targetEagle" name="targetEagle">
               </div>
@@ -183,14 +182,52 @@
                 <option value="4">Report signed off</option>
               </select>
             </div>
-          </div></div>
-        </div>
-        <div class="col-lg-6">
-          <div class="card h-100"><div class="card-body">
-            <h2 class="h5">Date each rank was earned</h2>
-            <p class="small text-body-secondary"><strong>Dates are optional:</strong> picking the current rank is enough. Only the date of the current rank (First Class, Star or Life) changes the projection, because time in rank counts from it. The other dates only draw your line on the Path Graph; missing ones show there as estimates.</p>
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item" data-step="2">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#step2" aria-expanded="false" aria-controls="step2">
+                <span class="step-num">2</span><span class="step-title">Rank dates <span class="text-body-secondary fw-normal">(optional)</span></span>
+                <span class="step-status" id="step2-status"></span><span class="step-sum small text-body-secondary" id="step2-sum"></span>
+              </button>
+            </h2>
+            <div id="step2" class="accordion-collapse collapse">
+              <div class="accordion-body">
+            <p class="small text-body-secondary"><strong>Dates are optional:</strong> picking the current rank in step 1 is enough. Only the date of the current rank (First Class, Star or Life) changes the projection, because time in rank counts from it. The other dates only draw your line on the Path Graph; missing ones show there as estimates.</p>
             <div id="rank-dates" class="row g-2"></div>
-          </div></div>
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item" data-step="3">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#step3" aria-expanded="false" aria-controls="step3">
+                <span class="step-num">3</span><span class="step-title">Merit badges</span>
+                <span class="step-status" id="step3-status"></span><span class="step-sum small text-body-secondary" id="step3-sum"></span>
+              </button>
+            </h2>
+            <div id="step3" class="accordion-collapse collapse">
+              <div class="accordion-body">
+            <div class="d-flex align-items-center mb-2">
+              <span class="fw-semibold">Eagle-required merit badges</span>
+              <span class="badge text-bg-secondary ms-auto" id="emb-pct">0%</span>
+            </div>
+            <div class="progress mb-2" role="progressbar" aria-label="Eagle-required badges"><div class="progress-bar" id="emb-bar"></div></div>
+            <p class="small text-body-secondary mb-2">Tick each badge you've finished and, if you know it, the date. Starred rows: pick only one badge. Eagle needs all 13 plus 8 more badges (21 in all).</p>
+            <div id="badge-msg" class="alert py-2 small" hidden></div>
+            <ol id="badge-list" class="badge-list list-unstyled mb-3"></ol>
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold" for="otherMB">Other badges earned
+                  <button type="button" class="info-tip" data-bs-toggle="tooltip" data-bs-placement="top" aria-label="About other badges"
+                    data-bs-title="Every badge you have earned that is NOT in the list above. Eagle needs 8 of these (Citizenship in Society, if ticked above, counts as one).">i</button></label>
+                <input type="number" min="0" max="150" class="form-control" id="otherMB" name="otherMB" value="0">
+              </div>
+              <div class="col-sm-6 form-text">Badges not in the list above (electives). Eagle needs 8.</div>
+            </div>
+              </div>
+            </div>
+          </div>
         </div>
       </form>
       <div class="privacy-note small">
@@ -203,20 +240,6 @@
       </div>
     </section>
 
-    <!-- MERIT BADGES -->
-    <section class="tab-pane fade" id="tab-badges" role="tabpanel">
-      <div class="card"><div class="card-body">
-        <div class="d-flex align-items-center mb-2">
-          <h2 class="h5 mb-0">Eagle-required merit badges</h2>
-          <span class="badge text-bg-secondary ms-auto" id="emb-pct">0%</span>
-        </div>
-        <div class="progress mb-2" role="progressbar" aria-label="Eagle-required badges"><div class="progress-bar" id="emb-bar"></div></div>
-        <p class="small text-body-secondary">Tick each badge you've finished and, if you know it, the date. For the starred rows, pick only one badge.</p>
-        <p class="small text-body-secondary"><strong>2026 change:</strong> Citizenship in Society was discontinued on Feb 27, 2026. Eagle now needs 13 Eagle-required badges and 8 more (still 21 in all). Scouts who started Citizenship in Society before Feb 27, 2026 may finish it by Dec 31, 2026 and still use it for Eagle; if earned, tick it below and it counts toward the 21 and toward Star and Life.</p>
-        <div id="badge-msg" class="alert py-2 small" hidden></div>
-        <ol id="badge-list" class="badge-list list-unstyled mb-0"></ol>
-      </div></div>
-    </section>
 
     <!-- REPORT CARD -->
     <section class="tab-pane fade" id="tab-report" role="tabpanel">
@@ -331,8 +354,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=44"></script>
-  <script src="js/troop.js?v=44"></script>
-  <script src="js/stats.js?v=44"></script>
+  <script src="js/app.js?v=46"></script>
+  <script src="js/troop.js?v=46"></script>
+  <script src="js/stats.js?v=46"></script>
 </body>
 </html>
