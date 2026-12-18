@@ -76,3 +76,4 @@ img.off { filter: grayscale(1); opacity: .35; }
 .kpi-pill .text-bg-light { border: 1px solid #dee2e6; color: #495057 !important; }
 .kpi.kpi-met { background: #e9f7ef; box-shadow: inset 0 0 0 2px #198754; }
 .kpi.kpi-met .kpi-value { color: #146c43; }
+.kpi-sub { font-size: .72rem; color: #6c757d; margin-top: .15rem; }

@@ -232,6 +232,14 @@
     box('kpi-mb-box', mb === 7); box('kpi-emb-box', emb === 7);
     pill('kpi-mb-pill', mb ? `✓ Met for ${RANKS[mb]}` : `${6 - Math.min(c.towardEagle, 6)} more for Star`, mb === 7 ? 'success' : mb ? 'primary' : 'light');
     pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.emb} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
+    // MB velocity: badges per month since joining vs the pace needed to reach 21 by 17y1m.
+    const joined = parse(state.rankDates[1]) || parse(state.rankDates[2]);
+    const t = today(), bm = benchmark();
+    const rate = joined && joined < t ? c.total / Math.max(1, monthsBetween(joined, t)) : null;
+    const left = Math.max(0, 21 - Math.min(c.towardEagle, 21));
+    const need = left === 0 ? 0 : bm && bm > t ? left / Math.max(0.5, monthsBetween(t, bm)) : null;
+    $('#kpi-mb-rate').innerHTML = (rate === null ? 'MB velocity: add Scout date' : `MB velocity <strong>${rate.toFixed(2)}</strong>/mo`) +
+      (left === 0 ? '' : need === null ? '' : ` · need <strong class="${rate !== null && rate >= need ? 'text-success' : 'text-danger'}">${need.toFixed(2)}</strong>/mo`);
     const o = onTrack();
     if (!o) { $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
     $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : (o.toBench > 0 && isFinite(o.velocity) ? o.velocity.toFixed(2) : 'past 17y1m');
