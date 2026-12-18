@@ -7,7 +7,7 @@
   <title>Eagle Scout Calculator</title>
   <meta name="description" content="Plan and track a scout's path to the Eagle Scout rank: ranks, merit badges, and time left before 18.">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=15" rel="stylesheet">
+  <link href="css/style.css?v=16" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -26,6 +26,28 @@
 
   <!-- TROOP MODE -->
   <div id="troop-view" class="container my-3" hidden>
+    <div id="troop-body" class="mb-3" hidden>
+      <div class="card mb-3"><div class="card-body" id="troop-summary"></div></div>
+      <div class="card"><div class="card-body">
+        <div class="row g-2 mb-2 align-items-end">
+          <div class="col-12 col-md-4"><input type="search" class="form-control form-control-sm" id="t-search" placeholder="Search by name or patrol"></div>
+          <div class="col-6 col-md-2"><select class="form-select form-select-sm" id="t-status"><option value="">All statuses</option></select></div>
+          <div class="col-6 col-md-2"><select class="form-select form-select-sm" id="t-rank"><option value="">All ranks</option></select></div>
+          <div class="col-6 col-md-2"><div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="t-inactive"><label class="form-check-label small" for="t-inactive">No activity 90+ days</label></div></div>
+          <div class="col-6 col-md-2"><select class="form-select form-select-sm" id="t-size"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover small align-middle roster">
+            <thead><tr id="t-head"></tr></thead>
+            <tbody id="t-body"></tbody>
+          </table>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="small text-body-secondary" id="t-count"></span>
+          <nav class="ms-auto"><ul class="pagination pagination-sm mb-0" id="t-pages"></ul></nav>
+        </div>
+      </div></div>
+    </div>
     <div class="card mb-3"><div class="card-body">
       <h2 class="h5">Troop roster from a TroopMaster report</h2>
       <p class="small mb-2">Upload a TroopMaster <strong>Individual Progress Report</strong> PDF. Your file is read on this computer and never uploaded. Emails, phone numbers and BSA IDs in the report are skipped.</p>
@@ -48,6 +70,7 @@
       <label id="drop" class="dropzone" for="ipr-file">
         <input type="file" id="ipr-file" accept="application/pdf,.pdf" hidden>
         <span>Drop the PDF here or <u>choose a file</u></span>
+        <span class="d-block small text-body-secondary mt-1">Each upload starts fresh: loading a new file replaces all troop data held in this browser, including a remembered troop.</span>
       </label>
       <div class="progress mt-2" id="ipr-progress-wrap" hidden><div class="progress-bar" id="ipr-progress"></div></div>
       <div class="small mt-2" id="ipr-status"></div>
@@ -59,28 +82,6 @@
         <button class="btn btn-outline-danger btn-sm ms-auto" id="troop-forget" type="button">Forget troop data</button>
       </div>
     </div></div>
-    <div id="troop-body" hidden>
-      <div class="card mb-3"><div class="card-body" id="troop-summary"></div></div>
-      <div class="card"><div class="card-body">
-        <div class="row g-2 mb-2 align-items-end">
-          <div class="col-12 col-md-4"><input type="search" class="form-control form-control-sm" id="t-search" placeholder="Search by name or patrol"></div>
-          <div class="col-6 col-md-2"><select class="form-select form-select-sm" id="t-status"><option value="">All statuses</option></select></div>
-          <div class="col-6 col-md-2"><select class="form-select form-select-sm" id="t-rank"><option value="">All ranks</option></select></div>
-          <div class="col-6 col-md-2"><div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="t-inactive"><label class="form-check-label small" for="t-inactive">No activity 90+ days</label></div></div>
-          <div class="col-6 col-md-2"><select class="form-select form-select-sm" id="t-size"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></div>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-sm table-hover small align-middle roster">
-            <thead><tr id="t-head"></tr></thead>
-            <tbody id="t-body"></tbody>
-          </table>
-        </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-          <span class="small text-body-secondary" id="t-count"></span>
-          <nav class="ms-auto"><ul class="pagination pagination-sm mb-0" id="t-pages"></ul></nav>
-        </div>
-      </div></div>
-    </div>
   </div>
 
   <div id="indiv-view">
@@ -303,7 +304,7 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=15"></script>
-  <script src="js/troop.js?v=15"></script>
+  <script src="js/app.js?v=16"></script>
+  <script src="js/troop.js?v=16"></script>
 </body>
 </html>

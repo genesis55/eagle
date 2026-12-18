@@ -313,6 +313,8 @@
   async function handleFile(file) {
     if (!file) return;
     if (!window.pdfjsLib) { $('#ipr-status').textContent = 'The PDF reader did not load (check the internet connection).'; return; }
+    // Each upload is fresh: drop the previous troop from memory and from this device first.
+    await forget(); scouts = []; view = []; $('#troop-body').hidden = true;
     $('#ipr-progress-wrap').hidden = false; $('#ipr-status').textContent = 'Reading…';
     try {
       const { lines, pages } = await readPdf(file, (p, n) => { $('#ipr-progress').style.width = Math.round(p / n * 100) + '%'; });
