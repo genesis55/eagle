@@ -129,6 +129,7 @@
     } catch (e) { clearStore(); return null; }
   }
   // Site-wide average Eagle age (years). Kept on this device with the same one-year expiry.
+  const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const NORM_KEY = 'eagleScoutCalculator.avgAge', NORM_DEFAULT = 17.2;
   let avgAge = NORM_DEFAULT;
   try {
@@ -281,6 +282,49 @@
     if (elec && r >= 4) add(6, `Earn ${elec} more elective badge${elec > 1 ? 's' : ''} (any badges not on the Eagle-required list).`);
     return out.sort((a, b) => a.pri - b.pri).slice(0, 4).map((x) => x.html);
   }
+  // One-page printable plan, built from the same numbers as the dashboard. Printing happens in the browser only.
+  function buildPrintPlan() {
+    const c = counts(), r = +state.rank, o = onTrack(), t = today(), bd = parse(state.birthday);
+    const banner = $('#troop-banner');
+    const who = !banner.hidden && banner.querySelector('strong') ? esc(banner.querySelector('strong').textContent) : '<span class="pp-blank"></span>';
+    const rd = (k) => parse(state.rankDates[k]);
+    const rankRows = RANKS.slice(1).map((n, i) => {
+      const k = i + 1, d = rd(k), held = k <= r;
+      let when = d ? fmt(d) : held ? 'earned (no date)' : '';
+      if (!held && o && k === r + 1 && k >= 5) { const since = rd(r) || t; const e = addMonths(since, RULES[k].tenure); when = `earliest ${fmt(e < t ? t : e)}`; }
+      return `<tr class="${held ? 'held' : ''}"><td>${held ? '☑' : '☐'}</td><td>${n}</td><td>${when}</td></tr>`;
+    }).join('');
+    const mbRows = BADGES.map(([l, names, opt]) => {
+      const got = state.eagleMB[l];
+      const label = got && got.name ? got.name : names.join(' / ');
+      return `<tr class="${got ? 'held' : ''}${opt ? ' opt' : ''}"><td>${got ? '☑' : '☐'}</td><td>${esc(label)}${opt ? ' <em>(discontinued; counts if earned)</em>' : ''}</td><td>${got && got.date ? fmt(parse(got.date)) : ''}</td></tr>`;
+    }).join('');
+    const steps = nextSteps(c, r);
+    const ve = o ? (r >= 7 ? 'Done' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '')) : '–';
+    $('#print-plan').innerHTML = `
+      <div class="pp-head"><div><h1>Eagle Scout plan</h1><div>Scout: ${who}</div></div>
+        <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}<br>Eagle Scout Calculator</div></div>
+      <div class="pp-kpis">
+        <div><span>Rank</span><strong>${RANKS[r]}</strong></div>
+        <div><span>Merit badges</span><strong>${c.total} / 21</strong></div>
+        <div><span>Eagle-required</span><strong>${c.emb} / 13</strong></div>
+        <div><span>Velocity needed</span><strong>${ve}</strong><em>lower is better</em></div>
+        <div><span>Status</span><strong>${o ? o.status.label : '–'}</strong></div>
+      </div>
+      ${o && r < 7 ? `<p class="pp-line">Projected Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}) at a steady pace ·
+        average Eagle age ${NORM()}: ${fmt(o.bm)} · 18th birthday (deadline): <strong>${fmt(o.dl)}</strong></p>` : ''}
+      ${steps.length ? `<h2>What to do next</h2><ol class="pp-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>` : ''}
+      <div class="pp-cols">
+        <div><h2>Ranks</h2><table>${rankRows}</table>
+          <h2>Eagle project</h2><p>${PROJECT[state.project] || 'Not started'}</p>
+          <h2>Other badges</h2><p>Eagle needs 8 badges beyond the 13 required: ${Math.min(8, c.other + c.cis)} of 8 done (${c.other} elective${c.other === 1 ? '' : 's'}${c.cis ? ' + Citizenship in Society' : ''}).</p>
+          <h2>Notes</h2><div class="pp-notes"></div></div>
+        <div><h2>Eagle-required merit badges</h2><table>${mbRows}</table>
+          <p class="pp-small">Starred rows (with "/") need only one of the badges listed.</p></div>
+      </div>
+      <p class="pp-foot">Velocity needed = least work left (badges, time in rank, project) ÷ days left to the average Eagle age; under 1.0 leaves room to spare. Projections assume steady work and the minimum time each rank allows. Check requirements with your Scoutmaster.</p>`;
+  }
+
   function renderNextSteps(c, r) {
     const steps = nextSteps(c, r);
     $('#next-card').hidden = !steps.length;
@@ -573,6 +617,8 @@
     window.addEventListener('scroll', () => hideTips(), { passive: true });
     document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.info-tip')) { hideTips(); if (document.activeElement?.classList.contains('info-tip')) document.activeElement.blur(); } });
     $('#goto-mb').addEventListener('click', (e) => { e.preventDefault(); bootstrap.Tab.getOrCreateInstance($('[data-bs-target="#tab-badges"]')).show(); });
+    $('#print-plan-btn').addEventListener('click', () => { buildPrintPlan(); window.print(); });
+    window.addEventListener('beforeprint', buildPrintPlan);
     $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
     $('#clear-btn').addEventListener('click', () => {
       if (!confirm('Clear all saved data for this scout from this browser?')) return;

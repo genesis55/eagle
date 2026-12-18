@@ -7,7 +7,7 @@
   <title>Eagle Scout Calculator</title>
   <meta name="description" content="Plan and track a scout's path to the Eagle Scout rank: ranks, merit badges, and time left before 18.">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=42" rel="stylesheet">
+  <link href="css/style.css?v=44" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -101,6 +101,8 @@
     </div></div>
   </div>
 
+  <div id="print-plan" aria-hidden="true"></div>
+
   <div id="indiv-view">
   <div id="troop-banner" class="container mt-3" hidden></div>
 
@@ -117,7 +119,8 @@
       Welcome! Start in <strong>Your Data</strong>, then tick off finished badges in <strong>Merit Badges</strong>.
     </div>
     <div class="card mt-3 next-steps" id="next-card" hidden><div class="card-body py-2">
-      <h2 class="h6 mb-1">What to do next</h2>
+      <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-1">What to do next</h2>
+        <button type="button" class="btn btn-sm btn-outline-primary ms-auto py-0" id="print-plan-btn" title="A one-page plan to print or save as PDF, for a Scoutmaster conference or the fridge">Print one-page plan</button></div>
       <ol class="mb-0 small" id="next-steps"></ol>
     </div></div>
   </section>
@@ -328,8 +331,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=42"></script>
-  <script src="js/troop.js?v=42"></script>
-  <script src="js/stats.js?v=42"></script>
+  <script src="js/app.js?v=44"></script>
+  <script src="js/troop.js?v=44"></script>
+  <script src="js/stats.js?v=44"></script>
 </body>
 </html>
