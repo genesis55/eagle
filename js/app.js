@@ -239,6 +239,50 @@
     return { pts, eagle, fits: !dl || eagle <= dl };
   }
 
+  // The few most useful next actions, most urgent first.
+  function nextSteps(c, r) {
+    const o = onTrack();
+    if (!o || r >= 7) return [];
+    const t = o.t, rd = (k) => parse(state.rankDates[k]), out = [];
+    const add = (pri, html) => out.push({ pri, html });
+    if (o.eagle > o.dl) add(0, '<strong>Talk with your Scoutmaster now:</strong> at the minimum pace Eagle lands after the 18th birthday.');
+    // Next rank
+    if (r < 4) add(3, `Work on <strong>${RANKS[r + 1]}</strong>${r < 3 ? `, then on to First Class` : ''}. Lower ranks take about ${Math.round(LOWER_RANK_DAYS / 30)} weeks each when you keep at it; Star needs 4 months as First Class.`);
+    else {
+      const next = r + 1, need = RULES[next];
+      const mbLeft = Math.max(0, need.mb - Math.min(c.towardEagle, 21)), embLeft = Math.max(0, need.emb - c.emb);
+      const since = rd(r), ready = since ? addMonths(since, need.tenure) : null;
+      if (!since) add(2, `Add the date you earned <strong>${RANKS[r]}</strong> on Your Data: time in rank for ${RANKS[next]} counts from it.`);
+      else if (ready <= t && !mbLeft && !embLeft) add(1, `<strong>Ready for ${RANKS[next]}:</strong> ${need.tenure} months as ${RANKS[r]} are done and the badges are in. Ask for your Scoutmaster conference and board of review.`);
+      else if (ready <= t) add(1, `Time as ${RANKS[r]} is done. For <strong>${RANKS[next]}</strong> you still need ${[mbLeft ? `${mbLeft} more merit badge${mbLeft > 1 ? 's' : ''}` : '', embLeft ? `${embLeft} more Eagle-required` : ''].filter(Boolean).join(', of which ')}.`);
+      else add(3, `Stay active as ${RANKS[r]}: earliest <strong>${RANKS[next]}</strong> date is ${fmt(ready)}${mbLeft || embLeft ? `; meanwhile earn ${[mbLeft ? `${mbLeft} more badge${mbLeft > 1 ? 's' : ''}` : '', embLeft ? `${embLeft} Eagle-required` : ''].filter(Boolean).join(' incl. ')}` : ''}.`);
+    }
+    // Long tracking badges: the one to start first
+    const track = ['Personal Management', 'Personal Fitness', 'Family Life']
+      .filter((n) => !state.eagleMB[BADGES.find(([, ns]) => ns.includes(n))[0]])
+      .map((n) => ({ n, by: new Date(+o.bm - (W(n) + BOARD_DAYS) * DAY_MS) })).sort((a, b) => a.by - b.by);
+    if (track.length) {
+      const f = track[0], late = f.by <= t;
+      add(late ? 1 : f.by < addMonths(t, 6) ? 2 : 4, `Start <strong>${f.n}</strong> ${late ? 'now' : `by ${fmt(f.by)}`}: about ${W(f.n)} days of tracking${track.length > 1 ? `, and ${track.slice(1).map((x) => x.n).join(' and ')} after it` : ''}.`);
+    }
+    // Either/or choices still open
+    const choices = BADGES.filter(([l, ns]) => ns.length > 1 && !state.eagleMB[l]).map(([, ns]) => ns.join(' or '));
+    if (choices.length && r >= 4) add(5, `Pick one: ${choices.map((x) => `<strong>${x}</strong>`).join('; ')} (each counts once).`);
+    // Eagle project
+    if (r >= 5 && state.project < 2) {
+      const by = new Date(+o.bm - (PROJECT_DAYS[state.project] + BOARD_DAYS) * DAY_MS);
+      add(by <= t ? 1 : 3, `${state.project === 0 ? 'Choose an Eagle project idea' : 'Get the Eagle project proposal approved'}${by <= t ? ' now' : ` by ${fmt(by)}`}.${r === 5 ? ' You can plan it as Star; the project itself is done as Life.' : ''}`);
+    }
+    const elec = Math.max(0, 7 - c.other);
+    if (elec && r >= 4) add(6, `Earn ${elec} more elective badge${elec > 1 ? 's' : ''} (any badges not on the Eagle-required list).`);
+    return out.sort((a, b) => a.pri - b.pri).slice(0, 4).map((x) => x.html);
+  }
+  function renderNextSteps(c, r) {
+    const steps = nextSteps(c, r);
+    $('#next-card').hidden = !steps.length;
+    $('#next-steps').innerHTML = steps.map((h) => `<li>${h}</li>`).join('');
+  }
+
   // Header pills: which rank's requirement is met, and the on-track velocity.
   function renderKpiPills(c, r) {
     const pill = (id, html, cls) => { const el = $('#' + id); el.innerHTML = html ? `<span class="badge rounded-pill text-bg-${cls}">${html}</span>` : ''; };
@@ -566,6 +610,7 @@
     $('#kpi-emb').textContent = c.emb + ' / 14';
     $('#kpi-overall').textContent = overallPct() + '%';
     renderKpiPills(c, r);
+    renderNextSteps(c, r);
     $('#welcome').hidden = !!(state.birthday || c.total || r);
 
     // header countdown
@@ -946,7 +991,7 @@
   // ---------- Hooks for troop mode (js/troop.js) ----------
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {
-    RANKS, BADGES, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt,
+    RANKS, BADGES, RULES, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt,
     computeFor(s) {
       const own = state;
       state = Object.assign(blank(), s, { weights: own.weights, parallel: own.parallel });

@@ -295,12 +295,32 @@
     const stale = active.filter((s) => daysAgo(s.last) >= 90).length;
     const eagles = scouts.filter((s) => s.state.rank >= 7).length, aged = scouts.filter((s) => s.status.key === 'aged').length;
     const soon = scouts.filter((s) => s.state.rank < 7 && s.turns18 > E.today()).sort((a, b) => a.turns18 - b.turns18).slice(0, 5);
+    // Coming up: who needs a leader's attention soon.
+    const t = E.today(), soon60 = E.addMonths(t, 2);
+    const ready = [], ending = [], project = []; let waiting = 0;
+    active.forEach((s) => {
+      const r = s.state.rank;
+      if (r < 4 || r > 6) return;
+      const since = E.parse(s.state.rankDates[r]); if (!since) return;
+      const need = E.RULES[r + 1], done = E.addMonths(since, need.tenure);
+      const badgesOk = Math.min(s.total, 21) >= need.mb && s.eagleCount >= need.emb;
+      if (r === 6 && badgesOk) project.push({ s, d: done, note: s.state.project >= 3 ? 'project done: ready for Eagle board' : done <= t ? 'Life time done' : 'Life time done ' + fmt(done) });
+      else if (done <= t && badgesOk) ready.push({ s, d: done, note: `for ${E.RANKS[r + 1]}` });
+      else if (done > t && done <= soon60) ending.push({ s, d: done, note: `${E.RANKS[r + 1]} time done ${fmt(done)}${badgesOk ? ', badges in' : ', still needs badges'}` });
+      else if (done <= t) waiting++;
+    });
+    const li = (u) => `<li><a href="#" class="up-open" data-page="${u.s.page}">${esc(u.s.display)}</a> (${E.RANKS[u.s.state.rank]}) — ${u.note}</li>`;
+    const group = (title, list) => `<div class="col-md-4"><div class="fw-semibold small">${title} <span class="badge rounded-pill text-bg-light border">${list.length}</span></div>
+      <ul class="small mb-0 ps-3">${list.sort((a, b) => a.d - b.d).map(li).join('') || '<li class="text-body-secondary">None</li>'}</ul></div>`;
+    const upList = `<div class="row g-2">${group('Ready for conference and board', ready)}${group('Time in rank ends in the next 60 days', ending)}${group('Life with every badge: Eagle project next', project)}</div>` +
+      (waiting ? `<div class="small text-body-secondary mt-1">${waiting} more have finished their time in rank but still need merit badges.</div>` : '');
     $('#troop-summary').innerHTML = `
       <div class="row g-3">
         <div class="col-md-4"><h3 class="h6">${active.length} active scouts by status</h3>${Object.entries(st).map(([k, v]) => `<span class="sum-chip">${k}: <strong>${v}</strong></span>`).join('')}
           <div class="small mt-1"><span class="text-danger">${stale}</span> active with no activity in 90+ days</div>
           <div class="small text-body-secondary">Not counted: ${eagles} Eagle${eagles === 1 ? '' : 's'}, ${aged} aged out (18+)</div></div>
         <div class="col-md-4"><h3 class="h6">By rank</h3>${E.RANKS.filter((r) => rk[r]).map((r) => `<span class="sum-chip">${r}: <strong>${rk[r]}</strong></span>`).join('')}</div>
+        <div class="col-12 coming-up"><h3 class="h6 mb-1">Coming up <span class="small fw-normal text-body-secondary">· active scouts with a dated First Class, Star or Life</span></h3>${upList}</div>
         <div class="col-md-4"><h3 class="h6">Next to turn 18</h3><ul class="small mb-0 ps-3">${soon.map((s) => `<li>${esc(s.display)} — ${fmt(s.turns18)} (${E.RANKS[s.state.rank]})</li>`).join('') || '<li>None</li>'}</ul></div>
       </div>`;
     const ranks = [...new Set(scouts.map((s) => s.state.rank))].sort((a, b) => a - b);
@@ -387,6 +407,12 @@
     };
     ['#t-search', '#t-status', '#t-rank', '#t-inactive', '#t-aged', '#t-size'].forEach((s) => $(s).addEventListener('input', () => { page = 0; applyFilters(); }));
     $('#t-head').onclick = (e) => { if (e.target.closest('.info-tip')) return; const k = e.target.closest('th')?.dataset.k; if (!k) return; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; applyFilters(); };
+    $('#troop-summary').onclick = (e) => {
+      const a = e.target.closest('.up-open'); if (!a) return; e.preventDefault();
+      let i = view.findIndex((s) => String(s.page) === a.dataset.page);
+      if (i < 0) { ['#t-search', '#t-status', '#t-rank'].forEach((q) => { $(q).value = ''; }); $('#t-inactive').checked = false; $('#t-aged').checked = true; applyFilters(); i = view.findIndex((s) => String(s.page) === a.dataset.page); }
+      openScout(i);
+    };
     $('#t-body').onclick = (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; e.preventDefault(); openScout(+tr.dataset.i); };
     $('#t-pages').onclick = (e) => { const a = e.target.closest('a[data-p]'); if (!a) return; e.preventDefault(); const p = +a.dataset.p; if (p >= 0) { page = p; renderRoster(); } };
     const rec = await recall();

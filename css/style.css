@@ -88,3 +88,6 @@ img.off { filter: grayscale(1); opacity: .35; }
 .rank-date-wrap .rec-tag { display: none; margin-left: .35rem; padding: 0 .35rem; border-radius: .6rem; background: #fff3cd; color: #7a5b00; font-size: .7rem; font-weight: 600; }
 .rank-date-wrap.recommended .rec-tag { display: inline-block; }
 .rank-date-wrap.recommended input { border-color: #e0a91b; box-shadow: 0 0 0 .15rem rgba(224, 169, 27, .25); }
+.next-steps { border-left: 4px solid #e0a91b; }
+.next-steps li { margin-bottom: .15rem; }
+.coming-up { border-top: 1px solid #eee; padding-top: .75rem; order: 9; }
