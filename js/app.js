@@ -1017,7 +1017,7 @@
       });
     },
   };
-  if (window.Chart) Chart.register(vlinePlugin, hlinePlugin);
+  if (window.Chart) { Chart.register(vlinePlugin, hlinePlugin); Object.assign(Chart.defaults.plugins.legend.labels, { boxWidth: 30, boxHeight: 0 }); }
 
   const pointImgs = {};
   function rankPoint(k, size) {
@@ -1141,7 +1141,6 @@
         plugins: {
           vlines: { lines: vlines() },
           hlines: { lines: [{ y: 6, label: 'Star: 6' }, { y: 11, label: 'Life: 11' }, { y: 21, label: 'Eagle: 21', strong: true }] },
-          legend: { labels: { usePointStyle: true, pointStyle: 'line', pointStyleWidth: 28 } },
         },
       },
     });
