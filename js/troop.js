@@ -13,10 +13,10 @@
   let current = -1;     // index into view of the scout being shown
 
   // ---------- Text extraction ----------
-  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
 
   async function readPdf(file, onProgress) {
-    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false, verbosity: 0, disableFontFace: true, useSystemFonts: false }).promise;
     const lines = [];
     for (let p = 1; p <= pdf.numPages; p++) {
       const tc = await (await pdf.getPage(p)).getTextContent();

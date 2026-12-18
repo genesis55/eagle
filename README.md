@@ -5,7 +5,9 @@ A static, no-build dashboard for planning a scout's path to Eagle: ranks, merit 
 path over the years. Inputs are saved in the browser (localStorage, cookie fallback) and
 expire after 365 days; "Clear my data" removes them.
 
-Files: `index.html`, `css/style.css`, `js/app.js`. Bootstrap 5.3 and Chart.js 4 load from jsDelivr.
+Files: `index.html`, `css/style.css`, `js/app.js`, `js/troop.js`, icons in `img/`, and pinned copies of
+Bootstrap 5.3.3, Chart.js 4.4.1 (+ date-fns adapter) and pdf.js 3.11.174 in `vendor/` (see `vendor/VERSIONS.md`).
+Nothing is loaded from other sites.
 
 ## Privacy
 
@@ -17,6 +19,14 @@ Files: `index.html`, `css/style.css`, `js/app.js`. Bootstrap 5.3 and Chart.js 4 
   restarts the year; expired data is purged when the page loads), and you can erase it
   any time with "Clear my data" or "Forget troop data". The page shows the date it expires.
 - Clearing your browser's site data also erases it.
+
+### Check it yourself
+
+The page carries a Content-Security-Policy with `connect-src 'none'`, so the browser itself
+refuses any attempt to send data anywhere, and every script, style and image comes from this
+site. To see it: open DevTools (F12 or Cmd+Option+I), go to the **Network** tab, reload, then
+use the page and import a PDF. Every request goes to this site's own address; none goes
+elsewhere, and no request carries your data.
 
 ## Troop mode (TroopMaster)
 
@@ -51,6 +61,7 @@ git push                 # send it to GitHub
 
 ## GitHub Pages
 
+All data stays in the visitor's browser, so the site is safe to publish. To publish it:
+make the repo public (Settings → General → Danger Zone → Change visibility), then
 Settings → Pages → Source: "Deploy from a branch", Branch `main`, folder `/ (root)`.
-The site appears at https://genesis55.github.io/eagle/. Pages on a private repo needs a
-paid GitHub plan; otherwise make the repo public first (Settings → General → Danger Zone).
+The site appears at https://genesis55.github.io/eagle/. Never commit a real troop report.

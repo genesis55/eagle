@@ -339,6 +339,11 @@
     return W2;
   }
 
+  // The CSP forbids style="" attributes in markup; sizes are set from script instead.
+  function applyDataStyles(root) {
+    root.querySelectorAll('[data-w]').forEach((e) => { e.style.width = e.dataset.w + '%'; });
+    root.querySelectorAll('[data-left]').forEach((e) => { e.style.left = e.dataset.left + '%'; });
+  }
   function renderOnTrack() {
     const box = $('#ontrack');
     const o = onTrack();
@@ -367,8 +372,8 @@
       <div class="d-flex align-items-center gap-2 mb-1"><h3 class="h6 mb-0">Velocity ${vTxt}</h3>
         <span class="badge text-bg-${o.status.cls}" id="ot-status">${o.status.label}</span></div>
       ${reasonHtml(o.status)}
-      <div class="gauge" role="img" aria-label="Velocity ${vTxt}"><div class="gauge-mark" style="left:${pos}%"></div></div>
-      <div class="gauge-scale small text-body-secondary"><span style="left:0">0</span><span style="left:40%">0.8</span><span style="left:50%">1.0</span><span style="left:100%">2+</span></div>
+      <div class="gauge" role="img" aria-label="Velocity ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
+      <div class="gauge-scale small text-body-secondary"><span data-left="0">0</span><span data-left="40">0.8</span><span data-left="50">1.0</span><span data-left="100">2+</span></div>
       <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span></div>
       <div class="row g-2 mb-3">
         ${card('Your pace so far', o.pace.actual.toFixed(1) + '%/mo', 'work done ÷ time since joining')}
@@ -380,6 +385,7 @@
       <p class="small mb-1">Work left is the <em>critical path</em> in days. Time-in-rank and merit badges happen at the same time, so the longer of the two chains sets the date; adding them would double-count the overlap.</p>
       ${breakdown}
       <p class="small">Velocity is work left ÷ days left until 17 years 1 month, the average Eagle age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
+    applyDataStyles(box);
   }
   function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12) + 'm'; }
 
@@ -428,6 +434,7 @@
   }
 
   function wire() {
+    $('#data-form').addEventListener('submit', (e) => e.preventDefault());
     $('#data-form').addEventListener('input', onFormChange);
     $('#data-form').addEventListener('change', onFormChange);
     $('#badge-list').addEventListener('change', (e) => {
@@ -564,9 +571,9 @@
       const joined = parse(state.rankDates[1]) || (bd ? new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate()) : t);
       const used = Math.min(100, Math.max(0, (t - joined) / (dl - joined) * 100));
       cv.push(`<div class="big-num">${days.toLocaleString()}</div><div class="small text-body-secondary mb-2">days until 18 (${fmt(dl)})</div>`);
-      cv.push(`<div class="small">Time used since joining</div><div class="progress mb-3"><div class="progress-bar bg-warning" style="width:${used}%">${Math.round(used)}%</div></div>`);
+      cv.push(`<div class="small">Time used since joining</div><div class="progress mb-3"><div class="progress-bar bg-warning" data-w="${used}">${Math.round(used)}%</div></div>`);
     } else cv.push('<p class="text-body-secondary">Add a birthday to start the countdown.</p>');
-    cv.push(`<div class="small">Work done</div><div class="progress mb-3"><div class="progress-bar bg-success" style="width:${overallPct()}%">${overallPct()}%</div></div>`);
+    cv.push(`<div class="small">Work done</div><div class="progress mb-3"><div class="progress-bar bg-success" data-w="${overallPct()}">${overallPct()}%</div></div>`);
     const ee = earliestEagle();
     cv.push(`<div class="stat"><span>Ranks still needed</span><strong>${7 - r}</strong></div>`);
     cv.push(`<div class="stat"><span>Badges still needed</span><strong>${Math.max(0, 21 - c.towardEagle)}</strong></div>`);
@@ -574,6 +581,7 @@
     cv.push(`<div class="stat"><span>Life → Eagle tenure</span><strong>${r >= 7 ? 'done' : r === 6 ? (ee ? (+ee === +t ? 'met' : 'ends ' + fmt(ee)) : 'add Life date') : '6 mo after Life'}</strong></div>`);
     cv.push(`<div class="stat"><span>Eagle project</span><strong>${PROJECT[state.project]}</strong></div>`);
     $('#countdown-view').innerHTML = cv.join('');
+    applyDataStyles($('#countdown-view'));
   }
 
   let whatIf = null; // badges per month for the What-if slider; never saved
