@@ -462,7 +462,7 @@
     else status = { key: 'behind', label: 'Behind the norm, OK for 18', cls: 'warning' };
     // Why: one line shown under every status badge
     if (r < 7) {
-      const embLeft = BADGES.filter(([l]) => !state.eagleMB[l]).length;
+      const embLeft = CORE.filter(([l]) => !state.eagleMB[l]).length;
       const long = missing.filter((m) => m.days >= 90).length;
       const chain = badgeDays >= rankDays
         ? `badges set the pace: ${embLeft} Eagle-required${long ? ` incl. ${long} × 90-day tracking` : ''}${elecNeed ? ` + ${elecNeed} elective${elecNeed > 1 ? 's' : ''}` : ''}`
@@ -562,7 +562,7 @@
   function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12) + 'm'; }
 
   function buildWeights() {
-    const rows = Object.keys(DEFAULT_WEIGHTS).map((n) => `<tr><td>${n}</td><td><input type="number" min="0" max="365" class="form-control form-control-sm w-input" data-name="${n}" value="${W(n)}"></td></tr>`).join('');
+    const rows = Object.keys(DEFAULT_WEIGHTS).filter((n) => n !== 'Citizenship in Society').map((n) => `<tr><td>${n}</td><td><input type="number" min="0" max="365" class="form-control form-control-sm w-input" data-name="${n}" value="${W(n)}"></td></tr>`).join('');
     $('#weights').innerHTML = `<table class="table table-sm small mb-2"><thead><tr><th>Badge</th><th>Days</th></tr></thead><tbody>${rows}</tbody></table>`;
     $('#parallel').value = state.parallel;
   }
@@ -834,8 +834,8 @@
         li.push(item(since && left <= 0, `${rule.tenure} months as ${RANKS[r]}: ${since ? (left > 0 ? `${left} days left, eligible ${fmt(end)}` : 'met') : 'starts when the date is entered'}`));
       }
       if (rule.mb) {
-        const total = Math.min(c.towardEagle, 21), emb = c.emb;
-        const missing = BADGES.filter(([l]) => !state.eagleMB[l]).map(([, ns]) => ns.join(' / '));
+        const total = Math.min(c.towardEagle, 21), emb = rule === RULES[7] ? c.emb : c.embRank;
+        const missing = CORE.filter(([l]) => !state.eagleMB[l]).map(([, ns]) => ns.join(' / '));
         li.push(item(total >= rule.mb, `Merit badges: ${c.total} of ${rule.mb}`));
         li.push(item(emb >= rule.emb, `Eagle-required: ${emb} of ${rule.emb}` + (emb < rule.emb ? `<div class="small text-body-secondary">Still missing: ${missing.join(', ')}</div>` : '')));
       } else {

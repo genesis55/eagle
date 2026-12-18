@@ -60,6 +60,14 @@
     const later = run({ birthday: born(14), rank: 6 });
     check('Missing Life date assumes earned today (longer path)', later.critical >= base.critical, `${later.critical} vs ${base.critical}`);
 
+    // Citizenship in Society must never be suggested as still needed (only its own optional row may name it)
+    E.viewScout(scout({ rank: 4, rankDates: { 4: E.iso(new Date(Date.now() - 200 * 864e5)) }, eagleMB: { a: { name: 'First Aid', date: '' } }, otherMB: '6' }));
+    const doc = frame.contentDocument, main = doc.querySelector('main').cloneNode(true);
+    main.querySelectorAll('#badge-list li.optional').forEach((e) => e.remove());
+    const txt = main.textContent;
+    check('Citizenship in Society never listed as still needed', !txt.includes('Citizenship in Society') && /Still missing:/.test(txt), (txt.match(/.{0,80}Citizenship in Society.{0,40}/) || [''])[0]);
+    E.exitView();
+
     // ---------- TroopMaster report parsing (fake report) ----------
     const blob = await fetch('fake-individual-progress-report.pdf').then((r) => r.blob());
     await T.read(new w.File([blob], 'fake.pdf', { type: 'application/pdf' }));
