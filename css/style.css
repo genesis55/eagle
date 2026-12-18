@@ -183,3 +183,18 @@ img.off { filter: grayscale(1); opacity: .35; }
   .hero .hdr-side { order: -1; width: 100%; flex-direction: row !important; justify-content: space-between; align-items: center !important; }
   .hero .hdr-side .mode-switch { order: 0; }
 }
+
+/* New tools: position date, plan, transfer, troop badge needs */
+#porStart { max-width: 14rem; }
+.plan-month { border-left: 3px solid var(--eagle-navy); padding: .15rem 0 .35rem .75rem; margin-bottom: .5rem; }
+.plan-month h3 { font-size: .95rem; margin: 0 0 .15rem; }
+.plan-month ul { margin: 0; padding-left: 1.1rem; }
+.plan-month.deadline { border-left-color: #dc3545; }
+.needs-tbl td:first-child { white-space: nowrap; }
+@media print {
+  body.print-roster > *:not(#print-roster) { display: none !important; }
+  body.print-roster #print-roster { display: block !important; }
+  #print-roster table { font-size: 9pt; width: 100%; border-collapse: collapse; }
+  #print-roster th, #print-roster td { border-bottom: 1px solid #ccc; padding: 2px 4px; text-align: left; vertical-align: top; }
+}
+#print-roster { display: none; }

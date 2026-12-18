@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=102" rel="stylesheet">
+  <link href="css/style.css?v=104" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -152,7 +152,7 @@
       <div class="col-12 col-md"><div class="kpi" id="kpi-vel-box"><div class="kpi-label">Velocity needed <span class="kpi-hint">· lower is better</span></div><div class="kpi-value" id="kpi-vel">–</div><div class="kpi-pill" id="kpi-vel-pill"></div></div></div>
     </div>
     <div id="welcome" class="alert alert-primary mt-3 mb-0 small" role="status">
-      Welcome! Start in <strong>Your Data</strong>: fill in the three steps (about the scout, rank dates, merit badges).
+      Welcome! Start in <strong>Your Data</strong>: fill in the three steps (about the scout, rank dates, merit badges). New here? Read <a href="how.html">how it works</a> (2 minutes).
     </div>
     <div class="card mt-3 next-steps" id="next-card" hidden><div class="card-body py-2">
       <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-1">What to do next</h2>
@@ -232,6 +232,11 @@
               <div class="accordion-body">
             <p class="small text-body-secondary"><strong>Dates are optional:</strong> picking the current rank in step 1 is enough. Only the date of the current rank (First Class, Star or Life) changes the projection, because time in rank counts from it. The other dates only draw your line on the Path Graph; missing ones show there as estimates.</p>
             <div id="rank-dates" class="row g-2"></div>
+            <div class="mt-3">
+              <label class="form-label small mb-0" for="porStart">Position of responsibility held since <span class="text-body-secondary">(optional)</span></label>
+              <input type="date" class="form-control form-control-sm" id="porStart">
+              <div class="form-text">Star needs 4 months in a position (patrol leader, scribe, quartermaster…) as First Class; Life and Eagle need 6 months as Star and as Life. A position started after the current rank pushes the next rank's date. Leave empty if the scout has none yet.</div>
+            </div>
               </div>
             </div>
           </div>
@@ -274,6 +279,17 @@
         <span class="small text-body-secondary" id="saved-text">Nothing saved yet.</span>
         <button class="btn btn-outline-danger btn-sm ms-auto" id="clear-btn" type="button">Clear my data</button>
       </div>
+      <div class="card mt-3" id="transfer-card"><div class="card-body py-2">
+        <h2 class="h6 mb-1">Use this scout on another device</h2>
+        <p class="small text-body-secondary mb-2">Nothing goes through a server. A file you save, or a link whose data sits after the <code>#</code> (browsers never send that part to the website). Anyone with the link or file can see the scout's dates and badges, so share it only with family.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-outline-primary btn-sm" id="export-file" type="button">Save to a file</button>
+          <label class="btn btn-outline-primary btn-sm mb-0" for="import-file">Open a saved file</label>
+          <input type="file" id="import-file" accept=".json,application/json" hidden>
+          <button class="btn btn-outline-primary btn-sm" id="copy-link" type="button">Copy a link for another device</button>
+          <span class="small align-self-center" id="transfer-msg" role="status"></span>
+        </div>
+      </div></div>
     </section>
 
 
@@ -303,6 +319,16 @@
             <h2 class="h5">On track for Eagle?</h2>
             <p class="small text-body-secondary">Compared with the average Eagle age (<span class="norm-age">17.2</span>, <a href="#avg-age">change it</a>) and the 18th birthday: everything except the board of review must be done before that date.</p>
             <div id="ontrack"></div>
+          </div></div>
+        </div>
+        <div class="col-12 order-lg-last">
+          <div class="card"><div class="card-body">
+            <div class="d-flex flex-wrap align-items-baseline gap-2 mb-1">
+              <h2 class="h5 mb-0">Month-by-month plan</h2>
+              <button class="btn btn-outline-primary btn-sm ms-auto" id="ics-btn" type="button">Add key dates to my calendar</button>
+            </div>
+            <p class="small text-body-secondary">The fastest path with no breaks, using the badge time estimates. The calendar file (.ics) opens in Apple, Google or Outlook calendars; it is made on this device.</p>
+            <div id="plan"></div>
           </div></div>
         </div>
         <div class="col-lg-4">
@@ -376,6 +402,7 @@
                 <li>Badges: Star needs 6 (4 Eagle-required), Life 11 (7 Eagle-required), Eagle 21 (13 Eagle-required).</li>
               </ul>
               Requirements summarized from Scouting America (BSA) rank rules; always confirm with the current Scouts BSA Requirements book and your troop.
+              <div class="mt-1"><strong>Rules last checked: December 2026</strong>, against the <a href="https://www.scouting.org/resources/guide-to-advancement/" target="_blank" rel="noopener">Guide to Advancement</a> and the <a href="https://www.scouting.org/programs/scouts-bsa/advancement-and-awards/eagle-scout-award/" target="_blank" rel="noopener">Eagle Scout rank requirements</a>.</div>
               Timeline background: <a href="https://scoutsmarts.com/timeline-and-info-for-becoming-an-eagle-scout/" target="_blank" rel="noopener">ScoutSmarts</a>.
             </details>
           </div></div>
@@ -389,15 +416,16 @@
     Troop reports are parsed in your browser only and are never uploaded.
     Requirements summarized from Scouting America (BSA) rank rules; always confirm with the current Scouts BSA Requirements book and your troop.
     Timeline background: <a href="https://scoutsmarts.com/timeline-and-info-for-becoming-an-eagle-scout/" target="_blank" rel="noopener">ScoutSmarts</a>.
-    <div class="mt-2">An independent planning tool, not affiliated with or endorsed by Scouting America. Dates are estimates. <a href="privacy.html">Privacy &amp; Terms</a></div>
+    <div class="mt-2">An independent planning tool, not affiliated with or endorsed by Scouting America. Dates are estimates. <a href="how.html">How it works</a> · <a href="como-funciona.html" lang="es">En español</a> · <a href="privacy.html">Privacy &amp; Terms</a></div>
   </footer>
 
   <script src="vendor/bootstrap.bundle.min.js"></script>
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=102"></script>
-  <script src="js/troop.js?v=102"></script>
-  <script src="js/stats.js?v=102"></script>
+  <script src="js/app.js?v=104"></script>
+  <script src="js/troop.js?v=104"></script>
+  <script src="js/extras.js?v=104"></script>
+  <script src="js/stats.js?v=104"></script>
 </body>
 </html>

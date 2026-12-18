@@ -79,6 +79,40 @@
     check('Life with time done but 12 badges left: earliest Eagle is not today', !rung.includes(todayTxt), rung);
     E.exitView();
 
+    // ---------- 18th birthday edge cases (board of review can follow 18) ----------
+    const inDays = (n) => iso(new Date(Date.now() + n * DAY));
+    const turns18In = (n) => { const d = new Date(Date.now() + n * DAY); d.setFullYear(d.getFullYear() - 18); return iso(d); };
+    o = run({ birthday: turns18In(190), rank: 6, rankDates: { 6: daysAgo(0) }, eagleMB: all13(), otherMB: '8', project: 3 });
+    check('Requirements done before 18, board after: not late', o && !o.late && o.ready < o.dl && o.eagle >= o.dl, o && `${iso(o.ready)} ${iso(o.eagle)} dl ${iso(o.dl)}`);
+    check('Work left vs 18 leaves out the board', o && o.critical - o.work === E.BOARD_DAYS && o.velWork === o.work, o && `${o.work} ${o.critical} ${o.velWork}`);
+    o = run({ birthday: turns18In(150), rank: 6, rankDates: { 6: daysAgo(0) }, eagleMB: all13(), otherMB: '8', project: 3 });
+    check('Requirements not done before 18: late and At risk', o && o.late && o.status.key === 'risk', o && `${o.late} ${o.status.key}`);
+
+    // ---------- Position of responsibility ----------
+    const lifeBase = { birthday: born(15), rank: 6, rankDates: { 6: daysAgo(60) }, eagleMB: all13(), otherMB: '8', project: 3 };
+    const noPor = run(lifeBase), latePor = run(Object.assign({}, lifeBase, { porStart: daysAgo(0) }));
+    check('Position started after Life pushes the 6 months as Life', latePor.lifeTenureEnd - noPor.lifeTenureEnd > 55 * DAY, `${iso(noPor.lifeTenureEnd)} → ${iso(latePor.lifeTenureEnd)}`);
+    const earlyPor = run(Object.assign({}, lifeBase, { porStart: daysAgo(400) }));
+    check('Position held since before Life changes nothing', +earlyPor.lifeTenureEnd === +noPor.lifeTenureEnd);
+
+    // ---------- Average age already past: the 18th birthday decides ----------
+    o = run({ birthday: born(17.1), rank: 5, rankDates: { 5: daysAgo(10) } });
+    check('Near/past the average age: velocity vs 18, never "Behind typical pace"', o && o.vsDl && o.status.key !== 'slow', o && `${o.vsDl} ${o.status.key}`);
+
+    // ---------- Moving a scout to another device ----------
+    const X = w.EagleExtras;
+    const dirty = X.clean({ birthday: '2011-02-03<script>', grade: '<b>', rank: 42, eagleMB: { a: { name: '<img src=x onerror=alert(1)>' }, b: { name: E.BADGES.find((b) => b[0] === 'b')[1][0], date: '2025-01-01' } }, otherMB: '-3', rankDates: { 9: '2020-01-01', 5: 'x' } });
+    check('Shared data is cleaned: only known badges, dates and ranges', dirty.birthday === '' && dirty.grade === '' && dirty.rank === 7 && !dirty.eagleMB.a && dirty.eagleMB.b && dirty.otherMB === 0 && !Object.keys(dirty.rankDates).length, JSON.stringify(dirty));
+    const sample = scout({ birthday: born(14), rank: 4, rankDates: { 4: daysAgo(100) }, otherMB: '3', porStart: daysAgo(20) });
+    const oldConfirm = w.confirm; w.confirm = () => true;
+    X.openLink('#d=' + X.toB64(JSON.stringify(sample)));
+    w.confirm = oldConfirm;
+    const got = E.current().state;
+    check('Share link loads the scout', got.rank === 4 && got.rankDates[4] === sample.rankDates[4] && got.porStart === sample.porStart && got.otherMB === 3, JSON.stringify(got).slice(0, 200));
+    check('Share link is removed from the address bar', !w.location.hash.includes('d='), w.location.hash);
+    const ev = X.events();
+    check('Plan ends with the last day before the 18th birthday', ev && ev[ev.length - 1].kind === 'deadline', ev && ev[ev.length - 1].text);
+
     // ---------- TroopMaster report parsing (fake report) ----------
     const blob = await fetch('fake-individual-progress-report.pdf').then((r) => r.blob());
     await T.read(new w.File([blob], 'fake.pdf', { type: 'application/pdf' }));

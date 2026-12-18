@@ -94,7 +94,7 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
   // ---------- State ----------
-  const blank = () => ({ birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2 });
+  const blank = () => ({ birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '' });
   let state = blank();
 
   // ---------- Storage (localStorage, 365-day expiry; cookie fallback) ----------
@@ -286,6 +286,15 @@
       const f = track[0], late = f.adv.level !== 'ok';
       add(late ? 1 : f.adv.when < addMonths(t, 6) ? 2 : 4, `Start <strong>${f.n}</strong> ${late ? 'now' : `by ${fmt(f.adv.when)}`}: about ${W(f.n)} days of tracking${track.length > 1 ? `; ${track.slice(1).map((x) => x.n).join(' and ')} ${track.length > 2 ? 'also take' : 'also takes'} about 90 days and can run at the same time` : ''}.`);
     }
+    // Position of responsibility: Star, Life and Eagle each need months in one, served in the current rank
+    if (r >= 4 && r <= 6) {
+      const need = RULES[r + 1].tenure, ps = parse(state.porStart), since = parse(state.rankDates[r]);
+      if (!ps) add(2, `<strong>Position of responsibility:</strong> ${RANKS[r + 1]} needs ${need} months in one as ${RANKS[r]}. If the scout holds one, add its start date in Your Data step 2; if not, ask the Scoutmaster for one now.`);
+      else {
+        const from = since && since > ps ? since : ps, end = addMonths(from, need);
+        if (end > t) add(3, `<strong>Position of responsibility:</strong> ${need} months as ${RANKS[r]} done on <strong>${fmt(end)}</strong>, if held without a break.`);
+      }
+    }
     // Either/or choices still open
     const choices = BADGES.filter(([l, ns]) => ns.length > 1 && !state.eagleMB[l]).map(([, ns]) => ns.join(' or '));
     if (choices.length && r >= 4) add(5, `Pick one: ${choices.map((x) => `<strong>${x}</strong>`).join('; ')} (each counts once).`);
@@ -431,6 +440,7 @@
     const t = today(), r = +state.rank, bm = benchmark(), dl = deadline();
     const rd = (k) => parse(state.rankDates[k]);
     const tenureDays = (k) => RULES[k].tenure * 30.44;
+    const por = parse(state.porStart);
     // Rank chain to Life
     let cursor = t, rankParts = [];
     for (let k = r + 1; k <= 6; k++) {
@@ -438,13 +448,15 @@
       if (k <= 4) earliest = new Date(+cursor + LOWER_RANK_DAYS * DAY_MS);
       else {
         const prev = k - 1 === r ? (rd(r) || t) : cursor;
-        earliest = new Date(Math.max(+cursor, +prev + tenureDays(k) * DAY_MS));
+        // Star and Life also need the same months in a position of responsibility; a position started later pushes the date.
+        const porFrom = k - 1 === r && por && por > prev ? por : prev;
+        earliest = new Date(Math.max(+cursor, +porFrom + tenureDays(k) * DAY_MS));
       }
       rankParts.push({ rank: RANKS[k], date: earliest });
       cursor = earliest;
     }
     const lifeDate = r >= 6 ? (rd(6) || t) : cursor;
-    const lifeTenureEnd = new Date(+lifeDate + tenureDays(7) * DAY_MS);
+    const lifeTenureEnd = new Date(+(r >= 6 && por && por > lifeDate ? por : lifeDate) + tenureDays(7) * DAY_MS);
     const projDays = PROJECT_DAYS[state.project] || 0;
     const projectEnd = new Date(Math.max(+t, +(r >= 6 ? t : lifeDate)) + projDays * DAY_MS);
     const rankEnd = r >= 7 ? t : new Date(Math.max(+t, +lifeTenureEnd, +projectEnd));
@@ -487,7 +499,8 @@
     else if (toDl <= 0) status = { key: 'aged', label: 'Aged out', cls: 'secondary' };
     else if (idle >= 365 && missing.length) status = { key: 'inactive', label: 'No recent activity', cls: 'secondary' };
     else if (late || fill18 > 0.8) status = { key: 'risk', label: 'At risk', cls: 'danger' };
-    else if (r < expected) status = { key: 'slow', label: 'Behind typical pace', cls: 'warning' };
+    // Typical pace only means something while the average age is still ahead; after that the 18th birthday decides.
+    else if (r < expected && !vsDl) status = { key: 'slow', label: 'Behind typical pace', cls: 'warning' };
     else if (vsDl) status = eagle <= bm ? { key: 'on', label: 'On track', cls: 'primary' } : { key: 'behind', label: 'Behind average age, OK for 18', cls: 'warning' };
     else if (velocity < 0.8) status = { key: 'ahead', label: 'Ahead', cls: 'success' };
     else if (velocity <= 1.0) status = { key: 'on', label: 'On track', cls: 'primary' };
@@ -521,7 +534,7 @@
     const k = o.status.key;
     return {
       risk: o.late ? 'Even working with no breaks, the requirements would not be done before the 18th birthday. Talk with your Scoutmaster now.' : 'The work left only just fits before the 18th birthday: there is little room for breaks.',
-      slow: `Most scouts this age already hold ${RANKS[Math.min(7, o.r + 1)]} or higher.`,
+      slow: `Most scouts this age already hold ${RANKS[Math.min(7, o.r + 1)]}${o.r + 1 < 7 ? ' or higher' : ''}.`,
       inactive: 'Nothing dated in the troop report for a year; it may just be out of date.',
       ahead: `Plenty of time to reach Eagle by the average Eagle age (${NORM()}), with room for breaks.`,
       on: `Eagle by the average Eagle age (${NORM()}) is possible, with little time to spare.`,
@@ -681,6 +694,7 @@
     $('#otherMB').value = state.otherMB;
     $('#targetEagle').value = state.targetEagle || '';
     $('#project').value = state.project;
+    $('#porStart').value = state.porStart || '';
     $$('.rank-date').forEach((el) => { el.value = state.rankDates[el.dataset.rank] || ''; });
     $$('.mb-check').forEach((el) => { el.checked = state.eagleMB[el.dataset.slot] && state.eagleMB[el.dataset.slot].name === el.value; });
     $$('.mb-date').forEach((el) => { const v = state.eagleMB[el.dataset.slot]; el.value = v ? (v.date || '') : ''; el.disabled = !v; });
@@ -742,6 +756,7 @@
     else if (el.id === 'otherMB') state.otherMB = Math.max(0, parseInt(el.value, 10) || 0);
     else if (el.id === 'targetEagle') state.targetEagle = el.value;
     else if (el.id === 'project') state.project = +el.value;
+    else if (el.id === 'porStart') state.porStart = el.value;
     else if (el.classList.contains('rank-date')) {
       if (el.value) state.rankDates[el.dataset.rank] = el.value; else delete state.rankDates[el.dataset.rank];
     } else return;
@@ -755,6 +770,7 @@
   }
 
   function render() {
+    queueMicrotask(() => document.dispatchEvent(new Event('eagle:render')));
     const c = counts();
     const bd = parse(state.birthday);
     const dl = deadline();
@@ -1206,6 +1222,15 @@
       if (rec) showSaved(rec.savedAt); else $('#saved-text').textContent = 'Nothing saved yet.';
     },
     rerender() { renderCharts(); },
+    // For the plan, calendar and data-transfer tools (js/extras.js)
+    current() { const bd = parse(state.birthday); return { state: JSON.parse(JSON.stringify(state)), c: counts(), o: bd ? onTrack() : null, dl: deadline(), bm: benchmark(), viewing }; },
+    replaceState(s) {
+      if (viewing) return false;
+      state = Object.assign(blank(), migrate(s)); whatIf = null;
+      fillForm(); buildWeights(); save(); render(); openSteps();
+      return true;
+    },
+    W, BOARD_DAYS,
   };
 
   // ---------- Init ----------
