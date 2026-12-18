@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Calculator with gold screen</title>
+<rect x="6" y="2" width="52" height="60" rx="10" fill="#12355b"/>
+<rect x="13" y="9" width="38" height="17" rx="4" fill="#e0a91b"/>
+<path d="M17 22l7-5 6 3 9-7 8 4" fill="none" stroke="#12355b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#fff"><rect x="13" y="32" width="10" height="9" rx="2.5"/><rect x="27" y="32" width="10" height="9" rx="2.5"/><rect x="13" y="45" width="10" height="10" rx="2.5"/><rect x="27" y="45" width="10" height="10" rx="2.5"/></g>
+<rect x="41" y="32" width="10" height="23" rx="2.5" fill="#c62828"/>
+</svg>
