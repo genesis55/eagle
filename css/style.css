@@ -66,3 +66,4 @@ img.off { filter: grayscale(1); opacity: .35; }
 .roster tbody tr { cursor: pointer; }
 .troop-banner { background: #fff8e1; border: 1px solid #f0d78c; border-radius: .6rem; padding: .6rem .8rem; }
 .sum-chip { display: inline-block; padding: .25rem .6rem; border-radius: 999px; background: #eef1f5; margin: 0 .3rem .3rem 0; font-size: .8rem; }
+.privacy-note { background: #eef6ee; border: 1px solid #cfe5cf; border-radius: .5rem; padding: .55rem .75rem; margin-top: .75rem; }

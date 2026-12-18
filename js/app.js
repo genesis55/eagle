@@ -131,7 +131,7 @@
   }
   function showSaved(ts) {
     const exp = new Date(ts + YEAR_MS);
-    $('#saved-text').textContent = 'Saved in this browser ' + (useLS ? '' : '(cookie) ') + '— kept until ' + fmt(exp) + ' unless you change or clear it.';
+    $('#saved-text').textContent = 'Saved on this device until ' + fmt(exp) + (useLS ? '' : ' (cookie)') + '. Each visit extends it; after a year without use it is erased.';
   }
 
   // ---------- Date helpers ----------
@@ -868,7 +868,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     buildForm();
     const rec = load();
-    if (rec) { state = Object.assign(blank(), rec.data); showSaved(rec.savedAt); }
+    // load() purges anything older than a year; a visit counts as use, so restart the year.
+    if (rec) { state = Object.assign(blank(), rec.data); save(); }
     fillForm();
     buildWeights();
     $('#birthday').max = iso(today());

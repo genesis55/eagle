@@ -6,14 +6,14 @@
   <title>Eagle Merit Badge Calculator</title>
   <meta name="description" content="Plan and track a scout's path to the Eagle Scout rank: ranks, merit badges, and time left before 18.">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=9" rel="stylesheet">
+  <link href="css/style.css?v=10" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
     <div class="container py-3 py-md-4 d-flex flex-wrap align-items-center gap-3">
       <div class="flex-grow-1">
         <h1 class="h3 mb-1">Eagle Merit Badge Calculator</h1>
-        <p class="mb-0 small opacity-75">Plan the path to Eagle. Your answers stay in this browser for up to a year.</p>
+        <p class="mb-0 small opacity-75">Plan the path to Eagle. Your data stays in this browser only and is forgotten after a year without use.</p>
       </div>
       <div class="countdown-pill" id="hdr-countdown" hidden></div>
       <div class="btn-group mode-switch" role="group" aria-label="Mode">
@@ -27,7 +27,11 @@
   <div id="troop-view" class="container my-3" hidden>
     <div class="card mb-3"><div class="card-body">
       <h2 class="h5">Troop roster from a TroopMaster report</h2>
-      <p class="small mb-2">Upload a TroopMaster <strong>Individual Progress Report</strong> PDF. It is read entirely in this browser and never leaves this device: nothing is uploaded to any server. Emails, phone numbers and BSA IDs in the report are skipped.</p>
+      <p class="small mb-2">Upload a TroopMaster <strong>Individual Progress Report</strong> PDF. Your file is read on this computer and never uploaded. Emails, phone numbers and BSA IDs in the report are skipped.</p>
+      <div class="privacy-note small">
+        <strong>Your privacy.</strong> Your data stays only in this browser on this device. It is never uploaded, sent to a server, or shared, and nobody else, including the site's owner, can see it.
+        Troop PDF data is forgotten when you close this tab, unless you choose <em>Remember this troop on this device</em>. Anything remembered is erased automatically after 1 year with no use, and you can erase it any time with <em>Clear my data</em> or <em>Forget troop data</em>. Clearing your browser's site data also erases it.
+      </div>
       <label id="drop" class="dropzone" for="ipr-file">
         <input type="file" id="ipr-file" accept="application/pdf,.pdf" hidden>
         <span>Drop the PDF here or <u>choose a file</u></span>
@@ -37,7 +41,7 @@
       <div class="d-flex flex-wrap gap-3 align-items-center mt-2">
         <div class="form-check mb-0">
           <input class="form-check-input" type="checkbox" id="troop-remember">
-          <label class="form-check-label small" for="troop-remember">Remember this troop on this device (1 year)</label>
+          <label class="form-check-label small" for="troop-remember">Remember this troop on this device (erased after 1 year without use)</label>
         </div>
         <button class="btn btn-outline-danger btn-sm ms-auto" id="troop-forget" type="button">Forget troop data</button>
       </div>
@@ -148,6 +152,10 @@
           </div></div>
         </div>
       </form>
+      <div class="privacy-note small">
+        <strong>Your privacy.</strong> Your data stays only in this browser on this device. It is never uploaded, sent to a server, or shared, and nobody else, including the site's owner, can see it.
+        Troop PDF data is forgotten when you close the tab, unless you choose <em>Remember this troop on this device</em>. Anything remembered is erased automatically after 1 year with no use, and you can erase it any time with <em>Clear my data</em> or <em>Forget troop data</em>. Clearing your browser's site data also erases it.
+      </div>
       <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
         <span class="small text-body-secondary" id="saved-text">Nothing saved yet.</span>
         <button class="btn btn-outline-danger btn-sm ms-auto" id="clear-btn" type="button">Clear my data</button>
@@ -281,7 +289,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-  <script src="js/app.js?v=9"></script>
-  <script src="js/troop.js?v=9"></script>
+  <script src="js/app.js?v=10"></script>
+  <script src="js/troop.js?v=10"></script>
 </body>
 </html>

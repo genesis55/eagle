@@ -7,6 +7,17 @@ expire after 365 days; "Clear my data" removes them.
 
 Files: `index.html`, `css/style.css`, `js/app.js`. Bootstrap 5.3 and Chart.js 4 load from jsDelivr.
 
+## Privacy
+
+- Your data stays only in this browser on this device. It is never uploaded, sent to a
+  server, or shared, and nobody else, including the site's owner, can see it.
+- Troop PDF data is forgotten when you close the tab, unless you choose
+  "Remember this troop on this device".
+- Anything remembered is erased automatically after 1 year with no use (each visit
+  restarts the year; expired data is purged when the page loads), and you can erase it
+  any time with "Clear my data" or "Forget troop data". The page shows the date it expires.
+- Clearing your browser's site data also erases it.
+
 ## Troop mode (TroopMaster)
 
 Switch to **Troop** in the header and drop in a TroopMaster *Individual Progress Report*

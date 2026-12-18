@@ -203,12 +203,15 @@
   }
   const strip = (s) => Object.assign({}, s, { status: undefined, eagleDate: undefined, turns18: undefined });
   async function remember() { await idbOp('readwrite', (st) => st.put({ savedAt: Date.now(), scouts: scouts.map(strip) }, KEY)); }
+  function rememberedMsg() { $('#ipr-status').textContent = `${scouts.length} scouts remembered on this device until ${E.fmt(new Date(Date.now() + YEAR))}. Each visit extends it; after a year without use it is erased.`; }
   async function forget() { try { await idbOp('readwrite', (st) => st.delete(KEY)); } catch (e) { /* ignore */ } }
   async function recall() {
     try {
       const rec = await idbOp('readonly', (st) => st.get(KEY));
       if (!rec) return null;
-      if (Date.now() - rec.savedAt > YEAR) { await forget(); return null; }
+      if (!rec.savedAt || Date.now() - rec.savedAt > YEAR) { await forget(); return null; }
+      rec.savedAt = Date.now(); // a visit counts as use: restart the year
+      await idbOp('readwrite', (st) => st.put(rec, KEY));
       return rec;
     } catch (e) { return null; }
   }
@@ -320,7 +323,7 @@
       $('#ipr-status').innerHTML = `Read ${pages} pages: <strong>${ok.length} scouts</strong>.` +
         (bad.length ? ` <span class="text-danger">Could not read the scout starting on page${bad.length > 1 ? 's' : ''} ${bad.join(', ')}.</span>` : '') +
         (!blocks.length ? ' <span class="text-danger">This does not look like an Individual Progress Report.</span>' : '');
-      if ($('#troop-remember').checked) await remember();
+      if ($('#troop-remember').checked) { await remember(); rememberedMsg(); }
     } catch (e) {
       $('#ipr-status').innerHTML = `<span class="text-danger">Could not read this PDF: ${esc(e.message || e)}</span>`;
     }
@@ -334,7 +337,10 @@
     ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
     drop.addEventListener('drop', (e) => handleFile(e.dataTransfer.files[0]));
-    $('#troop-remember').onchange = async (e) => { if (e.target.checked && scouts.length) await remember(); else if (!e.target.checked) await forget(); };
+    $('#troop-remember').onchange = async (e) => {
+      if (e.target.checked && scouts.length) { await remember(); rememberedMsg(); }
+      else if (!e.target.checked) { await forget(); if (scouts.length) $('#ipr-status').textContent = `${scouts.length} scouts in memory only: forgotten when this tab closes.`; }
+    };
     $('#troop-forget').onclick = async () => {
       await forget(); scouts = []; view = []; $('#troop-remember').checked = false; $('#troop-body').hidden = true;
       $('#ipr-status').textContent = 'Troop data cleared from memory and this device.'; $('#ipr-progress-wrap').hidden = true; $('#ipr-file').value = '';
@@ -347,7 +353,7 @@
     if (rec) {
       rec.scouts.forEach((s) => { s.dob = new Date(s.dob); s.last = s.last ? new Date(s.last) : null; });
       $('#troop-remember').checked = true; load(rec.scouts);
-      $('#ipr-status').textContent = `${rec.scouts.length} scouts remembered on this device since ${E.fmt(new Date(rec.savedAt))}.`;
+      $('#ipr-status').textContent = `${rec.scouts.length} scouts remembered on this device until ${E.fmt(new Date(rec.savedAt + YEAR))}. Each visit extends it; after a year without use it is erased.`;
     }
   });
 
