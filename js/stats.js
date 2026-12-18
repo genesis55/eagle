@@ -4,7 +4,7 @@
    Off until GC_CODE is set, and only on the published site (not localhost). */
 (function () {
   'use strict';
-  const GC_CODE = ''; // GoatCounter site code, e.g. 'eaglescoutcalc' for eaglescoutcalc.goatcounter.com
+  const GC_CODE = 'eaglescoutcalculator'; // GoatCounter site code, e.g. 'eaglescoutcalc' for eaglescoutcalc.goatcounter.com
   if (!GC_CODE || !/\.github\.io$/.test(location.hostname)) return;
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
 

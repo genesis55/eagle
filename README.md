@@ -23,10 +23,12 @@ Nothing is loaded from other sites.
 ### Check it yourself
 
 The page carries a Content-Security-Policy with `connect-src 'none'`, so the browser itself
-refuses any attempt to send data anywhere, and every script, style and image comes from this
-site. To see it: open DevTools (F12 or Cmd+Option+I), go to the **Network** tab, reload, then
-use the page and import a PDF. Every request goes to this site's own address; none goes
-elsewhere, and no request carries your data.
+refuses any attempt to send data anywhere, and every script and style comes from this site.
+To see it: open DevTools (F12 or Cmd+Option+I), go to the **Network** tab, reload, then use the
+page and import a PDF. Every request goes to this site's own address except one small image
+request per page view or tab opened to `eaglescoutcalculator.goatcounter.com`, an anonymous,
+cookie-free visit counter (see `js/stats.js`). It carries only the page or tab name, screen
+width and referring site, never scout data, and is skipped when Do Not Track is on.
 
 ## Troop mode (TroopMaster)
 
