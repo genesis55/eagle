@@ -313,13 +313,8 @@
       status.reason = eagle > dl ? `Projected ${fmt(eagle)} is after the 18th birthday; ${chain}.`
         : `${toBench > 0 ? `Eagle velocity ${vt} vs 17y1m (${critical} days of work ÷ ${toBench} days)` : `17y1m norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
     } else status.reason = '';
-    // Actual pace vs needed pace, in % of total Eagle work per month
-    const joined = rd(1) || new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate());
-    const done = overallPct();
-    const since = Math.max(1, daysBetween(joined, t));
-    const pace = { actual: done / since * 30.44, needed: toBench > 0 ? (100 - done) / toBench * 30.44 : Infinity };
     return { t, bm, dl, toBench, toDl, rankParts, lifeDate, lifeTenureEnd, projectEnd, projDays, rankDays, rankEnd,
-      missing, par, sum, longest, badgeDays, critical, eagle, velocity, status, pace, r };
+      missing, par, sum, longest, badgeDays, critical, eagle, velocity, status, r };
   }
 
   function o_lifeTxt(r, lifeEnd, projDays, t) {
@@ -395,10 +390,6 @@
       <div class="gauge" role="img" aria-label="Eagle velocity ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
       <div class="gauge-scale small text-body-secondary"><span data-left="0">0</span><span data-left="40">0.8</span><span data-left="50">1.0</span><span data-left="100">2+</span></div>
       <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span></div>
-      <div class="row g-2 mb-3">
-        ${card('Your pace so far', o.pace.actual.toFixed(1) + '%/mo', 'work done ÷ time since joining')}
-        ${card('Pace needed', isFinite(o.pace.needed) ? o.pace.needed.toFixed(1) + '%/mo' : '–', 'work left ÷ time to 17y1m')}
-      </div>
       <h3 class="h6">Warnings</h3>
       ${w.length ? '<ul class="list-unstyled">' + w.map((x) => `<li class="alert alert-${x.cls} py-2 small mb-2">${x.html}</li>`).join('') + '</ul>' : '<p class="small">No warnings.</p>'}
       <h3 class="h6 mt-3">How the score works</h3>
@@ -581,7 +572,7 @@
         : '<span class="text-danger">past the 18th birthday at minimum tenure. Talk with your Scoutmaster now.</span>') + '</p>');
       const monthsLeft = monthsBetween(t, p.eagle);
       const need = Math.max(0, 21 - c.towardEagle);
-      if (need && monthsLeft > 0) out.push(`<p>Pace needed: about <strong>${(need / monthsLeft).toFixed(1)} badges a month</strong> to reach 21 by then.</p>`);
+      if (need && monthsLeft > 0) out.push(`<p>Still needed: <strong>${need} merit badge${need > 1 ? 's' : ''}</strong> for Eagle.</p>`);
     }
     $('#report').innerHTML = out.join('');
 
