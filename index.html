@@ -4,22 +4,46 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://eaglescoutcalculator.goatcounter.com; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Eagle Scout Calculator</title>
+  <title>Eagle Scout Calculator – Is Your Scout On Track for Eagle?</title>
   <meta name="description" content="Free Eagle Scout calculator: see if a scout is on track for Eagle before 18, the earliest Eagle date, what to do next, and a printable plan. Updated for the 2026 rules (13 Eagle-required merit badges). Upload a TroopMaster report to see the whole troop. Data stays in your browser.">
   <link rel="canonical" href="https://genesis55.github.io/eagle/">
-  <meta property="og:title" content="Eagle Scout Calculator">
+  <meta property="og:title" content="Eagle Scout Calculator – Is Your Scout On Track for Eagle?">
   <meta property="og:description" content="Is your scout on track for Eagle before 18? Earliest Eagle date, next steps and a printable plan. Free; data stays in your browser.">
   <meta property="og:url" content="https://genesis55.github.io/eagle/">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Eagle Scout Calculator">
+  <meta property="og:image" content="https://genesis55.github.io/eagle/img/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Eagle Scout Calculator: Is your scout on track for Eagle before 18?">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Eagle Scout Calculator",
+ "url": "https://genesis55.github.io/eagle/",
+ "applicationCategory": "EducationalApplication",
+ "operatingSystem": "Any (web browser)",
+ "description": "Free planner for Scouts BSA families and Scoutmasters: tracks ranks and Eagle-required merit badges (2026 rules: 13 required, 21 total), shows the earliest Eagle date and time left before the 18th birthday, what to do next, and a printable one-page plan. Reads TroopMaster reports for a whole troop. All data stays in the browser.",
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ },
+ "isAccessibleForFree": true,
+ "inLanguage": "en-US",
+ "image": "https://genesis55.github.io/eagle/img/og-image.png"
+}</script>
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=55" rel="stylesheet">
+  <link href="css/style.css?v=56" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
     <div class="container py-3 py-md-4 d-flex flex-wrap align-items-center gap-3">
       <div class="flex-grow-1">
         <h1 class="h3 mb-1">Eagle Scout Calculator</h1>
-        <p class="mb-0 small opacity-75">Plan the path to Eagle. Your data stays in this browser only and is forgotten after a year without use.</p>
+        <p class="mb-1 intro">For Scouts BSA parents, scouts and Scoutmasters: see how many Eagle-required merit badges are left, the earliest Eagle date, and whether there is time before the 18th birthday. Star, Life and Eagle requirements, updated for the 2026 rules. Upload a TroopMaster report to see the whole troop.</p>
+        <p class="mb-0 small opacity-75">Free. Your data stays in this browser only and is forgotten after a year without use.</p>
       </div>
       <div class="countdown-pill" id="hdr-countdown" hidden></div>
       <div class="btn-group mode-switch" role="group" aria-label="Mode">
@@ -359,8 +383,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=55"></script>
-  <script src="js/troop.js?v=55"></script>
-  <script src="js/stats.js?v=55"></script>
+  <script src="js/app.js?v=56"></script>
+  <script src="js/troop.js?v=56"></script>
+  <script src="js/stats.js?v=56"></script>
 </body>
 </html>

@@ -129,3 +129,4 @@ img.off { filter: grayscale(1); opacity: .35; }
 .steps .step-sum { font-weight: 400; margin-right: auto; }
 .badge-list li.optional { color: #6c757d; }
 .badge-list li.optional .letter { visibility: hidden; }
+.hero .intro { font-size: .92rem; max-width: 46rem; opacity: .92; }
