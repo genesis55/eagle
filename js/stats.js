@@ -7,6 +7,12 @@
   const GC_CODE = 'eaglescoutcalculator'; // GoatCounter site code, e.g. 'eaglescoutcalc' for eaglescoutcalc.goatcounter.com
   if (!GC_CODE || !/\.github\.io$/.test(location.hostname)) return;
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+  // Owner switch: open the site with #nocount to stop counting this browser, #count to start again.
+  try {
+    if (location.hash === '#nocount') { localStorage.setItem('eagleScoutCalculator.nocount', '1'); alert('Visits from this browser will no longer be counted.'); }
+    if (location.hash === '#count') { localStorage.removeItem('eagleScoutCalculator.nocount'); alert('Visits from this browser will be counted again.'); }
+    if (localStorage.getItem('eagleScoutCalculator.nocount')) return;
+  } catch (e) { /* storage blocked: count as normal */ }
 
   function count(path, title, isEvent) {
     const q = new URLSearchParams({ p: path, t: title, s: String(screen.width), rnd: Math.random().toString(36).slice(2) });
