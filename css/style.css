@@ -61,7 +61,8 @@ img.off { filter: grayscale(1); opacity: .35; }
 .mode-switch .btn { min-width: 5.5rem; }
 .dropzone { display: block; border: 2px dashed #9aa5b1; border-radius: .6rem; padding: 1.4rem; text-align: center; cursor: pointer; background: #fafbfc; }
 .dropzone.over { border-color: var(--eagle-navy); background: #e7f0fb; }
-.roster th { cursor: pointer; white-space: nowrap; user-select: none; }
+.roster th { cursor: pointer; user-select: none; vertical-align: bottom; line-height: 1.2; }
+.roster th .info-tip { white-space: nowrap; }
 .roster td { white-space: nowrap; }
 .roster tbody tr { cursor: pointer; }
 .troop-banner { background: #fff8e1; border: 1px solid #f0d78c; border-radius: .6rem; padding: .6rem .8rem; }

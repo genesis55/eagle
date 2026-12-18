@@ -272,7 +272,7 @@
     const size = +$('#t-size').value, pages = Math.max(1, Math.ceil(view.length / size));
     page = Math.min(page, pages - 1);
     $$('#t-head [data-bs-toggle="tooltip"]').forEach((el) => bootstrap.Tooltip.getInstance(el)?.dispose());
-    $('#t-head').innerHTML = COLS.map(([k, n]) => `<th data-k="${k}"><span class="text-nowrap">${n}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}${tip(k)}</span></th>`).join('');
+    $('#t-head').innerHTML = COLS.map(([k, n]) => { const w = n.split(' '), last = w.pop(); return `<th data-k="${k}">${w.length ? esc(w.join(' ')) + ' ' : ''}<span class="text-nowrap">${esc(last)}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}${tip(k)}</span></th>`; }).join('');
     $$('#t-head [data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el, { trigger: 'hover focus', container: 'body' }));
     $('#t-body').innerHTML = view.slice(page * size, page * size + size).map((s, j) => {
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
