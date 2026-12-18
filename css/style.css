@@ -174,3 +174,11 @@ img.off { filter: grayscale(1); opacity: .35; }
   header .intro { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: .9rem; }
 }
 @media (max-width: 575px) { .facts-tbl th:nth-child(4), .facts-tbl td:nth-child(4), .facts-tbl th:nth-child(5), .facts-tbl td:nth-child(5) { display: none; } }
+
+/* Header: page switch top-right, countdown under it */
+.hero .hdr-main { flex-basis: 0; min-width: 16rem; }
+.hero .hdr-side { align-self: flex-start; }
+@media (max-width: 575.98px) {
+  .hero .hdr-side { order: -1; width: 100%; flex-direction: row !important; justify-content: space-between; align-items: center !important; }
+  .hero .hdr-side .mode-switch { order: 0; }
+}

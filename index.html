@@ -40,21 +40,23 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=90" rel="stylesheet">
+  <link href="css/style.css?v=91" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
     <div class="container py-3 py-md-4 d-flex flex-wrap align-items-center gap-3">
       <img src="img/logo.svg" class="site-logo" width="60" height="60" alt="">
-      <div class="flex-grow-1">
+      <div class="flex-grow-1 hdr-main">
         <h1 class="h3 mb-1">Eagle Scout Calculator</h1>
         <p class="mb-1 intro">For Scouts BSA parents, scouts and Scoutmasters: see how many Eagle-required merit badges are left, the earliest Eagle date, and whether there is time before the 18th birthday. Star, Life and Eagle requirements, updated for the 2026 rules. Upload a TroopMaster report to see the whole troop.</p>
         <p class="mb-0 small opacity-75">Free. Your data stays in this browser only and is forgotten after a year without use.</p>
       </div>
-      <div class="countdown-pill" id="hdr-countdown" hidden></div>
-      <div class="btn-group mode-switch" role="group" aria-label="Mode">
-        <button type="button" class="btn btn-light btn-sm active" id="mode-me">My Scout</button>
-        <button type="button" class="btn btn-outline-light btn-sm" id="mode-troop">Troop</button>
+      <div class="hdr-side d-flex flex-column align-items-end gap-2">
+        <div class="btn-group mode-switch" role="group" aria-label="Mode">
+          <button type="button" class="btn btn-light btn-sm active" id="mode-me">My Scout</button>
+          <button type="button" class="btn btn-outline-light btn-sm" id="mode-troop">Troop</button>
+        </div>
+        <div class="countdown-pill" id="hdr-countdown" hidden></div>
       </div>
     </div>
   </header>
@@ -394,8 +396,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=90"></script>
-  <script src="js/troop.js?v=90"></script>
-  <script src="js/stats.js?v=90"></script>
+  <script src="js/app.js?v=91"></script>
+  <script src="js/troop.js?v=91"></script>
+  <script src="js/stats.js?v=91"></script>
 </body>
 </html>
