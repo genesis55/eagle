@@ -247,6 +247,19 @@
   }
 
   // The few most useful next actions, most urgent first.
+  // When to start something that takes `days` (plus the board of review), measured against the same
+  // target the velocity uses. Never shows a start date that has already passed.
+  function startAdvice(o, days) {
+    const t = o.t, before = (d) => new Date(+d - (days + BOARD_DAYS) * DAY_MS);
+    const target = o.vsDl ? o.dl : o.bm, targetTxt = o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`;
+    const by = before(target), byDl = before(o.dl), doneIfToday = new Date(+t + days * DAY_MS);
+    // Measured against 18: that date is the last safe start, not a goal. Advise starting now.
+    if (by > t && o.vsDl) return { level: 'now', when: t, text: `start now: started today it is done about <strong>${fmt(doneIfToday)}</strong>. The latest start that still finishes before 18 is ${fmt(by)}, with no room for delays` };
+    if (by > t) return { level: 'ok', when: by, text: `start by <strong>${fmt(by)}</strong> to finish before ${targetTxt}` };
+    if (byDl > t) return { level: 'late', when: t, text: `start now: started today it is done about <strong>${fmt(doneIfToday)}</strong>. Too late for the average Eagle age, but it fits before 18 if started by <strong>${fmt(byDl)}</strong>` };
+    return { level: 'urgent', when: t, text: `start now: started today it is done about <strong>${fmt(doneIfToday)}</strong>, close to or after the 18th birthday. Talk with your Scoutmaster` };
+  }
+
   function nextSteps(c, r) {
     const o = onTrack();
     if (!o || r >= 7) return [];
@@ -263,22 +276,22 @@
       if (!since) add(2, `Add the date you earned <strong>${RANKS[r]}</strong> on Your Data: time in rank for ${RANKS[next]} counts from it.`);
       else if (ready <= t && !mbLeft && !embLeft) add(1, `<strong>Ready for ${RANKS[next]}:</strong> ${need.tenure} months as ${RANKS[r]} are done and the badges are in. Ask for your Scoutmaster conference and board of review.`);
       else if (ready <= t) add(1, `Time as ${RANKS[r]} is done. For <strong>${RANKS[next]}</strong> you still need ${[mbLeft ? `${mbLeft} more merit badge${mbLeft > 1 ? 's' : ''}` : '', embLeft ? `${embLeft} more Eagle-required` : ''].filter(Boolean).join(', of which ')}.`);
-      else add(3, `Stay active as ${RANKS[r]}: earliest <strong>${RANKS[next]}</strong> date is ${fmt(ready)}${mbLeft || embLeft ? `; meanwhile earn ${[mbLeft ? `${mbLeft} more badge${mbLeft > 1 ? 's' : ''}` : '', embLeft ? `${embLeft} Eagle-required` : ''].filter(Boolean).join(' incl. ')}` : ''}.`);
+      else add(3, `Stay active as ${RANKS[r]}: ${next === 7 ? `6 months as Life end ${fmt(ready)} (earliest Eagle, with the badges and project: <strong>${fmt(o.eagle)}</strong>)` : `earliest <strong>${RANKS[next]}</strong> date is ${fmt(ready)}`}${mbLeft || embLeft ? `; meanwhile earn ${[mbLeft ? `${mbLeft} more badge${mbLeft > 1 ? 's' : ''}` : '', embLeft ? `${embLeft} Eagle-required` : ''].filter(Boolean).join(' incl. ')}` : ''}.`);
     }
     // Long tracking badges: the one to start first
     const track = ['Personal Management', 'Personal Fitness', 'Family Life']
       .filter((n) => !state.eagleMB[BADGES.find(([, ns]) => ns.includes(n))[0]])
-      .map((n) => ({ n, by: new Date(+o.bm - (W(n) + BOARD_DAYS) * DAY_MS) })).sort((a, b) => a.by - b.by);
+      .map((n) => ({ n, adv: startAdvice(o, W(n)) })).sort((a, b) => a.adv.when - b.adv.when);
     if (track.length) {
-      const f = track[0], late = f.by <= t;
-      add(late ? 1 : f.by < addMonths(t, 6) ? 2 : 4, `Start <strong>${f.n}</strong> ${late ? 'now' : `by ${fmt(f.by)}`}: about ${W(f.n)} days of tracking${track.length > 1 ? `, and ${track.slice(1).map((x) => x.n).join(' and ')} after it` : ''}.`);
+      const f = track[0], late = f.adv.level !== 'ok';
+      add(late ? 1 : f.adv.when < addMonths(t, 6) ? 2 : 4, `Start <strong>${f.n}</strong> ${late ? 'now' : `by ${fmt(f.adv.when)}`}: about ${W(f.n)} days of tracking${track.length > 1 ? `, and ${track.slice(1).map((x) => x.n).join(' and ')} after it` : ''}.`);
     }
     // Either/or choices still open
     const choices = BADGES.filter(([l, ns]) => ns.length > 1 && !state.eagleMB[l]).map(([, ns]) => ns.join(' or '));
     if (choices.length && r >= 4) add(5, `Pick one: ${choices.map((x) => `<strong>${x}</strong>`).join('; ')} (each counts once).`);
     // Eagle project
     if (r >= 5 && state.project < 2) {
-      const by = new Date(+o.bm - (PROJECT_DAYS[state.project] + BOARD_DAYS) * DAY_MS);
+      const adv = startAdvice(o, PROJECT_DAYS[state.project]), by = adv.level === 'ok' ? adv.when : t;
       add(by <= t ? 1 : 3, `${state.project === 0 ? 'Choose an Eagle project idea' : 'Get the Eagle project proposal approved'}${by <= t ? ' now' : ` by ${fmt(by)}`}.${r === 5 ? ' You can plan it as Star; the project itself is done as Life.' : ''}`);
     }
     const elec = Math.max(0, 8 - c.other - c.cis);
@@ -511,13 +524,12 @@
     ['Personal Management', 'Personal Fitness', 'Family Life'].forEach((n) => {
       const slot = BADGES.find(([, ns]) => ns.includes(n))[0];
       if (state.eagleMB[slot]) return;
-      const startBy = new Date(+o.bm - (W(n) + BOARD_DAYS) * DAY_MS);
-      const cls = startBy < t ? 'danger' : 'warning';
-      push(cls, `${n} needs about ${W(n)} days of tracking; start by <strong>${fmt(startBy)}</strong> to finish by the ${NORM()} norm${startBy < t ? ' — start now' : ''}.`);
+      const adv = startAdvice(o, W(n));
+      push(adv.level === 'urgent' ? 'danger' : 'warning', `${n} needs about ${W(n)} days of tracking; ${adv.text}.`);
     });
     if (state.project < 2) {
-      const by = new Date(+o.bm - (PROJECT_DAYS[state.project] + BOARD_DAYS) * DAY_MS);
-      push(by < t ? 'danger' : 'warning', `Eagle project (${PROJECT[state.project].toLowerCase()}): about ${PROJECT_DAYS[state.project]} days left; get going by <strong>${fmt(by)}</strong>${by < t ? ' — that date has passed, start now' : ''}.`);
+      const adv = startAdvice(o, PROJECT_DAYS[state.project]);
+      push(adv.level === 'urgent' ? 'danger' : 'warning', `Eagle project (${PROJECT[state.project].toLowerCase()}): about ${PROJECT_DAYS[state.project]} days of work left; ${adv.text}.`);
     }
     if (o.eagle > o.dl) push('danger', `Earliest Eagle ${fmt(o.eagle)} is <strong>after the 18th birthday</strong> (${fmt(o.dl)}). Talk with your Scoutmaster now.`);
     else if (o.eagle > o.bm) push('warning', `Earliest Eagle ${fmt(o.eagle)} is after the average Eagle age of ${NORM()} (${fmt(o.bm)}), but before 18.`);
