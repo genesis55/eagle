@@ -35,3 +35,11 @@ body { background: #f4f6f9; }
 .big-num { font-size: 2rem; font-weight: 700; color: var(--eagle-navy); line-height: 1; }
 .nav-pills { scrollbar-width: none; }
 .nav-pills::-webkit-scrollbar { display: none; }
+.gauge { position: relative; height: 14px; border-radius: 7px;
+  background: linear-gradient(90deg, #198754 0 40%, #0d6efd 40% 50%, #ffc107 50% 62.5%, #dc3545 62.5% 100%); }
+.gauge-mark { position: absolute; top: -5px; width: 4px; height: 24px; margin-left: -2px; background: #212529; border-radius: 2px; }
+.gauge-scale { position: relative; height: 1.2rem; }
+.gauge-scale span { position: absolute; transform: translateX(-50%); }
+.gauge-scale span:first-child { transform: none; }
+.gauge-scale span:last-child { transform: translateX(-100%); }
+.w-input { width: 5rem; }

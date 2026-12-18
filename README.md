@@ -1,4 +1,4 @@
-# Eagle Scout Dashboard
+# Eagle Merit Badge Calculator
 
 A static, no-build dashboard for planning a scout's path to Eagle: ranks, merit badges
 (with the i/j/l OR groups), a report card, a countdown to 18, and Chart.js graphs of the
