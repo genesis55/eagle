@@ -367,12 +367,14 @@
     const box = (id, on) => $('#' + id).classList.toggle('kpi-met', on);
     box('kpi-rank-box', r >= 7);
     pill('kpi-rank-pill', r >= 7 ? '✓ Eagle earned' : `Next: ${RANKS[r + 1]}`, r >= 7 ? 'success' : 'light');
-    const mb = metFor(Math.min(c.towardEagle, 21), 'mb'), emb = c.emb >= RULES[7].emb ? 7 : metFor(c.embRank, 'emb') === 7 ? 6 : metFor(c.embRank, 'emb');
+    const mbStarLife = metFor(c.total, 'mb'), mb = c.towardEagle >= 21 ? 7 : mbStarLife === 7 ? 6 : mbStarLife, emb = c.emb >= RULES[7].emb ? 7 : metFor(c.embRank, 'emb') === 7 ? 6 : metFor(c.embRank, 'emb');
     box('kpi-mb-box', mb === 7); box('kpi-emb-box', emb === 7);
-    pill('kpi-mb-pill', mb ? `✓ Met for ${RANKS[mb]}` : `${6 - Math.min(c.towardEagle, 6)} more for Star`, mb === 7 ? 'success' : mb ? 'primary' : 'light');
+    pill('kpi-mb-pill', mb ? `✓ Met for ${RANKS[mb]}` : `${6 - Math.min(c.total, 6)} more for Star`, mb === 7 ? 'success' : mb ? 'primary' : 'light');
     pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.embRank} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
     const left = Math.max(0, 21 - Math.min(c.towardEagle, 21));
-    $('#kpi-mb-rate').textContent = left ? `${left} more for Eagle` : '';
+    const elec = c.other + c.cis, extra = Math.max(0, elec - 8);
+    $('#kpi-mb-rate').innerHTML = (left ? (elec >= 8 ? `${left} Eagle-required to go` : `${left} more for Eagle`) : '') +
+      (elec >= 8 ? `<div class="text-success">✓ Electives met${extra ? ` (+${extra} extra)` : ''}</div>` : `<div>${elec} of 8 electives</div>`);
     const o = onTrack();
     if (!o) { $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
     $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : o.status.key === 'aged' ? '–' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '');
@@ -690,7 +692,8 @@
     const r = +state.rank;
 
     $('#kpi-rank').textContent = RANKS[r];
-    $('#kpi-mb').textContent = c.total + ' / 21';
+    $('#kpi-mb').textContent = Math.min(c.towardEagle, 21) + ' / 21';
+    $('#kpi-mb').title = `${c.total} badges earned; ${Math.min(c.towardEagle, 21)} count toward Eagle's 21 (13 Eagle-required + 8 others)`;
     $('#kpi-emb').textContent = c.emb + ' / 13';
     $('#kpi-overall').textContent = overallPct() + '%';
     renderKpiPills(c, r);
