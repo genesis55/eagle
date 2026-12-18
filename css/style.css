@@ -47,3 +47,14 @@ body { background: #f4f6f9; }
 .rank-icon { width: 22px; height: 22px; }
 .rank-icon.big { width: 40px; height: 40px; }
 img.off { filter: grayscale(1); opacity: .35; }
+.rank-ladder { display: flex; gap: .5rem; overflow-x: auto; justify-content: space-between; }
+.rung { flex: 1 0 4.5rem; text-align: center; padding: .4rem .2rem; border-radius: .5rem; }
+.rung.current { background: #e7f0fb; outline: 2px solid var(--eagle-navy); }
+.rung-name { font-size: .8rem; font-weight: 600; margin-top: .2rem; }
+.rung-date { font-size: .7rem; color: #6c757d; }
+.rung .rank-icon { margin: 0; }
+.rank-icon.huge { width: 64px; height: 64px; margin: 0; }
+.checklist li { display: flex; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid #eee; }
+.checklist li:last-child { border-bottom: 0; }
+.checklist .tick { width: 1.2rem; color: #adb5bd; flex: none; }
+.checklist li.ok .tick { color: #198754; }

@@ -231,7 +231,7 @@
                      (never less than the single longest badge)
        work = max(rank chain, badge chain) + board of review
      Ranks and badges run at the same time, so the longer chain sets the date, not the sum. */
-  function onTrack() {
+  function onTrack(bpm) {
     const bd = parse(state.birthday);
     if (!bd) return null;
     const t = today(), r = +state.rank, bm = benchmark(), dl = deadline();
@@ -267,7 +267,7 @@
     const par = Math.max(1, +state.parallel || 1);
     const sum = missing.reduce((a, m) => a + m.days, 0);
     const longest = missing.reduce((a, m) => Math.max(a, m.days), 0);
-    const badgeDays = r >= 7 ? 0 : Math.round(Math.max(longest, sum / par));
+    const badgeDays = r >= 7 ? 0 : Math.round(Math.max(longest, bpm ? missing.length / bpm * 30.44 : sum / par));
     const critical = r >= 7 ? 0 : Math.max(rankDays, badgeDays) + BOARD_DAYS;
     const eagle = r >= 7 ? (rd(7) || t) : new Date(+t + critical * DAY_MS);
     const toBench = daysBetween(t, bm), toDl = daysBetween(t, dl);
@@ -389,10 +389,6 @@
       return `<li data-slot="${letter}"><span class="letter">${letter}.${names.length > 1 ? '*' : ''}</span><div class="opts">${opts}</div>` +
         `<input type="date" class="form-control form-control-sm mb-date" data-slot="${letter}" aria-label="Date earned" title="Date earned (optional)"></li>`;
     }).join('');
-    $('#facts-table').innerHTML = RANKS.slice(1).map((n, i) => {
-      const r = RULES[i + 1];
-      return `<tr><td class="text-nowrap">${icon(n, 'rank-icon')}${n}</td><td>${r.mb ? r.mb + ' (' + r.emb + ' ER)' : '–'}</td><td>${r.tenure ? r.tenure + ' mo' : '–'}</td><td>${r.typical ? r.typical + ' mo' : '–'}</td></tr>`;
-    }).join('');
   }
 
   function fillForm() {
@@ -430,6 +426,7 @@
       save(); render();
     });
     $('#weights-reset').addEventListener('click', () => { state.weights = {}; state.parallel = 2; buildWeights(); save(); render(); });
+    $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
     $('#clear-btn').addEventListener('click', () => {
       if (!confirm('Clear all saved data for this scout from this browser?')) return;
       clearStore(); state = blank(); fillForm(); buildWeights();
@@ -492,7 +489,7 @@
     $('#emb-bar').style.width = pct + '%';
     $$('#badge-list > li').forEach((li) => li.classList.toggle('done', !!state.eagleMB[li.dataset.slot]));
     $$('.mb-check').forEach((el) => { const im = el.parentElement.querySelector('img'); if (im) im.classList.toggle('off', !el.checked); });
-    $$('#rank-dates img, #facts-table img').forEach((im, i) => im.classList.toggle('off', (i % 7) + 1 > r));
+    $$('#rank-dates img').forEach((im, i) => im.classList.toggle('off', (i % 7) + 1 > r));
     const msg = $('#badge-msg');
     let m = '', cls = '';
     if (c.emb >= 14) { m = 'All 14 Eagle-required badges done — congratulations!'; cls = 'alert-success'; }
@@ -501,7 +498,7 @@
     msg.hidden = !m; msg.className = 'alert py-2 small ' + cls; msg.textContent = m;
 
     renderReport(c, bd, dl, t, r);
-    renderFacts(r);
+    renderFacts(r, c);
     renderOnTrack();
     renderCharts();
   }
@@ -555,16 +552,113 @@
     $('#countdown-view').innerHTML = cv.join('');
   }
 
-  function renderFacts(r) {
-    const n = Math.min(7, r + 1);
-    const rule = RULES[n];
-    $('#next-rank-card').innerHTML = (r >= 7
-      ? '<h2 class="h5">' + icon('Eagle', 'rank-icon big') + 'Eagle Scout</h2><p>You made it. Consider Eagle Palms for extra badges and tenure after Eagle.</p>'
-      : `<div class="small text-uppercase text-body-secondary">Your next rank</div><h2 class="h4">${icon(RANKS[n], 'rank-icon big')}${RANKS[n]}</h2>` +
-        `<p>${RANK_NOTES[n]}</p>` +
-        (rule.mb ? `<p class="small mb-1">Badges: ${rule.mb} total, ${rule.emb} Eagle-required.</p>` : '') +
-        (rule.tenure ? `<p class="small mb-1">Tenure: ${rule.tenure} months active in ${RANKS[n - 1]}.</p>` : '') +
-        `<p class="small mb-0">Typical time from ${RANKS[n - 1]}: about ${rule.typical || 1} months.</p>`);
+  let whatIf = null; // badges per month for the What-if slider; never saved
+  const TIPS = {
+    0: ['Join a troop and earn Scout: learn the Oath, Law, motto and slogan.', 'Go on the first campout; it covers many Tenderfoot requirements.'],
+    1: ['Start the 30-day fitness log for Tenderfoot now.', 'Camp with the troop and get skills signed off as you go.'],
+    2: ['Second Class needs more camping and a swimming check; plan outings.', 'Start a first Eagle-required badge such as First Aid or a Citizenship badge.'],
+    3: ['First Class needs orienteering and more outings; keep your book signed.', 'Pick up Eagle-required badges now; 4 are needed for Star.'],
+    4: ['Star needs 4 months as First Class and a position of responsibility; ask for one now.', 'Finish 4 Eagle-required badges; Citizenship and Communication are quick wins.'],
+    5: ['Life needs 6 months as Star and 11 badges (7 Eagle-required).', 'Start Personal Management and Personal Fitness early: each has about 90 days of tracking.'],
+    6: ['Start the Eagle project proposal now; it needs approval before work begins.', 'Personal Management, Personal Fitness and Family Life each need about 90 days of tracking.', 'Line up Eagle references and keep 6 months in a position of responsibility.'],
+    7: ['Congratulations, Eagle Scout! Eagle Palms reward extra badges and time after Eagle.'],
+  };
+
+  function renderFacts(r, c) {
+    const t = today(), bd = parse(state.birthday), rd = (k) => parse(state.rankDates[k]);
+    const o = onTrack();
+    const proj = r < 7 && bd ? projection() : null;
+    const projDate = (k) => { if (!proj) return null; const p = proj.pts.find((x) => x.y === k); return p ? p.x : null; };
+    const earliestFor = (k) => {
+      if (!o) return null;
+      if (k <= 6) { const p = o.rankParts.find((x) => x.rank === RANKS[k]); return p ? p.date : null; }
+      return o.lifeTenureEnd < t ? t : o.lifeTenureEnd;
+    };
+
+    // Ladder
+    $('#rank-ladder').innerHTML = RANKS.slice(1).map((n, i) => {
+      const k = i + 1, d = rd(k);
+      const cls = k < r ? 'earned' : k === r ? 'earned current' : '';
+      const sub = k <= r ? (d ? fmt(d) : 'earned') : (earliestFor(k) ? 'earliest ' + fmt(earliestFor(k)) : '');
+      return `<div class="rung ${cls}">${icon(n, 'rank-icon big' + (k <= r ? '' : ' off'))}<div class="rung-name">${n}</div><div class="rung-date">${sub}</div></div>`;
+    }).join('');
+
+    // Next-rank checklist
+    const n = Math.min(7, r + 1), rule = RULES[n];
+    const item = (ok, html) => `<li class="${ok ? 'ok' : ''}"><span class="tick">${ok ? '✔' : '○'}</span><span>${html}</span></li>`;
+    let card;
+    if (r >= 7) {
+      card = `<div class="text-center my-3">${icon('Eagle', 'rank-icon huge')}<h2 class="h4 mt-2">Eagle Scout</h2><p>Earned ${fmt(rd(7))}${bd && rd(7) ? ' at age ' + ageAt(rd(7)) : ''}.</p></div>`;
+    } else {
+      const since = rd(r);
+      const elig = earliestFor(n);
+      let head = `<div class="small text-uppercase text-body-secondary">Next rank</div>
+        <div class="d-flex align-items-center gap-3 mb-2">${icon(RANKS[n], 'rank-icon huge')}<div><h2 class="h4 mb-0">${RANKS[n]}</h2>
+        <div class="small text-body-secondary">Earliest date</div><div class="big-num">${elig ? fmt(elig) : '–'}</div></div></div>`;
+      if (n === 7 && o) {
+        head += `<div class="small mb-2">Norm (17y1m): <strong>${fmt(o.bm)}</strong> · 18th birthday: <strong>${fmt(o.dl)}</strong> · Projected: <strong>${fmt(o.eagle)}</strong>
+          <span class="badge text-bg-${o.status.cls}">${o.status.label}</span></div>`;
+      }
+      const li = [];
+      li.push(item(r > 0 && !!since, r > 0 ? `Held ${RANKS[r]} since ${since ? fmt(since) : '<em>add the date in Your Data</em>'}` : 'Join a troop'));
+      if (rule.tenure) {
+        const end = addMonths(since || t, rule.tenure), left = daysBetween(t, end);
+        li.push(item(since && left <= 0, `${rule.tenure} months as ${RANKS[r]}: ${since ? (left > 0 ? `${left} days left, eligible ${fmt(end)}` : 'met') : 'starts when the date is entered'}`));
+      }
+      if (rule.mb) {
+        const total = Math.min(c.towardEagle, 21), emb = c.emb;
+        const missing = BADGES.filter(([l]) => !state.eagleMB[l]).map(([, ns]) => ns.join(' / '));
+        li.push(item(total >= rule.mb, `Merit badges: ${c.total} of ${rule.mb}`));
+        li.push(item(emb >= rule.emb, `Eagle-required: ${emb} of ${rule.emb}` + (emb < rule.emb ? `<div class="small text-body-secondary">Still missing: ${missing.join(', ')}</div>` : '')));
+      } else {
+        li.push(item(false, RANK_NOTES[n]));
+      }
+      if (n === 7) li.push(item(state.project >= 4, `Eagle project: ${PROJECT[state.project]}`));
+      if (n >= 5) li.push(item(false, `Position of responsibility for ${rule.tenure} months`));
+      li.push(item(false, 'Scoutmaster conference'));
+      li.push(item(false, 'Board of review'));
+      card = head + `<ul class="checklist list-unstyled mb-0">${li.join('')}</ul>`;
+    }
+    $('#next-rank-card').innerHTML = card;
+
+    // Personal timeline table
+    $('#facts-table').innerHTML = RANKS.slice(1).map((nm, i) => {
+      const k = i + 1, d = rd(k), prev = rd(k - 1);
+      const typ = RULES[k].typical;
+      if (k <= r) {
+        const taken = d && prev ? monthsBetween(prev, d) : null;
+        const diff = taken !== null && typ ? typ - taken : null;
+        const dm = diff === null ? null : Math.round(diff);
+        const vs = dm === null ? '–' : dm === 0 ? '<span class="text-primary">on pace</span>' : `<span class="${dm > 0 ? 'text-success' : 'text-danger'}">${Math.abs(dm)} mo ${dm > 0 ? 'ahead' : 'behind'}</span>`;
+        return `<tr class="${k === r ? 'table-primary' : ''}"><td class="text-nowrap">✔ ${icon(nm, 'rank-icon')}${nm}</td><td>${d ? fmt(d) : '–'}</td><td>${d && bd ? ageAt(d) : '–'}</td>
+          <td>${taken !== null ? Math.round(taken) + ' mo' : '–'}</td><td>${typ ? typ + ' mo' : '–'}</td><td>${vs}</td></tr>`;
+      }
+      const e = earliestFor(k), p = projDate(k);
+      return `<tr class="text-body-secondary"><td class="text-nowrap">${icon(nm, 'rank-icon off')}${nm}</td>
+        <td>${e ? fmt(e) : '–'}${p ? `<br><em>${fmt(p)}</em>` : ''}</td><td>${p && bd ? ageAt(p) : '–'}</td><td>–</td><td>${typ ? typ + ' mo' : '–'}</td><td>–</td></tr>`;
+    }).join('');
+
+    // Tips
+    $('#rank-tips').innerHTML = (TIPS[r] || []).map((x) => `<li>${x}</li>`).join('');
+
+    renderWhatIf();
+  }
+
+  function renderWhatIf() {
+    const out = $('#whatif-out'), sl = $('#whatif');
+    const base = onTrack();
+    if (!base || base.r >= 7) { sl.disabled = true; $('#whatif-val').textContent = ''; out.innerHTML = base ? 'Eagle earned.' : 'Enter a birthday in Your Data to try this.'; return; }
+    sl.disabled = false;
+    if (whatIf === null) {
+      const cur = base.missing.length ? base.missing.length / (base.badgeDays / 30.44) : 1;
+      whatIf = Math.min(4, Math.max(0.25, Math.round(cur * 4) / 4));
+    }
+    sl.value = whatIf;
+    $('#whatif-val').textContent = whatIf;
+    const o = onTrack(whatIf);
+    out.innerHTML = `${o.missing.length} badges left at ${whatIf}/month take about <strong>${Math.round(o.badgeDays)} days</strong>; the rank chain takes ${o.rankDays} days.
+      Projected Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), velocity ${isFinite(o.velocity) ? o.velocity.toFixed(2) : '∞'}
+      <span class="badge text-bg-${o.status.cls}" id="whatif-status">${o.status.label}</span>`;
   }
 
   // ---------- Charts ----------
