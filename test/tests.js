@@ -60,6 +60,9 @@
     const later = run({ birthday: born(14), rank: 6 });
     check('Missing Life date assumes earned today (longer path)', later.critical >= base.critical, `${later.critical} vs ${base.critical}`);
 
+    const aged = run({ birthday: born(19), rank: 6, rankDates: { 6: E.iso(new Date(Date.now() - 900 * 864e5)) } });
+    check('19 and not Eagle: Aged out', aged.status.key === 'aged', aged.status.key);
+    check('18 tomorrow is not aged out yet', run({ birthday: E.iso(new Date(Date.now() - (18 * 365.25 - 1) * 864e5)), rank: 6 }).status.key !== 'aged');
     // Citizenship in Society must never be suggested as still needed (only its own optional row may name it)
     E.viewScout(scout({ rank: 4, rankDates: { 4: E.iso(new Date(Date.now() - 200 * 864e5)) }, eagleMB: { a: { name: 'First Aid', date: '' } }, otherMB: '6' }));
     const doc = frame.contentDocument, main = doc.querySelector('main').cloneNode(true);

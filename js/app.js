@@ -172,10 +172,12 @@
     if (m < 0) { y--; m += 12; }
     return { y, m };
   }
+  // '13 years 6 months', or '13 years' when the months are 0
+  const yearsMonths = (a) => `${a.y} year${a.y === 1 ? '' : 's'}${a.m % 12 ? ` ${a.m} month${a.m === 1 ? '' : 's'}` : ''}`;
   function ymText(months) {
     if (months <= 0) return '0 months';
     const y = Math.floor(months / 12), m = Math.floor(months % 12);
-    return (y ? y + ' yr ' : '') + m + ' mo';
+    return y && !m ? y + ' yr' : (y ? y + ' yr ' : '') + m + ' mo';
   }
 
   // ---------- Derived numbers ----------
@@ -248,6 +250,7 @@
   function nextSteps(c, r) {
     const o = onTrack();
     if (!o || r >= 7) return [];
+    if (o.status.key === 'aged') return [`<strong>Aged out:</strong> turned 18 on ${fmt(o.dl)}, so Eagle can no longer be earned unless every requirement except the board of review was finished before then. If so, ask the council about holding the board (normally within 3 months of the 18th birthday).`];
     const t = o.t, rd = (k) => parse(state.rankDates[k]), out = [];
     const add = (pri, html) => out.push({ pri, html });
     if (o.eagle > o.dl) add(0, '<strong>Talk with your Scoutmaster now:</strong> at the minimum pace Eagle lands after the 18th birthday.');
@@ -311,7 +314,7 @@
         <div><span>Velocity needed</span><strong>${ve}</strong><em>lower is better</em></div>
         <div><span>Status</span><strong>${o ? o.status.label : '–'}</strong></div>
       </div>
-      ${o && r < 7 ? `<p class="pp-line">Earliest Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}) with no breaks ·
+      ${o && r < 7 && o.status.key !== 'aged' ? `<p class="pp-line">Earliest Eagle <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}) with no breaks ·
         average Eagle age ${NORM()}: ${fmt(o.bm)} · 18th birthday (deadline): <strong>${fmt(o.dl)}</strong></p>` : ''}
       ${steps.length ? `<h2>What to do next</h2><ol class="pp-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>` : ''}
       <div class="pp-cols">
@@ -372,7 +375,7 @@
     $('#kpi-mb-rate').textContent = left ? `${left} more for Eagle` : '';
     const o = onTrack();
     if (!o) { $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
-    $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '');
+    $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : o.status.key === 'aged' ? '–' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '');
     pill('kpi-vel-pill', o.status.label, o.status.cls);
     box('kpi-vel-box', o.status.key === 'done' || o.status.key === 'ahead' || o.status.key === 'on');
   }
@@ -453,6 +456,7 @@
     const lastAct = parse(state.lastActivity);
     const idle = lastAct ? daysBetween(lastAct, t) : 0;
     if (r >= 7) status = { key: 'done', label: 'Eagle earned', cls: 'success' };
+    else if (toDl <= 0) status = { key: 'aged', label: 'Aged out', cls: 'secondary' };
     else if (idle >= 365 && missing.length) status = { key: 'inactive', label: 'No recent activity', cls: 'secondary' };
     else if (eagle > dl || toDl <= 0 || fill18 > 0.8) status = { key: 'risk', label: 'At risk', cls: 'danger' };
     else if (r < expected) status = { key: 'slow', label: 'Behind typical pace', cls: 'warning' };
@@ -470,6 +474,7 @@
       const vt = velTxt(velocity);
       status.reason = eagle > dl ? `Earliest Eagle ${fmt(eagle)} is after the 18th birthday; ${chain}.`
         : `Velocity needed ${vt} vs the ${velTo} (${critical} days of work ÷ ${velDays} days)${vsDl ? ` — measured against 18 because the average age (${NORM()}) is ${toBench > 0 ? 'under 6 months away' : 'past'}` : ''}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
+      if (status.key === 'aged') status.reason = `Turned 18 on ${fmt(dl)}. Scouts BSA advancement ends at 18, so Eagle can no longer be earned. Only exception: if every requirement except the board of review was finished before the 18th birthday, the board can still be held (normally within 3 months; talk to the council). Scouts with disabilities may apply for an extension.`;
       if (status.key === 'slow') status.reason = `A typical scout this age holds ${RANKS[expected]}; this scout holds ${RANKS[r]}. ` + status.reason;
       if (status.key === 'inactive') status.reason = `No dated activity in the report for ${Math.floor(idle / 30.44)} months (last ${fmt(lastAct)}); the scout may still be active if TroopMaster is not up to date. The projection below assumes steady work starting today. ` + status.reason;
     } else status.reason = '';
@@ -486,10 +491,12 @@
   }
   const reasonHtml = (st) => st.reason ? `<div class="small text-body-secondary status-reason">${st.reason}</div>` : '';
 
+  const agedHtml = (o) => `<div class="alert alert-secondary mb-0"><strong>Aged out.</strong> ${o.status.reason}</div>`;
   function warnings(o) {
     const W2 = [], r = o.r, t = o.t, rd = (k) => parse(state.rankDates[k]);
     const push = (cls, html) => W2.push({ cls, html });
     if (r >= 7) return W2;
+    if (o.status.key === 'aged') return W2;
     if (r >= 4 && r <= 6 && !rd(r)) push('warning', `No date for ${RANKS[r]}, so the projection assumes it was earned today and counts the full ${RULES[r + 1].tenure} months in rank from now. Add the ${RANKS[r]} date on Your Data for a sharper projection.`);
     if (r === 4) { const d = addMonths(rd(4) || t, 4); push('info', `Star needs 4 months as First Class; earliest Star date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
     if (r === 5) { const d = addMonths(rd(5) || t, 6); push('info', `Life needs 6 months as Star; earliest Life date is <strong>${fmt(d < t ? t : d)}</strong>.`); }
@@ -524,6 +531,7 @@
     const box = $('#ontrack');
     const o = onTrack();
     if (!o) { box.innerHTML = '<p>Enter a birthday in <strong>Your Data</strong> to see how you compare with the norm.</p>'; return; }
+    if (o.status.key === 'aged') { box.innerHTML = agedHtml(o); return; }
     const v = o.velocity;
     const vTxt = velTxt(v);
     const pos = Math.min(100, (isFinite(v) ? v : 2) / 2 * 100);
@@ -559,7 +567,7 @@
       <p class="small"><strong>Lower is better.</strong> Velocity needed is how hard the scout has to push to reach Eagle by age ${NORM()}, the average Eagle age (set in the header): the least work left (badges, time in rank, project) ÷ the days left. At 0.5 there is twice the time needed, so there is room for school, sports and breaks. At 1.0 the scout must keep working at the fastest pace the rules allow, with no breaks. Above 1.0 the average age can't be met, but 18 still may be. It measures time left at the minimum allowed pace, not progress made, so the status also checks the scout's rank against the typical pace for their age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
     applyDataStyles(box);
   }
-  function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12) + 'm'; }
+  function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12 ? (m % 12) + 'm' : ''); }
 
   function buildWeights() {
     const rows = Object.keys(DEFAULT_WEIGHTS).filter((n) => n !== 'Citizenship in Society').map((n) => `<tr><td>${n}</td><td><input type="number" min="0" max="365" class="form-control form-control-sm w-input" data-name="${n}" value="${W(n)}"></td></tr>`).join('');
@@ -699,7 +707,7 @@
     let ageTxt = '', gradeWarn = '';
     if (bd) {
       const a = age(bd);
-      ageTxt = a.y < 0 || bd > t ? 'That date is in the future.' : `Age ${a.y} years ${a.m} months. 18th birthday: ${fmt(dl)}.`;
+      ageTxt = a.y < 0 || bd > t ? 'That date is in the future.' : `Age ${yearsMonths(a)}. 18th birthday: ${fmt(dl)}.`;
       if (state.grade) {
         const diff = a.y - +state.grade;
         if (diff >= 8) gradeWarn = 'That grade looks low for this age — double-check it.';
@@ -740,7 +748,7 @@
       else if (dl <= t) out.push(r >= 7 ? '<p>Eagle Scout earned — congratulations!</p>' : '<p>The 18th birthday has passed, so Eagle can no longer be earned (except under special disability provisions).</p>');
       else {
         const left = monthsBetween(t, dl);
-        out.push(`<p>You are <strong>${a.y} years ${a.m} months</strong> old with <strong>${ymText(left)}</strong> until your 18th birthday (${fmt(dl)}).</p>`);
+        out.push(`<p>You are <strong>${yearsMonths(a)}</strong> old with <strong>${ymText(left)}</strong> until your 18th birthday (${fmt(dl)}).</p>`);
       }
     }
     out.push(`<p>Current rank: <strong>${RANKS[r]}</strong>.${r < 7 ? ' Next: <strong>' + RANKS[r + 1] + '</strong>.' : ''}</p>`);
@@ -795,10 +803,11 @@
   function renderFacts(r, c) {
     const t = today(), bd = parse(state.birthday), rd = (k) => parse(state.rankDates[k]);
     const o = onTrack();
-    const proj = r < 7 && bd ? projection() : null;
+    const aged = o && o.status.key === 'aged';
+    const proj = r < 7 && bd && !aged ? projection() : null;
     const projDate = (k) => { if (!proj) return null; const p = proj.pts.find((x) => x.y === k); return p ? p.x : null; };
     const earliestFor = (k) => {
-      if (!o) return null;
+      if (!o || aged) return null;
       if (k <= 6) { const p = o.rankParts.find((x) => x.rank === RANKS[k]); return p ? p.date : null; }
       return o.lifeTenureEnd < t ? t : o.lifeTenureEnd;
     };
@@ -815,7 +824,8 @@
     const n = Math.min(7, r + 1), rule = RULES[n];
     const item = (ok, html) => `<li class="${ok ? 'ok' : ''}"><span class="tick">${ok ? '✔' : '○'}</span><span>${html}</span></li>`;
     let card;
-    if (r >= 7) {
+    if (aged) card = agedHtml(o);
+    else if (r >= 7) {
       card = `<div class="text-center my-3">${icon('Eagle', 'rank-icon huge')}<h2 class="h4 mt-2">Eagle Scout</h2><p>Earned ${fmt(rd(7))}${bd && rd(7) ? ' at age ' + ageAt(rd(7)) : ''}.</p></div>`;
     } else {
       const since = rd(r);
@@ -875,6 +885,7 @@
   function renderWhatIf() {
     const out = $('#whatif-out'), sl = $('#whatif');
     const base = onTrack();
+    if (base && base.status.key === 'aged') { sl.disabled = true; $('#whatif-val').textContent = ''; out.innerHTML = 'Aged out: Eagle can no longer be earned.'; return; }
     if (!base || base.r >= 7) { sl.disabled = true; $('#whatif-val').textContent = ''; out.innerHTML = base ? 'Eagle earned.' : 'Enter a birthday in Your Data to try this.'; return; }
     sl.disabled = false;
     if (whatIf === null) {
@@ -977,9 +988,10 @@
     const typical = bd ? typicalLine(bd) : [{ x: +scoutDate, y: 1 }];
     const cur = new Date(typical[typical.length - 1].x);
     const proj = projection();
+    if (dl && dl <= t && r < 7) proj.pts = proj.pts.slice(0, 1); // aged out: no projection past 18
     const projPts = proj.pts.map((p) => ({ x: +p.x, y: p.y }));
     const xmin = addMonths(scoutDate, -3);
-    const xmax = new Date(Math.max(+dl, +proj.eagle, +cur) + 90 * DAY_MS);
+    const xmax = new Date(Math.max(+dl, proj.pts.length > 1 ? +proj.eagle : 0, +cur, +t) + 90 * DAY_MS);
 
     upsert('rankChart', {
       type: 'line',
