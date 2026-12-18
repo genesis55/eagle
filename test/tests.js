@@ -83,6 +83,7 @@
     check('Fake report: 3 scouts read', S.length === 3, S.length);
     const z = by('Testwood'), j = by('Sample'), r = by('Example');
     check('Testwood: Life, 16 badges, 11/13 Eagle-required', z && z.state.rank === 6 && z.total === 16 && z.eagleCount === 11, z && `${z.state.rank} ${z.total} ${z.eagleCount}`);
+    check('Testwood: 16/21 toward Eagle, no extra electives', z && z.toward === 16 && z.extra === 0, z && `${z.toward} +${z.extra}`);
     check('Testwood: Citizenship in Society kept, 4 other badges', z && z.state.eagleMB.d && +z.state.otherMB === 4, z && `${!!z.state.eagleMB.d} ${z.state.otherMB}`);
     check('Sample: First Class, 3 badges, 2/13', j && j.state.rank === 4 && j.total === 3 && j.eagleCount === 2, j && `${j.state.rank} ${j.total} ${j.eagleCount}`);
     check('Example: No Rank, no badges', r && r.state.rank === 0 && r.total === 0, r && `${r.state.rank} ${r.total}`);

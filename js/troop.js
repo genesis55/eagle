@@ -179,13 +179,15 @@
 
   function analyse(s) {
     const r = E.computeFor(s.state);
+    // Badges that count toward Eagle's 21 (13 required + up to 8 others), and electives beyond the 8
+    s.toward = Math.min(r.c.towardEagle, 21); s.extra = Math.max(0, r.c.other + r.c.cis - 8);
     s.status = r.o ? r.o.status : { key: 'none', label: '–', cls: 'secondary' };
     s.eagleDate = r.o ? r.o.eagle : null;
     s.eagleVel = r.o && r.o.r < 7 && isFinite(r.o.velocity) ? r.o.velocity : null; s.velVsDl = r.o && r.o.vsDl;
     s.turns18 = new Date(s.dob.getFullYear() + 18, s.dob.getMonth(), s.dob.getDate());
     // 18 and over: out of the program, so not "at risk". All requirements done → a board may still be pending.
     if (s.state.rank < 7 && s.turns18 <= E.today()) {
-      const ready = s.state.rank >= 6 && s.total >= 21 && s.eagleCount >= 13;
+      const ready = s.state.rank >= 6 && s.toward >= 21 && s.eagleCount >= 13;
       s.status = ready ? { key: 'aged', label: 'Aged out – check board', cls: 'secondary' } : { key: 'aged', label: 'Aged out', cls: 'secondary' };
       s.eagleDate = null; s.eagleVel = null;
     }
@@ -228,7 +230,7 @@
   const daysAgo = (d) => (d ? Math.floor((E.today() - d) / DAY) : Infinity);
   const COLS = [
     ['name', 'Name'], ['patrol', 'Patrol'], ['age', 'Age'], ['grade', 'Grade*'], ['rank', 'Rank'],
-    ['total', 'MB'], ['eagleCount', 'Eagle req.'], ['eagleVel', 'Velocity needed'], ['last', 'Last activity'],
+    ['toward', 'MB to Eagle'], ['eagleCount', 'Eagle req.'], ['eagleVel', 'Velocity needed'], ['last', 'Last activity'],
     ['eagleDate', 'Earliest Eagle'], ['status', 'Status'],
   ];
   const TIPS = {
@@ -237,7 +239,7 @@
     age: 'Age as printed in the report.',
     grade: 'Estimated school grade from the birthday, using a Sep 1 cutoff. Not in the report, so it may be off by one.',
     rank: 'Current rank and the date it was earned.',
-    total: 'All merit badges earned: Eagle-required and electives together. Eagle needs 21.',
+    toward: 'Merit badges that count toward Eagle\'s 21: the Eagle-required ones plus up to 8 others. "+N extra" is electives beyond the 8 (they count for Star and Life, not for Eagle). Hover a number for the total earned.',
     eagleCount: 'Eagle-required badges done, out of the 13 needed. Citizenship in Society (discontinued in 2026) is not counted here but, if earned, still counts toward the 21 and toward Star and Life. An either/or group (like Emergency Prep or Lifesaving) counts once.',
     eagleVel: () => `Lower is better. The least work left (badges, time in rank, project) divided by the days left to the average Eagle age (${E.NORM()}). Under 1.0 leaves room for breaks; above 1.0 means rushing. "vs 18" means it is measured to the 18th birthday because the average age is under 6 months away or past.`,
     last: 'Latest dated entry in the report (rank, badge or requirement). Red if 90+ days ago. Eagle project work has no dates, and the report may be out of date if TroopMaster is not kept current.',
@@ -276,7 +278,7 @@
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
       return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
         <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
-        <td>${s.total}</td><td>${s.eagleCount}/13</td><td>${s.inactive ? '–' : s.eagleVel != null ? E.velTxt(s.eagleVel) + (s.velVsDl ? ' vs 18' : '') : 'past 18'}</td>
+        <td title="${s.total} earned">${s.toward}/21${s.extra ? `<div class="small text-success">+${s.extra} extra</div>` : ''}</td><td>${s.eagleCount}/13</td><td>${s.inactive ? '–' : s.eagleVel != null ? E.velTxt(s.eagleVel) + (s.velVsDl ? ' vs 18' : '') : 'past 18'}</td>
         <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
@@ -303,7 +305,7 @@
       if (r < 4 || r > 6) return;
       const since = E.parse(s.state.rankDates[r]); if (!since) return;
       const need = E.RULES[r + 1], done = E.addMonths(since, need.tenure);
-      const badgesOk = Math.min(s.total, 21) >= need.mb && s.eagleCount + (r + 1 < 7 && s.state.eagleMB.d ? 1 : 0) >= need.emb;
+      const badgesOk = (r + 1 === 7 ? s.toward : s.total) >= need.mb && s.eagleCount + (r + 1 < 7 && s.state.eagleMB.d ? 1 : 0) >= need.emb;
       if (r === 6 && badgesOk) project.push({ s, d: done, note: s.state.project >= 3 ? 'project done: ready for Eagle board' : done <= t ? 'Life time done' : 'Life time done ' + fmt(done) });
       else if (done <= t && badgesOk) ready.push({ s, d: done, note: `for ${E.RANKS[r + 1]}` });
       else if (done > t && done <= soon60) ending.push({ s, d: done, note: `${E.RANKS[r + 1]} time done ${fmt(done)}${badgesOk ? ', badges in' : ', still needs badges'}` });
