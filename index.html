@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=84" rel="stylesheet">
+  <link href="css/style.css?v=90" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -68,7 +68,7 @@
           <div class="col-12 col-md-4"><input type="search" class="form-control form-control-sm" id="t-search" placeholder="Search by name or patrol"></div>
           <div class="col-6 col-md-2"><select class="form-select form-select-sm" id="t-status"><option value="">All statuses</option></select></div>
           <div class="col-6 col-md-2"><select class="form-select form-select-sm" id="t-rank"><option value="">All ranks</option></select></div>
-          <div class="col-6 col-md-2"><div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="t-inactive"><label class="form-check-label small" for="t-inactive">No activity 90+ days</label></div><div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="t-aged"><label class="form-check-label small" for="t-aged">Show aged out (18+)</label></div></div>
+          <div class="col-6 col-md-2"><div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="t-inactive"><label class="form-check-label small" for="t-inactive">Nothing new in 90+ days</label></div><div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="t-aged"><label class="form-check-label small" for="t-aged">Show aged out (18+)</label></div></div>
           <div class="col-6 col-md-2"><select class="form-select form-select-sm" id="t-size"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></div>
         </div>
         <div class="table-responsive">
@@ -350,7 +350,7 @@
           <div class="card"><div class="card-body">
             <h2 class="h5">Your rank timeline</h2>
             <div class="table-responsive">
-              <table class="table table-sm small align-middle mb-1">
+              <table class="facts-tbl table table-sm small align-middle mb-1">
                 <thead><tr><th>Rank</th><th>Date earned</th><th>Age</th><th>Time taken</th><th>Typical</th><th>vs. typical</th></tr></thead>
                 <tbody id="facts-table"></tbody>
               </table>
@@ -394,8 +394,8 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=84"></script>
-  <script src="js/troop.js?v=84"></script>
-  <script src="js/stats.js?v=84"></script>
+  <script src="js/app.js?v=90"></script>
+  <script src="js/troop.js?v=90"></script>
+  <script src="js/stats.js?v=90"></script>
 </body>
 </html>

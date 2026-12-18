@@ -159,3 +159,18 @@ img.off { filter: grayscale(1); opacity: .35; }
   .pp-foot p { margin: 0 0 3pt; }
 }
 @media print { .pp-sub { font-style: normal !important; font-size: 8.5pt !important; } .pp-sub .text-success { color: #146c43 !important; } }
+
+/* Phones: the roster becomes one card per scout; the header intro is shortened */
+@media (max-width: 575px) {
+  .roster thead { display: none; }
+  .roster, .roster tbody, .roster tr, .roster td { display: block; width: 100%; }
+  .roster tr { border: 1px solid var(--bs-border-color); border-radius: .5rem; margin-bottom: .5rem; padding: .35rem .6rem; }
+  .roster td { border: 0; padding: .1rem 0 !important; display: flex; justify-content: flex-end; gap: .4rem; text-align: right; }
+  .roster td::before { content: attr(data-label); color: var(--bs-secondary-color); text-align: left; flex: none; margin-right: auto; }
+  .roster td:first-child { font-size: 1rem; font-weight: 600; text-align: left; justify-content: flex-start; }
+  .roster td:first-child::before { content: none; }
+  .roster td > div { display: inline; }
+  .roster td[data-label="Patrol"], .roster td[data-label="Grade"] { display: none; }
+  header .intro { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: .9rem; }
+}
+@media (max-width: 575px) { .facts-tbl th:nth-child(4), .facts-tbl td:nth-child(4), .facts-tbl th:nth-child(5), .facts-tbl td:nth-child(5) { display: none; } }

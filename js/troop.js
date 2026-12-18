@@ -230,7 +230,7 @@
   const daysAgo = (d) => (d ? Math.floor((E.today() - d) / DAY) : Infinity);
   const COLS = [
     ['name', 'Name'], ['patrol', 'Patrol'], ['age', 'Age'], ['grade', 'Grade*'], ['rank', 'Rank'],
-    ['toward', 'MB to Eagle'], ['eagleCount', 'Eagle req.'], ['eagleVel', 'Velocity needed'], ['last', 'Last activity'],
+    ['toward', 'Badges toward Eagle'], ['eagleCount', 'Eagle-required'], ['eagleVel', 'Velocity needed'], ['last', 'Last activity'],
     ['eagleDate', 'Earliest Eagle'], ['status', 'Status'],
   ];
   const TIPS = {
@@ -241,9 +241,9 @@
     rank: 'Current rank and the date it was earned.',
     toward: 'Merit badges that count toward Eagle\'s 21: the Eagle-required ones plus up to 8 others. "+N extra" is electives beyond the 8 (they count for Star and Life, not for Eagle). Hover a number for the total earned.',
     eagleCount: 'Eagle-required badges done, out of the 13 needed. Citizenship in Society (discontinued in 2026) is not counted here but, if earned, still counts toward the 21 and toward Star and Life. An either/or group (like Emergency Prep or Lifesaving) counts once.',
-    eagleVel: () => `Lower is better. The least work left (badges, time in rank, project) divided by the days left to the average Eagle age (${E.NORM()}). Under 1.0 leaves room for breaks; above 1.0 means rushing. "vs 18" means it is measured to the 18th birthday because the average age is under 6 months away or past.`,
+    eagleVel: () => `How much of the time left the work left needs. 0.5 means the work fills half the time left: room for breaks. Over 1.0 means it no longer fits. Measured to the average Eagle age (${E.NORM()}), or to the 18th birthday ("vs 18") once that age is less than 6 months away or past. Lower is better.`,
     last: 'Latest dated entry in the report (rank, badge or requirement). Red if 90+ days ago. Eagle project work has no dates, and the report may be out of date if TroopMaster is not kept current.',
-    eagleDate: 'Earliest likely Eagle date if the scout works steadily from today at the pace the rules allow.',
+    eagleDate: 'The earliest Eagle date if the scout works with no breaks: badges keep moving and each rank comes as soon as its minimum time allows. The same date as on that scout\'s On Track tab.',
     status: 'Ahead / On track / Behind average age: compared with the average Eagle age. Behind typical pace: rank is below where a typical scout this age is. At risk: may not finish by 18. No recent activity: no dated entries for 12+ months. Aged out: 18 or older.',
   };
   const tip = (k) => { const t = typeof TIPS[k] === 'function' ? TIPS[k]() : TIPS[k]; return t ? `<button type="button" class="info-tip" data-bs-toggle="tooltip" aria-label="About this column" data-bs-title="${esc(t)}">i</button>` : ''; };
@@ -282,7 +282,8 @@
         <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
-    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · Velocity needed = least work left (badges, time in rank, project) ÷ time left to the average Eagle age, ${E.NORM()}; lower is better (under 1.0 leaves slack, above 1.0 means rushing); "vs 18" = measured to the 18th birthday because the average age is under 6 months away or past`;
+    document.querySelectorAll('#t-body tr[data-i]').forEach((tr) => [...tr.cells].forEach((td, i) => { td.dataset.label = COLS[i][1].replace('*', ''); }));
+    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · click a name for the full dashboard · * grade estimated from the birthday · hover the i next to a column title for what it means`;
     const btn = (p, label, dis, act) => `<li class="page-item ${dis ? 'disabled' : ''} ${act ? 'active' : ''}"><a class="page-link" href="#" data-p="${p}">${label}</a></li>`;
     let h = btn(page - 1, '‹', page === 0);
     for (let p = 0; p < pages; p++) if (pages <= 7 || Math.abs(p - page) <= 2 || p === 0 || p === pages - 1) h += btn(p, p + 1, false, p === page);
@@ -293,7 +294,7 @@
   function renderSummary() {
     const by = (f) => scouts.reduce((m, s) => { const k = f(s); m[k] = (m[k] || 0) + 1; return m; }, {});
     const active = scouts.filter((s) => !s.inactive);
-    const st = active.reduce((m, s) => { m[s.status.label] = (m[s.status.label] || 0) + 1; return m; }, {}), rk = by((s) => E.RANKS[s.state.rank]);
+    const st = active.filter((s) => s.state.rank < 7 && s.status.key !== 'aged').reduce((m, s) => { m[s.status.label] = (m[s.status.label] || 0) + 1; return m; }, {}), rk = by((s) => E.RANKS[s.state.rank]);
     const stale = active.filter((s) => daysAgo(s.last) >= 90).length;
     const eagles = scouts.filter((s) => s.state.rank >= 7).length, aged = scouts.filter((s) => s.status.key === 'aged').length;
     const soon = scouts.filter((s) => s.state.rank < 7 && s.turns18 > E.today()).sort((a, b) => a.turns18 - b.turns18).slice(0, 5);
@@ -318,8 +319,8 @@
       (waiting ? `<div class="small text-body-secondary mt-1">${waiting} more have finished their time in rank but still need merit badges.</div>` : '');
     $('#troop-summary').innerHTML = `
       <div class="row g-3">
-        <div class="col-md-4"><h3 class="h6">${active.length} active scouts by status</h3>${Object.entries(st).map(([k, v]) => `<span class="sum-chip">${k}: <strong>${v}</strong></span>`).join('')}
-          <div class="small mt-1"><span class="text-danger">${stale}</span> active with no activity in 90+ days</div>
+        <div class="col-md-4"><h3 class="h6">${Object.values(st).reduce((a, b) => a + b, 0)} scouts working toward Eagle, by status</h3>${Object.entries(st).map(([k, v]) => `<span class="sum-chip">${k}: <strong>${v}</strong></span>`).join('')}
+          <div class="small mt-1"><span class="text-danger">${stale}</span> of them with nothing new in the report for 90+ days</div>
           <div class="small text-body-secondary">Not counted: ${eagles} Eagle${eagles === 1 ? '' : 's'}, ${aged} aged out (18+)</div></div>
         <div class="col-md-4"><h3 class="h6">By rank</h3>${E.RANKS.filter((r) => rk[r]).map((r) => `<span class="sum-chip">${r}: <strong>${rk[r]}</strong></span>`).join('')}</div>
         <div class="col-12 coming-up"><h3 class="h6 mb-1">Coming up <span class="small fw-normal text-body-secondary">· active scouts with a dated First Class, Star or Life</span></h3>${upList}</div>
