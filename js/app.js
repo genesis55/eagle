@@ -254,7 +254,7 @@
     $('#kpi-mb-rate').textContent = left ? `${left} more for Eagle` : '';
     const o = onTrack();
     if (!o) { $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
-    $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : (o.toBench > 0 && isFinite(o.velocity) ? velTxt(o.velocity) : 'past ' + NORM());
+    $('#kpi-vel').textContent = o.r >= 7 ? 'Done' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '');
     pill('kpi-vel-pill', o.status.label, o.status.cls);
     box('kpi-vel-box', o.status.key === 'done' || o.status.key === 'ahead' || o.status.key === 'on');
   }
@@ -322,7 +322,10 @@
     const critical = r >= 7 ? 0 : Math.max(rankDays, badgeDays) + BOARD_DAYS;
     const eagle = r >= 7 ? (rd(7) || t) : new Date(+t + critical * DAY_MS);
     const toBench = daysBetween(t, bm), toDl = daysBetween(t, dl);
-    const velocity = r >= 7 ? 0 : (toBench > 0 ? critical / toBench : Infinity);
+    // Within 6 months of the average age (or past it) that date stops being a useful target: measure against the 18th birthday.
+    const vsDl = toBench < 183;
+    const velDays = vsDl ? toDl : toBench, velTo = vsDl ? '18th birthday' : 'age ' + NORM();
+    const velocity = r >= 7 ? 0 : (velDays > 0 ? critical / velDays : Infinity);
     let status;
     // At risk is judged against the 18th birthday; the other labels against the average-age norm.
     const fill18 = r >= 7 ? 0 : (toDl > 0 ? critical / toDl : Infinity);
@@ -335,6 +338,7 @@
     else if (idle >= 365 && missing.length) status = { key: 'inactive', label: 'No recent activity', cls: 'secondary' };
     else if (eagle > dl || toDl <= 0 || fill18 > 0.8) status = { key: 'risk', label: 'At risk', cls: 'danger' };
     else if (r < expected) status = { key: 'slow', label: 'Behind typical pace', cls: 'warning' };
+    else if (vsDl) status = eagle <= bm ? { key: 'on', label: 'On track', cls: 'primary' } : { key: 'behind', label: 'Behind the norm, OK for 18', cls: 'warning' };
     else if (velocity < 0.8) status = { key: 'ahead', label: 'Ahead of the norm', cls: 'success' };
     else if (velocity <= 1.0) status = { key: 'on', label: 'On track', cls: 'primary' };
     else status = { key: 'behind', label: 'Behind the norm, OK for 18', cls: 'warning' };
@@ -347,11 +351,11 @@
         : `rank chain sets the pace: ${o_lifeTxt(r, lifeTenureEnd, projDays, t)}`;
       const vt = velTxt(velocity);
       status.reason = eagle > dl ? `Projected ${fmt(eagle)} is after the 18th birthday; ${chain}.`
-        : `${toBench > 0 ? `Velocity needed ${vt} vs ${NORM()} (${critical} days of work ÷ ${toBench} days)` : `${NORM()} norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
+        : `Velocity needed ${vt} vs the ${velTo} (${critical} days of work ÷ ${velDays} days)${vsDl ? ` — measured against 18 because the average age (${NORM()}) is ${toBench > 0 ? 'under 6 months away' : 'past'}` : ''}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
       if (status.key === 'slow') status.reason = `A typical scout this age holds ${RANKS[expected]}; this scout holds ${RANKS[r]}. ` + status.reason;
       if (status.key === 'inactive') status.reason = `No dated activity in the report for ${Math.floor(idle / 30.44)} months (last ${fmt(lastAct)}); the scout may still be active if TroopMaster is not up to date. The projection below assumes steady work starting today. ` + status.reason;
     } else status.reason = '';
-    return { t, bm, dl, toBench, toDl, rankParts, lifeDate, lifeTenureEnd, projectEnd, projDays, rankDays, rankEnd,
+    return { vsDl, velDays, velTo, t, bm, dl, toBench, toDl, rankParts, lifeDate, lifeTenureEnd, projectEnd, projDays, rankDays, rankEnd,
       missing, par, sum, longest, badgeDays, critical, eagle, velocity, status, r };
   }
 
@@ -413,7 +417,7 @@
         <li><strong>Badge chain: ${o.badgeDays} days.</strong> ${o.missing.length} badges still needed, ${o.sum} difficulty-days in all ÷ ${o.par} worked at once
           = ${Math.round(o.sum / o.par)}, but never less than the longest single badge (${o.longest}).</li>
         <li><strong>Remaining work = max(${o.rankDays}, ${o.badgeDays}) + ${BOARD_DAYS} board = ${o.critical} days</strong> → projected Eagle ${fmt(o.eagle)}.</li>
-        <li><strong>Velocity needed = ${o.critical} ÷ ${o.toBench} days to ${NORM()} = ${vTxt}</strong>.</li>
+        <li><strong>Velocity needed = ${o.critical} ÷ ${o.velDays} days to the ${o.velTo} = ${vTxt}</strong>.${o.vsDl ? ' Within 6 months of the average Eagle age, or past it, the 18th birthday is the target.' : ''}</li>
       </ol>`;
     box.innerHTML = `
       <div class="row g-2 mb-3">

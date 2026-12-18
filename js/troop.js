@@ -180,7 +180,7 @@
     const r = E.computeFor(s.state);
     s.status = r.o ? r.o.status : { key: 'none', label: '–', cls: 'secondary' };
     s.eagleDate = r.o ? r.o.eagle : null;
-    s.eagleVel = r.o && r.o.r < 7 && r.o.toBench > 0 && isFinite(r.o.velocity) ? r.o.velocity : null;
+    s.eagleVel = r.o && r.o.r < 7 && isFinite(r.o.velocity) ? r.o.velocity : null; s.velVsDl = r.o && r.o.vsDl;
     s.turns18 = new Date(s.dob.getFullYear() + 18, s.dob.getMonth(), s.dob.getDate());
     // 18 and over: out of the program, so not "at risk". All requirements done → a board may still be pending.
     if (s.state.rank < 7 && s.turns18 <= E.today()) {
@@ -259,11 +259,11 @@
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
       return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
         <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
-        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.inactive ? '–' : s.eagleVel != null ? E.velTxt(s.eagleVel) : 'past ' + E.NORM()}</td>
+        <td>${s.total}</td><td>${s.eagleCount}/14</td><td>${s.inactive ? '–' : s.eagleVel != null ? E.velTxt(s.eagleVel) + (s.velVsDl ? ' vs 18' : '') : 'past 18'}</td>
         <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
-    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · Velocity needed = least work left (badges, time in rank, project) ÷ time left to the average Eagle age, ${E.NORM()}; lower is better (under 1.0 leaves slack, above 1.0 means rushing)`;
+    $('#t-count').textContent = `${view.length} of ${scouts.length} scouts · * grade estimated from birthday (Sep 1 cutoff) · Velocity needed = least work left (badges, time in rank, project) ÷ time left to the average Eagle age, ${E.NORM()}; lower is better (under 1.0 leaves slack, above 1.0 means rushing); "vs 18" = measured to the 18th birthday because the average age is under 6 months away or past`;
     const btn = (p, label, dis, act) => `<li class="page-item ${dis ? 'disabled' : ''} ${act ? 'active' : ''}"><a class="page-link" href="#" data-p="${p}">${label}</a></li>`;
     let h = btn(page - 1, '‹', page === 0);
     for (let p = 0; p < pages; p++) if (pages <= 7 || Math.abs(p - page) <= 2 || p === 0 || p === pages - 1) h += btn(p, p + 1, false, p === page);
