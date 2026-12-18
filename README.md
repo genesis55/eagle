@@ -30,6 +30,10 @@ elsewhere, and no request carries your data.
 
 ## Troop mode (TroopMaster)
 
+To get the report: in TroopMaster open **Reports → Advancement → Individual Progress**,
+click **Select All**, leave every checkbox ticked, click **Generate Report**, then use the PDF
+viewer's **Download** button. (The page shows these steps with screenshots.)
+
 Switch to **Troop** in the header and drop in a TroopMaster *Individual Progress Report*
 PDF. It is parsed in the browser with pdf.js and never uploaded. Emails, phone numbers,
 BSA IDs and counselor names are skipped. The roster is searchable, sortable and paginated;

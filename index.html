@@ -7,7 +7,7 @@
   <title>Eagle Scout Calculator</title>
   <meta name="description" content="Plan and track a scout's path to the Eagle Scout rank: ranks, merit badges, and time left before 18.">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=12" rel="stylesheet">
+  <link href="css/style.css?v=13" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -33,6 +33,18 @@
         <strong>Your privacy.</strong> Your data stays only in this browser on this device. It is never uploaded, sent to a server, or shared, and nobody else, including the site's owner, can see it.
         Troop PDF data is forgotten when you close this tab, unless you choose <em>Remember this troop on this device</em>. Anything remembered is erased automatically after 1 year with no use, and you can erase it any time with <em>Clear my data</em> or <em>Forget troop data</em>. Clearing your browser's site data also erases it.
       </div>
+      <details class="tm-help mb-3">
+        <summary><strong>How to get the Individual Progress Report from TroopMaster</strong></summary>
+        <ol class="small mt-2 mb-0">
+          <li>In TroopMaster, open <strong>Reports → Advancement → Individual Progress</strong>.
+            <img src="img/help/tm-1-menu.jpg" alt="TroopMaster Reports menu with Advancement, then Individual Progress selected" class="help-shot" width="760" height="678" loading="lazy"></li>
+          <li>Click <strong>Select All</strong> so every scout is included, and leave <strong>every checkbox ticked</strong>: advancement summary, remarks, partial MBs, start/last progress dates, counselor, open requirements and remarks. Any sort order works.
+            <img src="img/help/tm-2-select.jpg" alt="Individual Progress Report options: Select All, sort order and all Include checkboxes ticked (scout names blurred)" class="help-shot" width="900" height="576" loading="lazy"></li>
+          <li>Click <strong>Generate Report</strong>. When the PDF appears, click the <strong>Download</strong> button to save it to your computer.
+            <img src="img/help/tm-3-download.jpg" alt="PDF viewer Download button" class="help-shot small-shot" width="390" height="206" loading="lazy"></li>
+          <li>Drop the downloaded <code>IndividualProgressReport-xxxx.pdf</code> in the box below, or click <em>choose a file</em>. It is read on this computer and never uploaded.</li>
+        </ol>
+      </details>
       <label id="drop" class="dropzone" for="ipr-file">
         <input type="file" id="ipr-file" accept="application/pdf,.pdf" hidden>
         <span>Drop the PDF here or <u>choose a file</u></span>
@@ -290,7 +302,7 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=12"></script>
-  <script src="js/troop.js?v=12"></script>
+  <script src="js/app.js?v=13"></script>
+  <script src="js/troop.js?v=13"></script>
 </body>
 </html>
