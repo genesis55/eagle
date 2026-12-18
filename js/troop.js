@@ -271,7 +271,7 @@
     page = Math.min(page, pages - 1);
     $$('#t-head [data-bs-toggle="tooltip"]').forEach((el) => bootstrap.Tooltip.getInstance(el)?.dispose());
     $('#t-head').innerHTML = COLS.map(([k, n]) => `<th data-k="${k}"><span class="text-nowrap">${n}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}${tip(k)}</span></th>`).join('');
-    $$('#t-head [data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el, { trigger: 'hover focus click', container: 'body' }));
+    $$('#t-head [data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el, { trigger: 'hover focus', container: 'body' }));
     $('#t-body').innerHTML = view.slice(page * size, page * size + size).map((s, j) => {
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
       return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>

@@ -515,7 +515,13 @@
       setAvgAge(v >= 14 && v < 18 ? v : NORM_DEFAULT); syncNorm(); render();
       document.dispatchEvent(new Event('eagle:norm'));
     });
-    $$('[data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el, { trigger: 'hover focus click' }));
+    $$('[data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el, { trigger: 'hover focus' }));
+    // One tip at a time; close on scroll, Esc or a tap elsewhere.
+    const hideTips = (except) => $$('[data-bs-toggle="tooltip"]').forEach((el) => { if (el !== except) bootstrap.Tooltip.getInstance(el)?.hide(); });
+    document.addEventListener('show.bs.tooltip', (e) => hideTips(e.target));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideTips(); document.activeElement?.blur(); } });
+    window.addEventListener('scroll', () => hideTips(), { passive: true });
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.info-tip')) { hideTips(); if (document.activeElement?.classList.contains('info-tip')) document.activeElement.blur(); } });
     $('#goto-mb').addEventListener('click', (e) => { e.preventDefault(); bootstrap.Tab.getOrCreateInstance($('[data-bs-target="#tab-badges"]')).show(); });
     $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
     $('#clear-btn').addEventListener('click', () => {
