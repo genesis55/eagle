@@ -273,12 +273,13 @@
     const toBench = daysBetween(t, bm), toDl = daysBetween(t, dl);
     const velocity = r >= 7 ? 0 : (toBench > 0 ? critical / toBench : Infinity);
     let status;
+    // At risk is judged against the 18th birthday; the other labels against the 17y1m norm.
+    const fill18 = r >= 7 ? 0 : (toDl > 0 ? critical / toDl : Infinity);
     if (r >= 7) status = { key: 'done', label: 'Eagle earned', cls: 'success' };
-    else if (eagle > dl || toDl <= 0) status = { key: 'risk', label: 'At risk', cls: 'danger' };
+    else if (eagle > dl || toDl <= 0 || fill18 > 0.8) status = { key: 'risk', label: 'At risk', cls: 'danger' };
     else if (velocity < 0.8) status = { key: 'ahead', label: 'Ahead of the norm', cls: 'success' };
     else if (velocity <= 1.0) status = { key: 'on', label: 'On track', cls: 'primary' };
-    else if (velocity <= 1.25) status = { key: 'behind', label: 'Behind the norm, OK for 18', cls: 'warning' };
-    else status = { key: 'risk', label: 'At risk', cls: 'danger' };
+    else status = { key: 'behind', label: 'Behind the norm, OK for 18', cls: 'warning' };
     // Why: one line shown under every status badge
     if (r < 7) {
       const embLeft = BADGES.filter(([l]) => !state.eagleMB[l]).length;
@@ -288,7 +289,7 @@
         : `rank chain sets the pace: ${o_lifeTxt(r, lifeTenureEnd, projDays, t)}`;
       const vt = isFinite(velocity) ? velocity.toFixed(2) : '∞';
       status.reason = eagle > dl ? `Projected ${fmt(eagle)} is after the 18th birthday; ${chain}.`
-        : `Velocity ${vt} (${critical} days of work ÷ ${toBench} days to 17y1m); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
+        : `${toBench > 0 ? `Velocity ${vt} vs 17y1m (${critical} days of work ÷ ${toBench} days)` : `17y1m norm already passed; ${critical} days of work left`}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
     } else status.reason = '';
     // Actual pace vs needed pace, in % of total Eagle work per month
     const joined = rd(1) || new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate());
@@ -365,8 +366,8 @@
         <span class="badge text-bg-${o.status.cls}" id="ot-status">${o.status.label}</span></div>
       ${reasonHtml(o.status)}
       <div class="gauge" role="img" aria-label="Velocity ${vTxt}"><div class="gauge-mark" style="left:${pos}%"></div></div>
-      <div class="gauge-scale small text-body-secondary"><span style="left:0">0</span><span style="left:40%">0.8</span><span style="left:50%">1.0</span><span style="left:62.5%">1.25</span><span style="left:100%">2+</span></div>
-      <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind norm 1.0–1.25</span> · <span class="text-danger">At risk &gt; 1.25 or past 18</span></div>
+      <div class="gauge-scale small text-body-secondary"><span style="left:0">0</span><span style="left:40%">0.8</span><span style="left:50%">1.0</span><span style="left:100%">2+</span></div>
+      <div class="small mb-3"><span class="text-success">Ahead &lt; 0.8</span> · <span class="text-primary">On track 0.8–1.0</span> · <span class="text-warning-emphasis">Behind the norm &gt; 1.0</span> · <span class="text-danger">At risk: work left is more than 80% of the days to 18, or Eagle would land past 18</span></div>
       <div class="row g-2 mb-3">
         ${card('Your pace so far', o.pace.actual.toFixed(1) + '%/mo', 'work done ÷ time since joining')}
         ${card('Pace needed', isFinite(o.pace.needed) ? o.pace.needed.toFixed(1) + '%/mo' : '–', 'work left ÷ time to 17y1m')}
@@ -376,7 +377,7 @@
       <h3 class="h6 mt-3">How the score works</h3>
       <p class="small mb-1">Work left is the <em>critical path</em> in days. Time-in-rank and merit badges happen at the same time, so the longer of the two chains sets the date; adding them would double-count the overlap.</p>
       ${breakdown}
-      <p class="small">Velocity is work left ÷ days left until 17 years 1 month, the average Eagle age. 1.0 means you'd finish exactly at the average age.</p>`;
+      <p class="small">Velocity is work left ÷ days left until 17 years 1 month, the average Eagle age. 1.0 means you'd finish exactly at the average age. "At risk" is judged separately against the hard deadline: work left above 80% of the days to the 18th birthday, or a projection past it.</p>`;
   }
   function ageAt(d) { const bd = parse(state.birthday); let m = (d.getFullYear() - bd.getFullYear()) * 12 + d.getMonth() - bd.getMonth(); if (d.getDate() < bd.getDate()) m--; return Math.floor(m / 12) + 'y' + (m % 12) + 'm'; }
 
