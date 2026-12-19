@@ -83,9 +83,20 @@
     const st = E.current().state; delete st.name;
     const base = location.origin + location.pathname;
     const pc = code !== undefined ? code : passcode();
-    if (pc === null) return base + '#d=' + toB64(JSON.stringify(st));
+    // Links are compressed and use only letters, digits, - and _ after "#z" / "#p": message apps (iMessage)
+    // stop the clickable part at "=", so the older #d= / #e= links broke when texted. Old links still open.
+    const json = JSON.stringify(st), z = await deflate(json);
+    if (pc === null) return z ? base + '#z' + bytesB64(z) : base + '#d=' + toB64(json);
     if (pc.length < 6) { msg('Choose a passcode of at least 6 characters.', true); $('#lock-code')?.focus(); return null; }
-    return base + '#e=' + await encrypt(JSON.stringify(st), pc);
+    return z ? base + '#p' + await encrypt(z, pc) : base + '#e=' + await encrypt(new TextEncoder().encode(json), pc);
+  }
+  // deflate-raw with the browser's built-in CompressionStream (null where it is missing: older browsers)
+  async function deflate(text) {
+    if (!window.CompressionStream) return null;
+    try { return new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch (e) { return null; }
+  }
+  async function inflate(u8) {
+    return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
   }
   const bytesB64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const b64Bytes = (b) => Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -93,20 +104,19 @@
     const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(pc), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
-  async function encrypt(text, pc) {
+  async function encrypt(bytes, pc) {
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFrom(pc, salt), new TextEncoder().encode(text)));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFrom(pc, salt), bytes));
     const all = new Uint8Array(28 + ct.length); all.set(salt); all.set(iv, 16); all.set(ct, 28);
     return bytesB64(all);
   }
   async function decrypt(b, pc) {
     const all = b64Bytes(b);
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, await keyFrom(pc, all.slice(0, 16)), all.slice(28));
-    return new TextDecoder().decode(pt);
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, await keyFrom(pc, all.slice(0, 16)), all.slice(28)));
   }
   async function familyMessage(code) {
     const link = await shareLink(code); if (!link) return null;
-    const locked = link.includes('#e=');
+    const locked = /#(e=|p)/.test(link);
     return { subject: 'Eagle Scout progress and plan',
       body: `Here is your scout's Eagle Scout progress and plan from the Eagle Scout Calculator, from our latest troop report. Open the link to see it in your browser; the details travel inside the link, not through a website, so please don't forward it.${locked ? ' It is protected: you will need the passcode I give you separately.' : ''}\n\n${link}\n\nIt is a snapshot: I will send a new link after the next report.` };
   }
@@ -126,17 +136,19 @@
   }
   // Opening a share link (#d=…): load it, then drop it from the address bar
   async function openLink(hash) {
-    if (!hash || !/^#[de]=/.test(hash)) return;
+    const m = /^#(d=|e=|z|p)([A-Za-z0-9_-]+)/.exec(hash || ''); if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
-    if (hash[1] === 'd') {
-      try { load(JSON.parse(fromB64(hash.slice(3))), 'link'); } catch (err) { msg('That link is damaged or incomplete.', true); }
+    const kind = m[1], data = m[2];
+    if (kind === 'd=' || kind === 'z') {
+      try { load(JSON.parse(kind === 'z' ? await inflate(b64Bytes(data)) : fromB64(data)), 'link'); } catch (err) { msg('That link is damaged or incomplete.', true); }
       return;
     }
+    const open = async (pc) => { const b = await decrypt(data, pc); return kind === 'p' ? inflate(b) : new TextDecoder().decode(b); };
     // Passcode link: up to 3 tries
     for (let i = 0; i < 3; i++) {
       const pc = prompt(i ? 'That passcode did not work. Try again:' : 'This link is protected. Enter the passcode you were given:');
       if (pc === null) { msg('Not loaded: the link needs its passcode. Open the link again to retry.', true); return; }
-      try { load(JSON.parse(await decrypt(hash.slice(3), pc)), 'link'); return; } catch (err) { /* wrong passcode */ }
+      try { load(JSON.parse(await open(pc)), 'link'); return; } catch (err) { /* wrong passcode */ }
     }
     msg('The passcode did not match. Ask the person who sent the link.', true);
   }

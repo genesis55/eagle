@@ -107,32 +107,45 @@
     check('Shared data is cleaned: only known badges, dates and ranges', dirty.birthday === '' && dirty.grade === '' && dirty.rank === 7 && !dirty.eagleMB.a && dirty.eagleMB.b && dirty.otherMB === 0 && !Object.keys(dirty.rankDates).length, JSON.stringify(dirty));
     const sample = scout({ birthday: born(14), rank: 4, rankDates: { 4: daysAgo(100) }, otherMB: '3', porStart: daysAgo(20) });
     const oldConfirm = w.confirm; w.confirm = () => true;
+    // Reads the data inside a #z link (deflate-raw, base64url)
+    const unz = async (body) => { const b = body.match(/#z([\w-]+)/)[1]; const u8 = Uint8Array.from(w.atob(b.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+      return new w.Response(new w.Blob([u8]).stream().pipeThrough(new w.DecompressionStream('deflate-raw'))).text(); };
     await X.openLink('#d=' + X.toB64(JSON.stringify(sample)));
     w.confirm = oldConfirm;
     const got = E.current().state;
     check('Share link loads the scout', got.rank === 4 && got.rankDates[4] === sample.rankDates[4] && got.porStart === sample.porStart && got.otherMB === 3, JSON.stringify(got).slice(0, 200));
     check('Share link is removed from the address bar', !w.location.hash.includes('d='), w.location.hash);
+    // New-style link (#z, compressed) round trip
+    const zHash = (await X.familyMessage()).body.match(/#z[\w-]+/)[0];
+    E.replaceState(Object.assign(E.current().state, { rank: 2, rankDates: {}, porStart: '' }));
+    w.confirm = () => true;
+    await X.openLink(zHash);
+    w.confirm = oldConfirm;
+    const gz = E.current().state;
+    check('Compressed #z link opens the scout', gz.rank === 4 && gz.rankDates[4] === sample.rankDates[4] && gz.porStart === sample.porStart, JSON.stringify(gz).slice(0, 160));
     check('Scout name is cleaned to plain text, 40 characters', X.clean({ name: '  <b>Alex</b>\n  Smith ' + 'x'.repeat(60) }).name.length <= 40 && !/[<>\n]/.test(X.clean({ name: '<b>Alex</b>\n' }).name), X.clean({ name: '<b>Alex</b>\n' }).name);
     w.confirm = () => true;
     await X.openLink('#d=' + X.toB64(JSON.stringify(Object.assign({}, sample, { name: 'Alex' }))));
     w.confirm = oldConfirm;
     check('Opening a link that holds a name still cleans it (old links)', E.current().state.name === 'Alex', E.current().state.name);
     E.replaceState(Object.assign(E.current().state, { name: 'Alex' }));
-    const lk = (await w.EagleExtras.familyMessage()).body.match(/#d=([\w-]+)/)[1];
-    check('New links leave the name out', !w.atob(lk.replace(/-/g, '+').replace(/_/g, '/')).includes('Alex') && /^Alex – /.test(w.document.title), w.document.title);
+    const famBody = (await w.EagleExtras.familyMessage()).body;
+    check('Links have no "=" (iMessage cuts a link at it) and are compressed', /#z[\w-]+$/m.test(famBody) && !/#[^\s]*=/.test(famBody), famBody.slice(-80));
+    const lk = await unz(famBody);
+    check('New links leave the name out', !lk.includes('Alex') && /otherMB/.test(lk) && /^Alex – /.test(w.document.title), w.document.title);
     // Passcode links: unreadable without the code, open with it, refuse a wrong one
     E.replaceState(Object.assign(E.current().state, { otherMB: 5 }));
     const want = 5;
     const lockedMsg = await X.familyMessage('trail-42');
-    const enc = lockedMsg.body.match(/#e=([\w-]+)/);
+    const enc = lockedMsg.body.match(/#p([\w-]+)/);
     check('Passcode link is encrypted (#e=, no readable data)', enc && !/birthday|rankDates/.test((() => { try { return w.atob(enc[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return ''; } })()) && /passcode/.test(lockedMsg.body) && !lockedMsg.body.includes('trail-42'), lockedMsg.body.slice(0, 120));
     E.replaceState(Object.assign(E.current().state, { otherMB: 1 }));
     w.confirm = () => true; const oldPrompt = w.prompt; let asks = 0;
     w.prompt = () => (++asks === 1 ? 'wrong-code' : 'trail-42');
-    await X.openLink('#e=' + enc[1]);
+    await X.openLink('#p' + enc[1]);
     check('Passcode link opens with the right code after a wrong try', E.current().state.otherMB === want && asks === 2, `${E.current().state.otherMB} asks ${asks}`);
     w.prompt = () => null; E.replaceState(Object.assign(E.current().state, { otherMB: 1 }));
-    await X.openLink('#e=' + enc[1]);
+    await X.openLink('#p' + enc[1]);
     check('Passcode link without the code loads nothing', E.current().state.otherMB === 1);
     w.prompt = oldPrompt; w.confirm = oldConfirm;
     // Target Eagle date before the birthday is dropped
@@ -171,7 +184,7 @@
     const [lastN, firstN] = fullName.split(',').map((x) => x.trim());
     firstRow.click(); await wait(300);
     const fam = await w.EagleExtras.familyMessage(), viewName = E.current().state.name;
-    check('Troop: first name in the view, no name in the link or message', viewName === firstN.split(/\s+/)[0] && !fam.body.includes(firstN) && !fam.body.includes(lastN) && !fam.subject.includes(lastN) && !w.atob(fam.body.match(/#d=([\w-]+)/)[1].replace(/-/g, '+').replace(/_/g, '/')).includes(lastN), `${viewName} | ${fam.subject}`);
+    check('Troop: first name in the view, no name in the link or message', viewName === firstN.split(/\s+/)[0] && !fam.body.includes(firstN) && !fam.body.includes(lastN) && !fam.subject.includes(lastN) && !(await unz(fam.body)).includes(lastN), `${viewName} | ${fam.subject}`);
     check('Troop view shows Email it and Text it, with the parent reminder', !frame.contentDocument.getElementById('email-link').hidden && /parent or guardian/.test(frame.contentDocument.getElementById('transfer-note').textContent));
     frame.contentDocument.getElementById('tb-back').click(); await wait(200);
 
