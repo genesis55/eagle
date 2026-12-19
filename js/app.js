@@ -377,7 +377,7 @@
         <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (genesis55.github.io/eagle), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div></div>
       ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta"><strong>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</strong><br>Fastest possible ${fmt(o.eagle)}</div></div>
-        ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" src="${img}" alt="Chart of ranks over time"><p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
+        ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
         <h2>Month by month</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
         <p class="pp-goal">My target Eagle date: <span class="pp-blank sm"></span> &nbsp; Checked with my Scoutmaster on: <span class="pp-blank sm"></span></p>
         <p class="pp-plan-note">An estimate from the badge time estimates and the minimum time in each rank. Camps, sports and board dates will move these dates; check with your Scoutmaster.</p></section>` : ''}`;
@@ -792,8 +792,12 @@
     else if (el.id === 'targetEagle') {
       // A target has to fall between today's birthday math: after the birthday, before 18
       const bdv = state.birthday, d = parse(el.value), dl = deadline();
-      const bad = el.value && ((bdv && el.value <= bdv) || (dl && d >= dl));
-      el.setCustomValidity(bad ? (bdv && el.value <= bdv ? 'The target Eagle date must be after the birthday.' : 'The target Eagle date must be before the 18th birthday.') : '');
+      const ee = earliestEagle(), floor = ee ? addMonths(ee, -TARGET_SLACK) : null;
+      const why = !el.value || !d ? '' : (bdv && el.value <= bdv) ? 'The target Eagle date must be after the birthday.'
+        : (dl && d >= dl) ? 'The target Eagle date must be before the 18th birthday.'
+        : (floor && d < floor) ? `The earliest possible Eagle is ${fmt(ee)}. Pick ${fmt(floor)} or later.` : '';
+      const bad = !!why;
+      el.setCustomValidity(why);
       if (bad) { el.reportValidity(); if (e.type === 'change') { el.value = ''; state.targetEagle = ''; } else return; }
       else state.targetEagle = el.value;
     }
@@ -819,6 +823,7 @@
   function render() {
     queueMicrotask(() => document.dispatchEvent(new Event('eagle:render')));
     setTitle();
+    updateTarget();
     const c = counts();
     const bd = parse(state.birthday);
     const dl = deadline();
@@ -1124,6 +1129,22 @@
       ticks: { callback: (v) => { const d = new Date(v); const y = d.getFullYear(); if (!bd) return String(y);
         let a = y - bd.getFullYear(); if (bd.getMonth() > 0 || bd.getDate() > 1) a--; return a >= 0 ? [String(y), 'age ' + a] : String(y); } },
     };
+  }
+
+  // Earliest possible Eagle (no breaks); a target may be at most 2 months earlier than this estimate
+  const TARGET_SLACK = 2;
+  function earliestEagle() { const o = state.birthday ? onTrack() : null; return o && o.r < 7 && o.status.key !== 'aged' ? o.eagle : null; }
+  function targetWarning() {
+    const e = earliestEagle(), tg = parse(state.targetEagle);
+    return e && tg && tg < e ? `The target Eagle date (${fmt(tg)}) is before the earliest possible Eagle (${fmt(e)}), so the plan follows the fastest path. Talk with your Scoutmaster about a later target.` : '';
+  }
+  function updateTarget() {
+    const e = earliestEagle(), inp = $('#targetEagle'), help = $('#target-help'), warn = $('#target-warn');
+    const floor = e ? addMonths(e, -TARGET_SLACK) : null;
+    if (inp) inp.min = floor ? floor.toISOString().slice(0, 10) : (state.birthday || '');
+    if (help) help.textContent = e ? `Earliest possible Eagle, working with no breaks: ${fmt(e)}. Pick ${fmt(floor)} or later; most scouts need more time.` : '';
+    const w = targetWarning();
+    if (warn) { warn.textContent = w; warn.hidden = !w; }
   }
 
   function renderCharts() {

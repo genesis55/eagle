@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=124" rel="stylesheet">
+  <link href="css/style.css?v=125" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -210,7 +210,8 @@
             <div class="row g-2">
               <div class="col-sm-6">
                 <label class="form-label" for="targetEagle">Target Eagle date <span class="text-body-secondary">(optional)</span></label>
-                <input type="date" class="form-control" id="targetEagle" name="targetEagle">
+                <input type="date" class="form-control" id="targetEagle" name="targetEagle" aria-describedby="target-help">
+                <div class="form-text" id="target-help"></div>
               </div>
             </div>
             <div class="mt-3">
@@ -371,6 +372,7 @@
       <div class="card mb-3"><div class="card-body">
         <h2 class="h5">Ranks over time</h2>
         <p class="small text-body-secondary mb-2">Solid line: ranks earned. Thin grey line: when a typical scout reaches each rank. Dashed line: the plan, paced toward the target Eagle date or age 16½ (choose Fastest under On Track to see the quickest path); green if it lands before the 18th birthday, red if after. Hover a point for details.</p>
+        <p class="small text-danger fw-semibold mb-2" id="target-warn" role="status" hidden></p>
         <div class="chart-box"><canvas id="rankChart"></canvas></div>
       </div></div>
       <div class="card mb-3"><div class="card-body">
@@ -441,9 +443,9 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=124"></script>
-  <script src="js/troop.js?v=124"></script>
-  <script src="js/extras.js?v=124"></script>
-  <script src="js/stats.js?v=124"></script>
+  <script src="js/app.js?v=125"></script>
+  <script src="js/troop.js?v=125"></script>
+  <script src="js/extras.js?v=125"></script>
+  <script src="js/stats.js?v=125"></script>
 </body>
 </html>
