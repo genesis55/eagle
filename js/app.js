@@ -339,7 +339,7 @@
       const k = i + 1, d = rd(k), held = k <= r;
       let when = d ? fmt(d) : held ? 'earned (no date)' : '';
       if (!held && o && o.status.key !== 'aged') {
-        if (k === 7) when = `earliest ${fmt(o.eagle)}`;
+        if (k === 7) when = `goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}`;
         else if (k === r + 1 && k >= 5) { const e = addMonths(rd(r) || t, RULES[k].tenure); when = `earliest ${fmt(e < t ? t : e)}`; }
       }
       return `<tr class="${held ? 'held' : ''}"><td>${held ? '☑' : '☐'}</td><td>${n}</td><td>${when}</td></tr>`;
@@ -361,8 +361,9 @@
         <div><span>Velocity needed</span><strong>${ve}</strong><em>lower is better</em></div>
         <div><span>Status</span><strong>${o ? o.status.label : '–'}</strong></div>
       </div>
-      ${o && r < 7 && o.status.key !== 'aged' ? `<p class="pp-line">Earliest Eagle, working with no breaks: <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}) ·
-        average Eagle age (${NORM()}): ${fmt(o.bm)} · 18th birthday (all but the board of review done before it): <strong>${fmt(o.dl)}</strong></p>` : ''}
+      ${o && r < 7 && o.status.key !== 'aged' ? `<p class="pp-line">${(() => { const p = window.EagleExtras.paceInfo(); const g = p ? p.goal : o.eagle;
+          return `Plan goal: <strong>Eagle by ${fmt(g)}</strong> (age ${ageAt(g)}; ${p && p.mode === 'fast' ? 'fastest path' : p && /target/.test(p.label) ? 'your target date' : 'age 16½ leaves a cushion'}) · 18th birthday: <strong>${fmt(o.dl)}</strong>`; })()}<br>
+        <span class="pp-small">Fastest possible with no breaks: ${fmt(o.eagle)} · average Eagle age (${NORM()}): ${fmt(o.bm)}</span></p>` : ''}
       ${steps.length ? `<h2>What to do next</h2><ol class="pp-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>` : ''}
       <div class="pp-cols">
         <div><h2>Ranks</h2><table>${rankRows}</table>
@@ -372,10 +373,10 @@
         <div><h2>Eagle-required merit badges</h2><table>${mbRows}</table>
 </div>
       </div>
-      <div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower is better. Earliest Eagle assumes no breaks: badges keep moving and each rank comes as soon as its minimum time allows.</p>
+      <div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower is better. The plan goal is the target Eagle date, or age 16½ if none is set; the fastest date assumes no breaks at all.</p>
         <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (genesis55.github.io/eagle), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div></div>
       ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
-        <div class="pp-meta">Earliest possible Eagle ${fmt(o.eagle)}<br>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</div></div>
+        <div class="pp-meta"><strong>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</strong><br>Fastest possible ${fmt(o.eagle)}</div></div>
         ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" src="${img}" alt="Chart of ranks over time"><p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
         <h2>Month by month</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
         <p class="pp-goal">My target Eagle date: <span class="pp-blank sm"></span> &nbsp; Checked with my Scoutmaster on: <span class="pp-blank sm"></span></p>
