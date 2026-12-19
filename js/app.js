@@ -383,13 +383,13 @@
 </div>
       </div>
       <div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower is better. The plan goal is the target Eagle date, or age 16½ if none is set; the fastest date assumes no breaks at all.</p>
-        <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (genesis55.github.io/eagle), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div></div>
+        <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (tinyurl.com/EagleScoutCalculator), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div></div>
       ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta"><strong>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</strong><br>Fastest possible ${fmt(o.eagle)}</div></div>
         ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" width="960" height="220" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
         <h2>Month by month</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
         <p class="pp-goal">My target Eagle date: <span class="pp-blank sm"></span> &nbsp; Checked with my Scoutmaster on: <span class="pp-blank sm"></span></p>
-        <p class="pp-plan-note">An estimate from the badge time estimates and the minimum time in each rank. Camps, sports and board dates will move these dates; check with your Scoutmaster.</p></section>` : ''}`;
+        <p class="pp-plan-note">An estimate from badge time estimates and the minimum time in each rank; camps, sports and board dates will move these dates. Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator · not an official advancement record; not affiliated with Scouting America.</p></section>` : ''}`;
   }
 
   function renderSteps(c, r) {

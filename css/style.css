@@ -148,8 +148,14 @@ img.off { filter: grayscale(1); opacity: .35; }
   .pp-kpis strong { font-size: 13pt !important; }
   .pp-kpis span { font-size: 8pt !important; }
   .pp-line { font-size: 11pt !important; }
+  #print-plan table { font-size: 11pt !important; }
+  #print-plan td { padding: 2pt 3pt !important; }
+  /* Page 1 lower half (ranks, project, other badges, notes, Eagle-required): smaller, so the footer fits */
+  #print-plan .pp-cols { font-size: 9.5pt !important; }
   #print-plan .pp-cols table { font-size: 9.5pt !important; }
   #print-plan .pp-cols td { padding: 1pt 3pt !important; }
+  #print-plan .pp-cols h2 { font-size: 11pt !important; margin-top: 6pt !important; }
+  #print-plan .pp-cols p { margin-bottom: 2pt; }
   .pp-cols { flex: 1; }
   .pp-cols > div:first-child { display: flex; flex-direction: column; }
   .pp-notes { flex: 1; min-height: .8in; }
