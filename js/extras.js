@@ -60,13 +60,16 @@
     $('#lock-link')?.addEventListener('change', (e) => { ['#lock-code', '#lock-help'].forEach((id) => { $(id).hidden = !e.target.checked; }); if (e.target.checked) $('#lock-code').focus(); });
     $('#email-link')?.addEventListener('click', async () => {
       const m = await familyMessage(); if (!m) return;
-      const { subject, body } = m;
-      location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      msg('Your email app opened with the message. Add the parent or guardian as the recipient.');
+      // A mailto: body can only be plain text, which shows the long link in full. So copy a formatted
+      // version (the link as a short "Open ..." hyperlink) and open the email with the subject only.
+      let copied = false;
+      try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([m.html], { type: 'text/html' }), 'text/plain': new Blob([m.body], { type: 'text/plain' }) })]); copied = true; } catch (err) { /* older browsers */ }
+      location.href = `mailto:?subject=${encodeURIComponent(m.subject)}` + (copied ? '' : `&body=${encodeURIComponent(m.body)}`);
+      msg(copied ? 'The message is copied: paste it into the new email (Cmd+V or Ctrl+V), then add the parent or guardian as the recipient.' : 'Your email app opened with the message. Add the parent or guardian as the recipient.');
     });
     $('#text-link')?.addEventListener('click', async () => {
       const m = await familyMessage(); if (!m) return;
-      location.href = `sms:?&body=${encodeURIComponent(m.body)}`;
+      location.href = `sms:?&body=${encodeURIComponent(m.text)}`;
       msg('Your messages app opened with the link. Send it to the parent or guardian.');
     });
     $('#copy-link')?.addEventListener('click', async () => {
@@ -117,8 +120,17 @@
   async function familyMessage(code) {
     const link = await shareLink(code); if (!link) return null;
     const locked = /#(e=|p)/.test(link);
-    return { subject: 'Eagle Scout progress and plan',
-      body: `Here is your scout's Eagle Scout progress and plan from the Eagle Scout Calculator, from our latest troop report. Open the link to see it in your browser; the details travel inside the link, not through a website, so please don't forward it.${locked ? ' It is protected: you will need the passcode I give you separately.' : ''}\n\n${link}\n\nIt is a snapshot: I will send a new link after the next report.` };
+    const lock = locked ? ' It is protected: you will need the passcode I give you separately.' : '';
+    const intro = "Here is your scout's Eagle Scout progress and plan from the Eagle Scout Calculator, based on our latest troop report.";
+    const note = `The details travel inside the link, not through a website, so please don't forward it.${lock} It is a snapshot: I will send a new one after the next report.`;
+    const hi = 'Dear Scouting Parent or Guardian,';
+    return { subject: 'Eagle Scout Calculator Report (progress and plan)',
+      // email (plain text): greeting, link on its own line
+      body: `${hi}\n\n${intro}\n\nEagle Scout Calculator Report:\n${link}\n\n${note}`,
+      // email (formatted, pasted): the link is a short hyperlink
+      html: `<p>${hi}</p><p>${intro}</p><p><a href="${link}"><strong>Eagle Scout Calculator Report</strong></a></p><p>${note}</p>`,
+      // text message: short, no greeting
+      text: `Your scout's Eagle Scout progress and plan, from our latest troop report:\n${link}\n${note}` };
   }
   // The card speaks to a family on My Scout, and to a leader when a troop scout is open
   function updateTransferCard() {
