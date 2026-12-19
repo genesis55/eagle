@@ -255,3 +255,15 @@ img.off { filter: grayscale(1); opacity: .35; }
 .badge-list li.todo .mb-req.ext::after { content: "\2197"; }
 a.ext::after { content: "\2197"; font-size: .8em; margin-left: .1em; text-decoration: none; display: inline-block; }
 @media print { a.ext::after { content: none !important; } }
+.badge-list .elec-tag { display: inline-block; margin-left: .4rem; padding: .05rem .45rem; border-radius: 1rem; font-size: .75rem; font-weight: 600; color: #146c43; background: #e8f5ee; border: 1px solid #b7e0c8; vertical-align: middle; }
+.num-short { max-width: 7rem; }
+/* Fields sized to their answers (full width only on narrow screens) */
+.w-name { max-width: 18rem; }
+.w-date { max-width: 12rem; }
+.w-select { max-width: 18rem; }
+.rank-date-wrap .rd-tag { margin-left: .35rem; font-size: .7rem; font-weight: 600; }
+.rank-date-wrap.rd-undated .rd-tag { color: #146c43; }
+.rank-date-wrap.rd-future label { color: #8a9199; }
+.rank-date-wrap.rd-future .rd-tag { color: #8a9199; font-weight: 500; }
+.rank-date-wrap.rd-future input { opacity: .55; }
+#rank-dates img.off { filter: grayscale(1); opacity: .25; }

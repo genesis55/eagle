@@ -153,11 +153,11 @@
     check('Sample: First Class, 3 badges, 2/13', j && j.state.rank === 4 && j.total === 3 && j.eagleCount === 2, j && `${j.state.rank} ${j.total} ${j.eagleCount}`);
     const pl = (pos, left) => w.EagleTroop.parseLines(['12/18/2026', 'Troop 99 Individual Progress', 'Name:', 'Test, Pat', 'Rank:', 'First Class', 'Date:', '02/01/25', 'Date of Birth:', '11/02/12', 'Position:', pos, 'Next Rank: Eagle', 'Requirements Remaining:'].concat(left == null ? [] : [`Position of Responsibility (${left} days remaining)`], ['Advancement Summary', '0 Merit Badges (*Eagle Required)']))[0];
     let ps = pl('Scribe', 60);
-    check('Position start estimated from days remaining (60 left of 4 months: Oct 16, 2026)', ps && ps.state.porStart === '2026-10-16', ps && ps.state.porStart);
+    check('Position start estimated from days remaining (60 of 120 served: Oct 19, 2026)', ps && ps.state.porStart === '2026-10-19', ps && ps.state.porStart);
     ps = pl('', 60);
     check('No position listed: start left blank', ps && ps.state.porStart === '', ps && ps.state.porStart);
     ps = pl('Scribe', 120);
-    check('Days remaining equal to the full time: start not set in the future', ps && (ps.state.porStart === '' || ps.state.porStart <= '2026-12-18'), ps && ps.state.porStart);
+    check('Full 120 days remaining (none served): start left blank', ps && ps.state.porStart === '', ps && ps.state.porStart);
     const both = w.EagleTroop.parseLines(['12/18/2026', 'Troop 99 Individual Progress', 'Name:', 'Test, Lee', 'Rank:', 'Star', 'Date:', '02/01/25', 'Date of Birth:', '11/02/11', 'Next Rank: Life', 'Requirements Complete:', 'Sustainability*', '05/02/24', 'Advancement Summary', '3 Merit Badges (*Eagle Required)', 'Environmental Science*, Sustainability*, Art'])[0];
     check('Both Environmental Science and Sustainability: the dated one fills the Eagle row, the other is an elective', both && both.state.eagleMB.j && both.state.eagleMB.j.name === 'Sustainability' && both.state.electives.join() === 'Art,Environmental Science' && +both.state.otherMB === 2, both && JSON.stringify([both.state.eagleMB.j, both.state.electives, both.state.otherMB]));
     check('Example: No Rank, no badges', r && r.state.rank === 0 && r.total === 0, r && `${r.state.rank} ${r.total}`);

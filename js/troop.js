@@ -140,15 +140,15 @@
     return g >= 1 && g <= 12 ? g : null;
   }
 
-  // Position of responsibility start, estimated: the report gives the days still to serve for the next rank
-  // ("Position of Responsibility (120 days remaining)"), so start = (print date + days left) - the months needed.
-  // Only toward Star, Life and Eagle, only when a position is listed, and only if that start is in the past.
+  // Position of responsibility start, estimated. TroopMaster counts the requirement in days (120 for Star,
+  // 180 for Life and Eagle) and shows what is left: "Position of Responsibility (60 days remaining)".
+  // The full count left means none served yet, so nothing to estimate; otherwise start = print date - days served.
   function porStart(raw, f, rank) {
     if (rank < 4 || rank > 6 || raw.porDaysLeft == null || !(f['Position:'] || '').trim()) return '';
-    const printed = raw.printed || E.today();
-    const end = new Date(printed); end.setDate(end.getDate() + raw.porDaysLeft);
-    const start = E.addMonths(end, -E.RULES[rank + 1].tenure);
-    return start < printed ? E.iso(start) : '';
+    const need = E.RULES[rank + 1].tenure * 30, served = need - raw.porDaysLeft;
+    if (served <= 0 || served >= need) return '';
+    const d = new Date(raw.printed || E.today()); d.setDate(d.getDate() - served);
+    return E.iso(d);
   }
   function toScout(raw, page) {
     const f = raw.fields;

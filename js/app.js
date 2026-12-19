@@ -707,8 +707,8 @@
     }
     $('#rank').innerHTML = RANKS.map((n, i) => `<option value="${i}">${n}${i >= 5 && i <= 6 ? ' Scout' : i === 7 ? ' Scout' : ''}</option>`).join('');
     $('#rank-dates').innerHTML = RANKS.slice(1).map((n, i) =>
-      `<div class="col-6 rank-date-wrap" data-rank="${i + 1}"><label class="form-label small mb-0" for="rd${i + 1}">${icon(n, 'rank-icon')}${n}<span class="rec-tag">recommended</span></label>` +
-      `<input type="date" class="form-control form-control-sm rank-date" id="rd${i + 1}" data-rank="${i + 1}"></div>`).join('');
+      `<div class="col-6 col-md-4 col-xl-3 rank-date-wrap" data-rank="${i + 1}"><label class="form-label small mb-0" for="rd${i + 1}">${icon(n, 'rank-icon')}${n}<span class="rec-tag">recommended</span><span class="rd-tag"></span></label>` +
+      `<input type="date" class="form-control form-control-sm rank-date w-date" id="rd${i + 1}" data-rank="${i + 1}"></div>`).join('');
     $('#badge-list').innerHTML = BADGES.map(([letter, names]) => {
       const opts = names.map((n, j) =>
         `<div class="form-check"><input class="form-check-input mb-check" type="checkbox" id="mb-${letter}-${j}" data-slot="${letter}" value="${n}">` +
@@ -891,11 +891,19 @@
     // Rows still to do stand out, so a pick-one row with an unticked option doesn't look unfinished
     $$('#badge-list li[data-slot]').forEach((li) => { { const slot = li.dataset.slot, row = BADGES.find((b) => b[0] === slot), el = Array.isArray(state.electives) ? state.electives : [];
       const also = row && state.eagleMB[slot] ? row[1].filter((n) => n !== state.eagleMB[slot].name && el.includes(n)) : [];
-      let note = li.querySelector('.also-note'); if (!note) { note = document.createElement('span'); note.className = 'also-note small text-body-secondary'; li.querySelector('.opts').appendChild(note); }
-      note.textContent = also.length ? `${also.join(' and ')} also earned: counts as an elective.` : ''; note.hidden = !also.length; }
+      // The other badge of a pick-one row, also earned: tagged on that option
+      li.querySelectorAll('.elec-tag').forEach((t) => t.remove());
+      also.forEach((n) => { const fc = [...li.querySelectorAll('.mb-check')].find((x) => x.value === n)?.closest('.form-check'); if (!fc) return;
+        const t = document.createElement('span'); t.className = 'elec-tag'; t.textContent = 'elective ✓'; t.title = `${n} also earned: it counts as one of the 8 electives`; fc.appendChild(t); }); }
       { const todo = c.emb > 0 && !state.eagleMB[li.dataset.slot]; li.classList.toggle('todo', todo); li.querySelectorAll('.mb-req').forEach((a) => { a.tabIndex = todo ? 0 : -1; }); } }); // not on a blank form
     $$('#rank-dates img').forEach((im, i) => im.classList.toggle('off', (i % 7) + 1 > r));
     $$('.rank-date-wrap').forEach((w) => w.classList.toggle('recommended', +w.dataset.rank === r && r >= 4 && r <= 6 && !state.rankDates[r]));
+    // Three states: earned with a date, earned without one (any rank below the current one), not earned yet
+    $$('.rank-date-wrap').forEach((w) => {
+      const k = +w.dataset.rank, earned = k <= r, dated = !!state.rankDates[k];
+      w.classList.toggle('rd-future', !earned); w.classList.toggle('rd-undated', earned && !dated && !w.classList.contains('recommended'));
+      w.querySelector('.rd-tag').textContent = !earned ? 'not yet' : !dated && !w.classList.contains('recommended') ? '✓ earned' : '';
+    });
     const msg = $('#badge-msg');
     let m = '', cls = '';
     if (c.emb >= 13) { m = 'All 13 Eagle-required badges done — congratulations!'; cls = 'alert-success'; }
