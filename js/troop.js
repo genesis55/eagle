@@ -61,7 +61,9 @@
         // A header not followed by "Name:" is a continuation page of the same scout.
         const next = lines.slice(i + 1, i + 3).map((x) => x.s).join(' ');
         if (cur && !/^Name:/i.test(next)) return;
-        cur = { page: l.page, lines: [] }; blocks.push(cur); return;
+        // The report's print date sits just above the header (MM/DD/YYYY)
+        const pd = i > 0 && /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(lines[i - 1].s);
+        cur = { page: l.page, lines: [], printed: pd ? new Date(+pd[3], +pd[1] - 1, +pd[2]) : null }; blocks.push(cur); return;
       }
       if (cur && !/^Page \d+$/i.test(l.s)) cur.lines.push(l.s);
     });
@@ -88,6 +90,8 @@
       if (/^Advancement Summary/i.test(s)) break;
       if (/^Next Rank:/i.test(s)) { out.nextRank = s.replace(/^Next Rank:\s*/i, '').replace(/\(.*\)/, '').trim(); continue; }
       if (/^\*\*Eagle required badges must come/i.test(s)) { inList = true; continue; }
+      const por = /^Position of Responsibility\s*\((\d+)\s*days? remaining\)/i.exec(s);
+      if (por) { out.porDaysLeft = +por[1]; continue; }
       const nextIsDate = i + 1 < L.length && DATE.test(L[i + 1]);
       if (DATE.test(s)) continue;
       if (nextIsDate && !inList) {
@@ -136,6 +140,16 @@
     return g >= 1 && g <= 12 ? g : null;
   }
 
+  // Position of responsibility start, estimated: the report gives the days still to serve for the next rank
+  // ("Position of Responsibility (120 days remaining)"), so start = (print date + days left) - the months needed.
+  // Only toward Star, Life and Eagle, only when a position is listed, and only if that start is in the past.
+  function porStart(raw, f, rank) {
+    if (rank < 4 || rank > 6 || raw.porDaysLeft == null || !(f['Position:'] || '').trim()) return '';
+    const printed = raw.printed || E.today();
+    const end = new Date(printed); end.setDate(end.getDate() + raw.porDaysLeft);
+    const start = E.addMonths(end, -E.RULES[rank + 1].tenure);
+    return start < printed ? E.iso(start) : '';
+  }
   function toScout(raw, page) {
     const f = raw.fields;
     const dob = toDate(f['Date of Birth:'] || '');
@@ -150,13 +164,16 @@
     // Eagle-required slots from the earned list; extras count as electives
     const eagleMB = {};
     let filled = 0, extraEagle = 0;
+    const electives = [];
+    const asElective = (n) => { n = String(n).replace(/[*#]+/g, '').replace(/\s+\d{1,2}\/\d{1,2}\/\d{2,4}.*$/, '').trim(); if (n && !electives.includes(n)) electives.push(n); };
     raw.earned.forEach((b) => {
       const hit = BADGE_KEY[norm(b)];
-      if (hit && !eagleMB[hit.slot]) {
-        const d = raw.reqDates[norm(b)];
-        eagleMB[hit.slot] = { name: hit.name, date: d ? E.iso(d) : '' };
-        if (hit.slot !== 'd') filled++; else extraEagle++;
-      }
+      if (!hit) { asElective(b); return; }
+      const d = raw.reqDates[norm(b)], iso = d ? E.iso(d) : '', had = eagleMB[hit.slot];
+      if (!had) { eagleMB[hit.slot] = { name: hit.name, date: iso }; filled++; return; }
+      // Both badges of a pick-one row (e.g. Environmental Science and Sustainability): one fills the Eagle row,
+      // the other is an elective. The Eagle row takes the one completed first (or the one with a date).
+      if (iso && (!had.date || iso < had.date)) { asElective(had.name); eagleMB[hit.slot] = { name: hit.name, date: iso }; } else asElective(b);
     });
     const total = raw.total != null ? raw.total : raw.earned.length;
     const joined = toDate(f['Date Joined Unit:'] || '');
@@ -166,6 +183,8 @@
     const state = {
       birthday: E.iso(dob), grade: String(estGrade(dob) || ''), rank, rankDates: rd, eagleMB,
       otherMB: Math.max(0, total - filled - extraEagle), targetEagle: '', lastActivity: last ? E.iso(last) : '', project: raw.projectDone ? 3 : 0,
+      electives: electives.sort(),
+      porStart: porStart(raw, f, rank),
     };
     const [lastN, firstN] = name.split(',').map((x) => (x || '').trim());
     return {
@@ -240,7 +259,7 @@
     grade: 'Estimated school grade from the birthday, using a Sep 1 cutoff. Not in the report, so it may be off by one.',
     rank: 'Current rank and the date it was earned.',
     toward: 'Merit badges that count toward Eagle\'s 21: the Eagle-required ones plus up to 8 others. "+N extra" is electives beyond the 8 (they count for Star and Life, not for Eagle). Hover a number for the total earned.',
-    eagleCount: 'Eagle-required badges done, out of the 13 needed. Citizenship in Society (discontinued in 2026) is not counted here but, if earned, still counts toward the 21 and toward Star and Life. An either/or group (like Emergency Prep or Lifesaving) counts once.',
+    eagleCount: 'Eagle-required badges done, out of the 13 needed. Citizenship in Society, if earned, counts as an elective. An either/or group (like Emergency Prep or Lifesaving) counts once.',
     eagleVel: () => `How much of the time left the work left needs. 0.5 means the work fills half the time left: room for breaks. Over 1.0 means it no longer fits. Measured to the average Eagle age (${E.NORM()}), or to the 18th birthday ("vs 18") once that age is less than 6 months away or past. Lower is better.`,
     last: 'Latest dated entry in the report (rank, badge or requirement). Red if 90+ days ago. Eagle project work has no dates, and the report may be out of date if TroopMaster is not kept current.',
     eagleDate: 'The earliest Eagle date if the scout works with no breaks: badges keep moving and each rank comes as soon as its minimum time allows. The same date as on that scout\'s On Track tab.',
@@ -306,7 +325,7 @@
       if (r < 4 || r > 6) return;
       const since = E.parse(s.state.rankDates[r]); if (!since) return;
       const need = E.RULES[r + 1], done = E.addMonths(since, need.tenure);
-      const badgesOk = (r + 1 === 7 ? s.toward : s.total) >= need.mb && s.eagleCount + (r + 1 < 7 && s.state.eagleMB.d ? 1 : 0) >= need.emb;
+      const badgesOk = (r + 1 === 7 ? s.toward : s.total) >= need.mb && s.eagleCount >= need.emb;
       if (r === 6 && badgesOk) project.push({ s, d: done, note: s.state.project >= 3 ? 'project done: ready for Eagle board' : done <= t ? 'Life time done' : 'Life time done ' + fmt(done) });
       else if (done <= t && badgesOk) ready.push({ s, d: done, note: `for ${E.RANKS[r + 1]}` });
       else if (done > t && done <= soon60) ending.push({ s, d: done, note: `${E.RANKS[r + 1]} time done ${fmt(done)}${badgesOk ? ', badges in' : ', still needs badges'}` });
@@ -377,7 +396,7 @@
       const { lines, pages } = await readPdf(file, (p, n) => { $('#ipr-progress').style.width = Math.round(p / n * 100) + '%'; });
       const blocks = splitScouts(lines);
       const ok = [], bad = [];
-      blocks.forEach((b) => { const s = toScout(parseScout(b.lines), b.page); if (s) ok.push(s); else bad.push(b.page); });
+      blocks.forEach((b) => { const s = toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page); if (s) ok.push(s); else bad.push(b.page); });
       load(ok);
       document.dispatchEvent(new Event('eagle:troop-loaded'));
       $('#ipr-status').innerHTML = `Read ${pages} pages: <strong>${ok.length} scouts</strong>.` +
@@ -426,12 +445,12 @@
     $('#t-pages').onclick = (e) => { const a = e.target.closest('a[data-p]'); if (!a) return; e.preventDefault(); const p = +a.dataset.p; if (p >= 0) { page = p; renderRoster(); } };
     const rec = await recall();
     if (rec) {
-      rec.scouts.forEach((s) => { s.dob = new Date(s.dob); s.last = s.last ? new Date(s.last) : null; s.eagleCount = E.CORE.filter(([l]) => s.state.eagleMB[l]).length; });
+      rec.scouts.forEach((s) => { s.state = E.migrate(s.state); s.dob = new Date(s.dob); s.last = s.last ? new Date(s.last) : null; s.eagleCount = E.CORE.filter(([l]) => s.state.eagleMB[l]).length; });
       $('#troop-remember').checked = true; load(rec.scouts);
       $('#ipr-status').textContent = `${rec.scouts.length} scouts remembered on this device until ${E.fmt(new Date(rec.savedAt + YEAR))}. Each visit extends it; after a year without use it is erased.`;
     }
   });
 
   // Exposed for the local fixture test only.
-  window.EagleTroop = { scouts: () => scouts, read: handleFile, parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(parseScout(b.lines), b.page)) };
+  window.EagleTroop = { scouts: () => scouts, read: handleFile, parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page)) };
 })();

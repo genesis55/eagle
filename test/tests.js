@@ -22,12 +22,14 @@
 
     // ---------- Rules ----------
     check('Eagle needs 13 Eagle-required badges (2026 rules)', E.RULES[7].emb === 13 && E.CORE.length === 13, `${E.RULES[7].emb} / ${E.CORE.length}`);
-    check('Citizenship in Society kept in the list but not required', E.BADGES.some(([, ns]) => ns.includes('Citizenship in Society')) && !E.CORE.some(([, ns]) => ns.includes('Citizenship in Society')));
+    check('Citizenship in Society is not in the Eagle-required list', !E.BADGES.some(([, ns]) => ns.includes('Citizenship in Society')));
     const core = Object.fromEntries(E.CORE.map(([l, ns]) => [l, { name: ns[0], date: '' }]));
     let c = E.computeFor(scout({ eagleMB: Object.assign({ d: { name: 'Citizenship in Society' } }, core), otherMB: '7' })).c;
-    check('13 required + Citizenship in Society + 7 others = 21 toward Eagle', c.emb === 13 && c.towardEagle === 21, JSON.stringify(c));
+    check('An old save with Citizenship in Society ticked: it becomes the 8th elective, 21 toward Eagle', c.emb === 13 && c.other === 8 && c.towardEagle === 21, JSON.stringify(c));
     c = E.computeFor(scout({ eagleMB: { a: {}, b: {}, c: {}, d: {} }, otherMB: '2' })).c;
-    check('Citizenship in Society counts toward Star\'s 4 Eagle-required', c.embRank === 4 && c.emb === 3, JSON.stringify(c));
+    check('Citizenship in Society no longer counts as Eagle-required for Star', c.embRank === 3 && c.emb === 3 && c.other === 3, JSON.stringify(c));
+    const cl = w.EagleExtras.clean({ birthday: '2012-01-01', rank: 3, eagleMB: { d: { name: 'Citizenship in Society', date: '' } }, otherMB: 2, electives: ['Art', 'Chess'] });
+    check('A link or file with Citizenship in Society ticked adds it to the electives', cl && cl.otherMB === 3 && !cl.eagleMB.d && cl.electives.includes('Citizenship in Society'), cl && JSON.stringify(cl));
     check('Default average Eagle age is 17.2', E.NORM() === '17.2', E.NORM());
     check('Velocity text caps at 5+', E.velTxt(97) === '5+' && E.velTxt(0.456) === '0.46', `${E.velTxt(97)} ${E.velTxt(0.456)}`);
 
@@ -147,8 +149,17 @@
     const z = by('Testwood'), j = by('Sample'), r = by('Example');
     check('Testwood: Life, 16 badges, 11/13 Eagle-required', z && z.state.rank === 6 && z.total === 16 && z.eagleCount === 11, z && `${z.state.rank} ${z.total} ${z.eagleCount}`);
     check('Testwood: 16/21 toward Eagle, no extra electives', z && z.toward === 16 && z.extra === 0, z && `${z.toward} +${z.extra}`);
-    check('Testwood: Citizenship in Society kept, 4 other badges', z && z.state.eagleMB.d && +z.state.otherMB === 4, z && `${!!z.state.eagleMB.d} ${z.state.otherMB}`);
+    check('Testwood: Citizenship in Society read as an elective, 5 other badges', z && !z.state.eagleMB.d && +z.state.otherMB === 5 && z.state.electives.join() === 'Archery,Chess,Citizenship in Society,Fishing,Geology', z && `${z.state.otherMB} ${z.state.electives}`);
     check('Sample: First Class, 3 badges, 2/13', j && j.state.rank === 4 && j.total === 3 && j.eagleCount === 2, j && `${j.state.rank} ${j.total} ${j.eagleCount}`);
+    const pl = (pos, left) => w.EagleTroop.parseLines(['12/18/2026', 'Troop 99 Individual Progress', 'Name:', 'Test, Pat', 'Rank:', 'First Class', 'Date:', '02/01/25', 'Date of Birth:', '11/02/12', 'Position:', pos, 'Next Rank: Eagle', 'Requirements Remaining:'].concat(left == null ? [] : [`Position of Responsibility (${left} days remaining)`], ['Advancement Summary', '0 Merit Badges (*Eagle Required)']))[0];
+    let ps = pl('Scribe', 60);
+    check('Position start estimated from days remaining (60 left of 4 months: Oct 16, 2026)', ps && ps.state.porStart === '2026-10-16', ps && ps.state.porStart);
+    ps = pl('', 60);
+    check('No position listed: start left blank', ps && ps.state.porStart === '', ps && ps.state.porStart);
+    ps = pl('Scribe', 120);
+    check('Days remaining equal to the full time: start not set in the future', ps && (ps.state.porStart === '' || ps.state.porStart <= '2026-12-18'), ps && ps.state.porStart);
+    const both = w.EagleTroop.parseLines(['12/18/2026', 'Troop 99 Individual Progress', 'Name:', 'Test, Lee', 'Rank:', 'Star', 'Date:', '02/01/25', 'Date of Birth:', '11/02/11', 'Next Rank: Life', 'Requirements Complete:', 'Sustainability*', '05/02/24', 'Advancement Summary', '3 Merit Badges (*Eagle Required)', 'Environmental Science*, Sustainability*, Art'])[0];
+    check('Both Environmental Science and Sustainability: the dated one fills the Eagle row, the other is an elective', both && both.state.eagleMB.j && both.state.eagleMB.j.name === 'Sustainability' && both.state.electives.join() === 'Art,Environmental Science' && +both.state.otherMB === 2, both && JSON.stringify([both.state.eagleMB.j, both.state.electives, both.state.otherMB]));
     check('Example: No Rank, no badges', r && r.state.rank === 0 && r.total === 0, r && `${r.state.rank} ${r.total}`);
     check('Report: no emails, phones or BSA IDs kept', !/@|BSA ID|Phone/i.test(JSON.stringify(S)));
     const rows = frame.contentDocument.querySelectorAll('#t-body tr');

@@ -13,9 +13,11 @@
   const int = (v, lo, hi) => { const n = parseInt(v, 10); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo; };
   function clean(d) {
     if (!d || typeof d !== 'object') return null;
+    d = E.migrate(JSON.parse(JSON.stringify(d)));
     const out = { name: E.cleanName(d.name), birthday: isDate(d.birthday) ? d.birthday : '', grade: /^(5|6|7|8|9|10|11|12)$/.test(String(d.grade)) ? String(d.grade) : '',
       rank: int(d.rank, 0, 7), rankDates: {}, eagleMB: {}, otherMB: int(d.otherMB, 0, 200), targetEagle: isDate(d.targetEagle) ? d.targetEagle : '',
-      project: int(d.project, 0, E.PROJECT.length - 1), weights: {}, parallel: int(d.parallel || 2, 1, 6), porStart: isDate(d.porStart) ? d.porStart : '' };
+      project: int(d.project, 0, E.PROJECT.length - 1), weights: {}, parallel: int(d.parallel || 2, 1, 6), porStart: isDate(d.porStart) ? d.porStart : '',
+      electives: (Array.isArray(d.electives) ? d.electives : []).filter((n) => typeof n === 'string' && /^[A-Za-z][A-Za-z ,.&'()-]{1,58}$/.test(n.trim())).map((n) => n.trim()).slice(0, 150) };
     // A target Eagle date before the birthday (or after 18) makes no sense: drop it
     if (out.targetEagle && out.birthday) { const b = out.birthday, y18 = (+b.slice(0, 4) + 18) + b.slice(4); if (out.targetEagle <= b || out.targetEagle >= y18) out.targetEagle = ''; }
     Object.entries(d.rankDates || {}).forEach(([k, v]) => { if (/^[1-7]$/.test(k) && isDate(v)) out.rankDates[k] = v; });
