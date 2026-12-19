@@ -274,3 +274,4 @@ a.ext::after { content: "\2197"; font-size: .8em; margin-left: .1em; text-decora
 .rank-date-wrap.rd-future input { opacity: .55; }
 #rank-dates img.off { filter: grayscale(1); opacity: .25; }
 .rank-date-wrap .rd-hint { max-width: 22rem; margin-top: .2rem; }
+@media (max-width: 575px) { #print-plan-btn { margin-left: 0 !important; width: 100%; margin-bottom: .25rem; } }
