@@ -6,6 +6,11 @@
   'use strict';
   const GC_CODE = 'eaglescoutcalculator'; // GoatCounter site code, e.g. 'eaglescoutcalc' for eaglescoutcalc.goatcounter.com
   if (!GC_CODE || !/\.github\.io$/.test(location.hostname)) return;
+  // Public visit total in the footer (GoatCounter's public counter: two numbers, nothing about visitors; published site only)
+  fetch(`https://${GC_CODE}.goatcounter.com/counter/TOTAL.json`).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    const el = document.getElementById('visit-count'), n = j && parseInt(String(j.count).replace(/\D/g, ''), 10);
+    if (el && n) { el.textContent = ` · ${n.toLocaleString()} visits`; el.hidden = false; }
+  }).catch(() => {});
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
   // Owner switch: open the site with #nocount to stop counting this browser, #count to start again.
   try {
