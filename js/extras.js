@@ -50,7 +50,7 @@
   }
   function wireTransfer() {
     $('#export-file')?.addEventListener('click', async () => {
-      const data = await protect(E.current().state);
+      const data = await protect(clean(E.current().state)); // clean() also drops leftover fields
       download('eagle-scout-data.json', JSON.stringify({ app: 'eagle-scout-calculator', version: 1, savedAt: new Date().toISOString(), data }, null, 1), 'application/json');
       msg('Saved. Open the file on the other device with "Open a saved file".');
     });
@@ -58,7 +58,7 @@
       const f = e.target.files[0]; e.target.value = '';
       if (!f) return;
       if (f.size > 200000) { msg('That file is too big to be scout data.', true); return; }
-      try { const j = JSON.parse(await f.text()); load(await unprotect(j.data || j), 'file'); } catch (err) { msg('Could not read that file.', true); }
+      try { const j = JSON.parse(await f.text()); load(await unprotect(j.data || j), 'file'); } catch (err) { msg(err.message === 'unprotected' ? OLD_DATA('file') : 'Could not read that file.', true); }
     });
     $('#lock-link')?.addEventListener('change', (e) => { ['#lock-code', '#lock-help'].forEach((id) => { $(id).hidden = !e.target.checked; }); if (e.target.checked) $('#lock-code').focus(); });
     $('#email-link')?.addEventListener('click', async () => {
@@ -93,13 +93,14 @@
     // Plain links: the first name and birthday are encrypted with the site-wide passcode (light protection only:
     // the passcode is public in this file). Passcode links encrypt everything with the leader's passcode.
     // Last-name initial (from a troop report) only in saved files and passcode links
-    if (pc === null) { delete st.lastInitial; await protect(st); }
+    if (pc === null) delete st.lastInitial;
+    await protect(st);
     // Links are compressed and use only letters, digits, - and _ after "#z" / "#p": message apps (iMessage)
     // stop the clickable part at "=", so the older #d= / #e= links broke when texted. Old links still open.
-    const json = JSON.stringify(st), z = await deflate(json);
-    if (pc === null) return z ? base + '#z' + bytesB64(z) : base + '#d=' + toB64(json);
-    if (pc.length < 6) { msg('Choose a passcode of at least 6 characters.', true); $('#lock-code')?.focus(); return null; }
-    return z ? base + '#p' + await encrypt(z, pc) : base + '#e=' + await encrypt(new TextEncoder().encode(json), pc);
+    if (pc !== null && pc.length < 6) { msg('Choose a passcode of at least 6 characters.', true); $('#lock-code')?.focus(); return null; }
+    const z = await deflate(JSON.stringify(st));
+    if (!z) { msg('This browser is too old to make a link. Update it, or use Save to a file.', true); return null; }
+    return pc === null ? base + '#z' + bytesB64(z) : base + '#p' + await encrypt(z, pc);
   }
   // deflate-raw with the browser's built-in CompressionStream (null where it is missing: older browsers)
   async function deflate(text) {
@@ -161,26 +162,32 @@
     for (const [k, x] of Object.entries(SECRET)) { if (st[k]) st[x] = await encrypt(new TextEncoder().encode(st[k]), LINK_PASSCODE); delete st[k]; }
     return st;
   }
+  // Only data whose name and birthday are encrypted is accepted (older links and files are refused)
   async function unprotect(o) {
     if (!o || typeof o !== 'object') return o;
+    if (o.name || o.birthday) throw new Error('unprotected');
     for (const [k, x] of Object.entries(SECRET)) { if (o[x]) { try { o[k] = new TextDecoder().decode(await decrypt(o[x], LINK_PASSCODE)); } catch (e) { /* leave it out */ } } delete o[x]; }
     return o;
   }
   const unwrap = async (json) => unprotect(JSON.parse(json));
+  const OLD_DATA = (what) => `This ${what} has expired.`;
   async function openLink(hash) {
     const m = /^#(d=|e=|z|p)([A-Za-z0-9_-]+)/.exec(hash || ''); if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
     const kind = m[1], data = m[2];
-    if (kind === 'd=' || kind === 'z') {
-      try { load(await unwrap(kind === 'z' ? await inflate(b64Bytes(data)) : fromB64(data)), 'link'); } catch (err) { msg('That link is damaged or incomplete.', true); }
+    if (kind === 'd=' || kind === 'e=') { msg(OLD_DATA('link'), true); return; }
+    if (kind === 'z') {
+      try { load(await unwrap(await inflate(b64Bytes(data))), 'link'); } catch (err) { msg(err.message === 'unprotected' ? OLD_DATA('link') : 'That link is damaged or incomplete.', true); }
       return;
     }
-    const open = async (pc) => { const b = await decrypt(data, pc); return kind === 'p' ? inflate(b) : new TextDecoder().decode(b); };
+    const open = async (pc) => inflate(await decrypt(data, pc));
     // Passcode link: up to 3 tries
     for (let i = 0; i < 3; i++) {
       const pc = prompt(i ? 'That passcode did not work. Try again:' : 'This link is protected. Enter the passcode you were given:');
       if (pc === null) { msg('Not loaded: the link needs its passcode. Open the link again to retry.', true); return; }
-      try { load(await unwrap(await open(pc)), 'link'); return; } catch (err) { /* wrong passcode */ }
+      let json; try { json = await open(pc); } catch (err) { continue; /* wrong passcode */ }
+      try { load(await unwrap(json), 'link'); } catch (err) { msg(err.message === 'unprotected' ? OLD_DATA('link') : 'That link is damaged or incomplete.', true); }
+      return;
     }
     msg('The passcode did not match. Ask the person who sent the link.', true);
   }

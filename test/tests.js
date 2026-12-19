@@ -110,11 +110,12 @@
     // Reads the data inside a #z link (deflate-raw, base64url)
     const unz = async (body) => { const b = body.match(/#z([\w-]+)/)[1]; const u8 = Uint8Array.from(w.atob(b.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
       return new w.Response(new w.Blob([u8]).stream().pipeThrough(new w.DecompressionStream('deflate-raw'))).text(); };
+    E.replaceState(Object.assign(E.current().state, { rank: 2 }));
     await X.openLink('#d=' + X.toB64(JSON.stringify(sample)));
     w.confirm = oldConfirm;
-    const got = E.current().state;
-    check('Share link loads the scout', got.rank === 4 && got.rankDates[4] === sample.rankDates[4] && got.porStart === sample.porStart && got.otherMB === 3, JSON.stringify(got).slice(0, 200));
+    check('Old links without encrypted name and birthday are refused', E.current().state.rank === 2 && /link has expired/.test(w.document.body.textContent), E.current().state.rank);
     check('Share link is removed from the address bar', !w.location.hash.includes('d='), w.location.hash);
+    E.replaceState(X.clean(sample));
     // New-style link (#z, compressed) round trip
     const zHash = (await X.familyMessage()).body.match(/#z[\w-]+/)[0];
     E.replaceState(Object.assign(E.current().state, { rank: 2, rankDates: {}, porStart: '' }));
@@ -124,10 +125,6 @@
     const gz = E.current().state;
     check('Compressed #z link opens the scout', gz.rank === 4 && gz.rankDates[4] === sample.rankDates[4] && gz.porStart === sample.porStart && gz.birthday === sample.birthday, JSON.stringify(gz).slice(0, 160));
     check('Scout name is cleaned to plain text, 40 characters', X.clean({ name: '  <b>Alex</b>\n  Smith ' + 'x'.repeat(60) }).name.length <= 40 && !/[<>\n]/.test(X.clean({ name: '<b>Alex</b>\n' }).name), X.clean({ name: '<b>Alex</b>\n' }).name);
-    w.confirm = () => true;
-    await X.openLink('#d=' + X.toB64(JSON.stringify(Object.assign({}, sample, { name: 'Alex' }))));
-    w.confirm = oldConfirm;
-    check('Opening a link that holds a name still cleans it (old links)', E.current().state.name === 'Alex', E.current().state.name);
     E.replaceState(Object.assign(E.current().state, { name: 'Alex', lastInitial: 'S' }));
     check('Plain links leave out the last-name initial', !/"lix"|lastInitial/.test(await unz((await w.EagleExtras.familyMessage()).body)), '');
     const famBody = (await w.EagleExtras.familyMessage()).body;
