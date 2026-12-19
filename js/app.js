@@ -331,6 +331,9 @@
     try {
       const ch = new Chart(cv, { type: cfg.type, data: { datasets: cfg.data.datasets.map((d) => Object.assign({}, d)) },
         options: Object.assign({}, cfg.options, { responsive: false, animation: false, devicePixelRatio: 2, maintainAspectRatio: false,
+          layout: { padding: { right: 12 } },
+          // room above the Eagle line so its icon isn't cut off at this small height
+          scales: id === 'rankChart' ? Object.assign({}, cfg.options.scales, { y: Object.assign({}, cfg.options.scales.y, { max: 8.1 }) }) : cfg.options.scales,
           plugins: Object.assign({}, cfg.options.plugins, { tooltip: { enabled: false } }) }) });
       const url = ch.toBase64Image(); ch.destroy(); cv.width = cv.height = 0; return url;
     } catch (e) { return ''; } finally { cv.remove(); }
@@ -387,7 +390,7 @@
       ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta"><strong>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</strong><br>Fastest possible ${fmt(o.eagle)}</div></div>
         ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" width="960" height="220" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
-        <h2>Month by month</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
+        <h2>Month-by-month plan</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
         <p class="pp-goal">My target Eagle date: <span class="pp-blank sm"></span> &nbsp; Checked with my Scoutmaster on: <span class="pp-blank sm"></span></p>
         <p class="pp-plan-note">An estimate from badge time estimates and the minimum time in each rank; camps, sports and board dates will move these dates. Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator · not an official advancement record; not affiliated with Scouting America.</p></section>` : ''}`;
   }
@@ -789,8 +792,11 @@
     // The chart is an image: some browsers (Safari) print before a fresh image is decoded, leaving a blank space.
     // So build the report ahead of time after each change, and wait for the image before printing.
     const printReady = () => { const img = document.querySelector('#print-plan img.pp-chart'); return img && img.decode ? img.decode().catch(() => {}) : Promise.resolve(); };
-    $('#print-plan-btn').addEventListener('click', async () => { if (printDirty) buildPrintPlan(); await printReady(); window.print(); });
-    window.addEventListener('beforeprint', () => { if (printDirty) buildPrintPlan(); });
+    // Save as PDF names the file after the page title: "Eagle Scout Calculator - Sam.pdf" while printing
+    const pdfTitle = () => { const n = String(state.name || '').replace(/[\\/:*?"|]/g, '').trim(); document.title = n ? `Eagle Scout Calculator - ${n}` : 'Eagle Scout Calculator Report'; };
+    $('#print-plan-btn').addEventListener('click', async () => { if (printDirty) buildPrintPlan(); await printReady(); pdfTitle(); window.print(); });
+    window.addEventListener('beforeprint', () => { if (printDirty) buildPrintPlan(); pdfTitle(); });
+    window.addEventListener('afterprint', () => setTitle());
     let pt = 0;
     document.addEventListener('eagle:render', () => { printDirty = true; clearTimeout(pt); pt = setTimeout(() => { try { buildPrintPlan(); } catch (e) { /* drawn again at print time */ } }, 800); });
     $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
