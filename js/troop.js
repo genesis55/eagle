@@ -343,7 +343,9 @@
     if (i < 0 || i >= view.length) return;
     current = i;
     const s = view[i];
-    E.viewScout(s.state);
+    // First name only travels with a family link (TroopMaster names are "Last, First Middle")
+    const first = ((s.name.split(',')[1] || s.display || '').trim().split(/\s+/)[0]) || '';
+    E.viewScout(Object.assign({}, s.state, { name: first }));
     setMode(false);
     $('#mode-me').className = 'btn btn-sm btn-outline-light';
     const partial = s.partial.length ? `<details class="small mt-1"><summary>${s.partial.length} partial merit badge${s.partial.length > 1 ? 's' : ''}</summary><ul class="mb-0">${s.partial.map((p) => `<li>${esc(p.name)} — ${p.pct}%${p.last ? ', last progress ' + fmt(E.parse(p.last)) : ''}</li>`).join('')}</ul></details>` : '';
@@ -351,9 +353,13 @@
     $('#troop-banner').innerHTML = `<div class="troop-banner"><div class="d-flex flex-wrap align-items-center gap-2">
       <a href="#" id="tb-back" class="small">← Back to troop</a>
       <strong class="ms-2">${esc(s.display)}</strong><span class="small text-body-secondary">${esc(s.patrol)}${s.position ? ' · ' + esc(s.position) : ''} · last activity ${fmt(s.last)} · ${i + 1} of ${view.length}</span>
-      <div class="ms-auto btn-group btn-group-sm"><button class="btn btn-outline-secondary" id="tb-prev" ${i === 0 ? 'disabled' : ''}>‹ Prev</button><button class="btn btn-outline-secondary" id="tb-next" ${i >= view.length - 1 ? 'disabled' : ''}>Next ›</button></div></div>
+      <button type="button" class="btn btn-sm btn-outline-primary ms-auto" id="tb-send">Send to family</button><div class="btn-group btn-group-sm"><button class="btn btn-outline-secondary" id="tb-prev" ${i === 0 ? 'disabled' : ''}>‹ Prev</button><button class="btn btn-outline-secondary" id="tb-next" ${i >= view.length - 1 ? 'disabled' : ''}>Next ›</button></div></div>
       <div class="small text-body-secondary">Troop data, shown read-only: changes are not saved and your own scout is untouched. Grade is estimated.</div>${partial}</div>`;
     $('#tb-back').onclick = (e) => { e.preventDefault(); backToTroop(); };
+    $('#tb-send').onclick = () => {
+      const tab = document.querySelector('[data-bs-target="#tab-data"]'); if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
+      setTimeout(() => { const c = $('#transfer-card'); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.remove('flash-card'); void c.offsetWidth; c.classList.add('flash-card'); }, 200);
+    };
     $('#tb-prev').onclick = () => openScout(current - 1);
     $('#tb-next').onclick = () => openScout(current + 1);
     window.scrollTo(0, 0);

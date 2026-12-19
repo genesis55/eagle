@@ -94,7 +94,7 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
   // ---------- State ----------
-  const blank = () => ({ birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '' });
+  const blank = () => ({ name: '', birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '' });
   let state = blank();
 
   // ---------- Storage (localStorage, 365-day expiry; cookie fallback) ----------
@@ -317,7 +317,7 @@
   function buildPrintPlan() {
     const c = counts(), r = +state.rank, o = onTrack(), t = today(), bd = parse(state.birthday);
     const banner = $('#troop-banner');
-    const who = !banner.hidden && banner.querySelector('strong') ? esc(banner.querySelector('strong').textContent) : '<span class="pp-blank"></span>';
+    const who = !banner.hidden && banner.querySelector('strong') ? esc(banner.querySelector('strong').textContent) : state.name ? `<strong>${esc(state.name)}</strong>` : '<span class="pp-blank"></span>';
     const rd = (k) => parse(state.rankDates[k]);
     const rankRows = RANKS.slice(1).map((n, i) => {
       const k = i + 1, d = rd(k), held = k <= r;
@@ -372,7 +372,7 @@
       $(`#step${n}-sum`).textContent = sum;
       el.closest('.accordion-item').classList.toggle('step-done', done);
     };
-    set(1, !!bd, bd ? '' : 'Add birthday', bd ? `${RANKS[r]} · age ${ageAt(today())}${state.project ? ' · project: ' + PROJECT[state.project].toLowerCase() : ''}` : '');
+    set(1, !!bd, bd ? '' : 'Add birthday', bd ? `${state.name ? state.name + ' · ' : ''}${RANKS[r]} · age ${ageAt(today())}${state.project ? ' · project: ' + PROJECT[state.project].toLowerCase() : ''}` : '');
     const datesNeeded = r >= 4 && r <= 6, datesHave = Object.keys(state.rankDates).filter((k) => +k <= r && state.rankDates[k]).length;
     set(2, !datesNeeded || !!state.rankDates[r], datesNeeded && !state.rankDates[r] ? `Add ${RANKS[r]} date` : '', r ? `${datesHave} of ${r} dates` : 'no ranks yet');
     const anyBadges = c.total > 0, eagleReady = c.emb >= 13 && c.towardEagle >= 21;
@@ -691,6 +691,7 @@
   }
 
   function fillForm() {
+    $('#scoutName').value = state.name || '';
     $('#birthday').value = state.birthday || '';
     $$('input[name=grade]').forEach((el) => { el.checked = el.value === String(state.grade); });
     $('#rank').value = state.rank;
@@ -727,6 +728,15 @@
       save(); render();
     });
     $('#weights-reset').addEventListener('click', () => { state.weights = {}; state.parallel = 2; buildWeights(); save(); render(); });
+    // "change it" links: bring the setting to the middle of the screen (clear of the sticky tabs) and select it
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href="#avg-age"]'); if (!a) return;
+      e.preventDefault();
+      const el = $('#avg-age');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus({ preventScroll: true }); el.select();
+      el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    });
     $('#avg-age').addEventListener('change', (e) => {
       const v = Math.round(parseFloat(e.target.value) * 10) / 10;
       setAvgAge(v >= 14 && v < 18 ? v : NORM_DEFAULT); syncNorm(); render();
@@ -753,7 +763,8 @@
 
   function onFormChange(e) {
     const el = e.target;
-    if (el.id === 'birthday') state.birthday = el.value;
+    if (el.id === 'scoutName') { state.name = cleanName(el.value); if (e.type === 'input') { save(); setTitle(); return; } }
+    else if (el.id === 'birthday') state.birthday = el.value;
     else if (el.name === 'grade') state.grade = el.value;
     else if (el.id === 'rank') state.rank = +el.value;
     else if (el.id === 'otherMB') state.otherMB = Math.max(0, parseInt(el.value, 10) || 0);
@@ -766,6 +777,11 @@
     save(); render();
   }
 
+  // Scout's name: plain text, one line, at most 40 characters
+  const cleanName = (v) => String(v || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const BASE_TITLE = document.title;
+  function setTitle() { document.title = !viewing && state.name ? `${state.name} – Eagle Scout Calculator` : BASE_TITLE; }
+
   // ---------- Render ----------
   function syncNorm() {
     $('#avg-age').value = NORM();
@@ -774,6 +790,7 @@
 
   function render() {
     queueMicrotask(() => document.dispatchEvent(new Event('eagle:render')));
+    setTitle();
     const c = counts();
     const bd = parse(state.birthday);
     const dl = deadline();
@@ -1233,7 +1250,7 @@
       fillForm(); buildWeights(); save(); render(); openSteps();
       return true;
     },
-    W, BOARD_DAYS,
+    W, BOARD_DAYS, cleanName,
   };
 
   // ---------- Init ----------

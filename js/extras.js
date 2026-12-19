@@ -13,7 +13,7 @@
   const int = (v, lo, hi) => { const n = parseInt(v, 10); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo; };
   function clean(d) {
     if (!d || typeof d !== 'object') return null;
-    const out = { birthday: isDate(d.birthday) ? d.birthday : '', grade: /^(5|6|7|8|9|10|11|12)$/.test(String(d.grade)) ? String(d.grade) : '',
+    const out = { name: E.cleanName(d.name), birthday: isDate(d.birthday) ? d.birthday : '', grade: /^(5|6|7|8|9|10|11|12)$/.test(String(d.grade)) ? String(d.grade) : '',
       rank: int(d.rank, 0, 7), rankDates: {}, eagleMB: {}, otherMB: int(d.otherMB, 0, 200), targetEagle: isDate(d.targetEagle) ? d.targetEagle : '',
       project: int(d.project, 0, E.PROJECT.length - 1), weights: {}, parallel: int(d.parallel || 2, 1, 6), porStart: isDate(d.porStart) ? d.porStart : '' };
     Object.entries(d.rankDates || {}).forEach(([k, v]) => { if (/^[1-7]$/.test(k) && isDate(v)) out.rankDates[k] = v; });
@@ -53,12 +53,39 @@
       if (f.size > 200000) { msg('That file is too big to be scout data.', true); return; }
       try { const j = JSON.parse(await f.text()); load(j.data || j, 'file'); } catch (err) { msg('Could not read that file.', true); }
     });
+    $('#email-link')?.addEventListener('click', () => {
+      const { subject, body } = familyMessage();
+      location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      msg('Your email app opened with the message. Add the parent or guardian as the recipient.');
+    });
+    $('#text-link')?.addEventListener('click', () => {
+      location.href = `sms:?&body=${encodeURIComponent(familyMessage().body)}`;
+      msg('Your messages app opened with the link. Send it to the parent or guardian.');
+    });
     $('#copy-link')?.addEventListener('click', async () => {
-      const link = location.origin + location.pathname + '#d=' + toB64(JSON.stringify(E.current().state));
+      const link = shareLink();
       try { await navigator.clipboard.writeText(link); msg('Link copied. Open it on the other device; the data stays after the # and is never sent to the site.'); }
       catch (err) { prompt('Copy this link:', link); }
     });
     openLink(location.hash);
+  }
+  // Links never carry the name (they get texted, emailed and forwarded); files keep it.
+  const shareLink = () => { const st = E.current().state; delete st.name; return location.origin + location.pathname + '#d=' + toB64(JSON.stringify(st)); };
+  function familyMessage() {
+    return { subject: 'Eagle Scout progress and plan',
+      body: `Here is your scout's Eagle Scout progress and plan from the Eagle Scout Calculator, from our latest troop report. Open the link to see it in your browser; the details travel inside the link, not through a website, so please don't forward it.\n\n${shareLink()}\n\nIt is a snapshot: I will send a new link after the next report.` };
+  }
+  // The card speaks to a family on My Scout, and to a leader when a troop scout is open
+  function updateTransferCard() {
+    const v = E.current().viewing, set = (id, t) => { const el = $(id); if (el) el.textContent = t; };
+    set('#transfer-title', v ? "Send this scout's plan to the family" : 'Use this scout on another device');
+    const note = $('#transfer-note');
+    if (note) note.innerHTML = v
+      ? '<strong>Send this to the scout\'s parent or guardian</strong>, not to the scout alone (Youth Protection: no one-on-one messages with youth). The link holds the birthday, rank dates and badges from the troop report, but no name; nothing goes through a server, and anyone with the link can see them. Email it and Text it open your own app; you choose the recipient.'
+      : 'Nothing goes through a server. A file you save (it keeps the name), or a link whose data sits after the <code>#</code> (browsers never send that part to the website; links leave the name out). Anyone with the link or file can see the scout\'s dates and badges, so share it only with family.';
+    set('#copy-link', v ? "Copy link for this scout's family" : 'Copy a link for another device');
+    ['#email-link', '#text-link'].forEach((id) => { const el = $(id); if (el) el.hidden = !v; });
+    const imp = $('label[for="import-file"]'); if (imp) imp.hidden = v;
   }
   // Opening a share link (#d=…): load it, then drop it from the address bar
   function openLink(hash) {
@@ -162,5 +189,6 @@
     renderPlan();
   });
   document.addEventListener('eagle:render', renderPlan);
-  window.EagleExtras = { clean, events, openLink, toB64, planHtml };
+  document.addEventListener('eagle:render', updateTransferCard);
+  window.EagleExtras = { clean, events, openLink, toB64, planHtml, familyMessage };
 })();

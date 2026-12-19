@@ -110,6 +110,14 @@
     const got = E.current().state;
     check('Share link loads the scout', got.rank === 4 && got.rankDates[4] === sample.rankDates[4] && got.porStart === sample.porStart && got.otherMB === 3, JSON.stringify(got).slice(0, 200));
     check('Share link is removed from the address bar', !w.location.hash.includes('d='), w.location.hash);
+    check('Scout name is cleaned to plain text, 40 characters', X.clean({ name: '  <b>Alex</b>\n  Smith ' + 'x'.repeat(60) }).name.length <= 40 && !/[<>\n]/.test(X.clean({ name: '<b>Alex</b>\n' }).name), X.clean({ name: '<b>Alex</b>\n' }).name);
+    w.confirm = () => true;
+    X.openLink('#d=' + X.toB64(JSON.stringify(Object.assign({}, sample, { name: 'Alex' }))));
+    w.confirm = oldConfirm;
+    check('Opening a link that holds a name still cleans it (old links)', E.current().state.name === 'Alex', E.current().state.name);
+    E.replaceState(Object.assign(E.current().state, { name: 'Alex' }));
+    const lk = w.EagleExtras.familyMessage().body.match(/#d=([\w-]+)/)[1];
+    check('New links leave the name out', !w.atob(lk.replace(/-/g, '+').replace(/_/g, '/')).includes('Alex') && /^Alex – /.test(w.document.title), w.document.title);
     const ev = X.events();
     check('Plan ends with the last day before the 18th birthday', ev && ev[ev.length - 1].kind === 'deadline', ev && ev[ev.length - 1].text);
 
@@ -129,6 +137,16 @@
     const rows = frame.contentDocument.querySelectorAll('#t-body tr');
     check('Roster shows the 3 scouts', rows.length === 3, rows.length);
     check('Coming up panel is drawn', !!frame.contentDocument.querySelector('.coming-up'));
+    // Family link from the troop view: first name only
+    const firstRow = frame.contentDocument.querySelector('#t-body tr[data-i]');
+    const fullName = firstRow.querySelector('a').textContent;            // "Last, First"
+    const [lastN, firstN] = fullName.split(',').map((x) => x.trim());
+    firstRow.click(); await wait(300);
+    const fam = w.EagleExtras.familyMessage(), viewName = E.current().state.name;
+    check('Troop: first name in the view, no name in the link or message', viewName === firstN.split(/\s+/)[0] && !fam.body.includes(firstN) && !fam.body.includes(lastN) && !fam.subject.includes(lastN) && !w.atob(fam.body.match(/#d=([\w-]+)/)[1].replace(/-/g, '+').replace(/_/g, '/')).includes(lastN), `${viewName} | ${fam.subject}`);
+    check('Troop view shows Email it and Text it, with the parent reminder', !frame.contentDocument.getElementById('email-link').hidden && /parent or guardian/.test(frame.contentDocument.getElementById('transfer-note').textContent));
+    frame.contentDocument.getElementById('tb-back').click(); await wait(200);
+
 
     // ---------- Privacy: nothing loaded from other sites ----------
     const outside = w.performance.getEntriesByType('resource').filter((e) => !e.name.startsWith(w.location.origin));
