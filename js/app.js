@@ -329,7 +329,9 @@
     } catch (e) { return ''; } finally { cv.remove(); }
   }
 
+  let printDirty = true;
   function buildPrintPlan() {
+    printDirty = false;
     renderCharts();
     const c = counts(), r = +state.rank, o = onTrack(), t = today(), bd = parse(state.birthday);
     const banner = $('#troop-banner');
@@ -377,7 +379,7 @@
         <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (genesis55.github.io/eagle), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div></div>
       ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta"><strong>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</strong><br>Fastest possible ${fmt(o.eagle)}</div></div>
-        ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
+        ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" width="960" height="220" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
         <h2>Month by month</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
         <p class="pp-goal">My target Eagle date: <span class="pp-blank sm"></span> &nbsp; Checked with my Scoutmaster on: <span class="pp-blank sm"></span></p>
         <p class="pp-plan-note">An estimate from the badge time estimates and the minimum time in each rank. Camps, sports and board dates will move these dates; check with your Scoutmaster.</p></section>` : ''}`;
@@ -770,8 +772,13 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideTips(); document.activeElement?.blur(); } });
     window.addEventListener('scroll', () => hideTips(), { passive: true });
     document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.info-tip')) { hideTips(); if (document.activeElement?.classList.contains('info-tip')) document.activeElement.blur(); } });
-    $('#print-plan-btn').addEventListener('click', () => { buildPrintPlan(); window.print(); });
-    window.addEventListener('beforeprint', buildPrintPlan);
+    // The chart is an image: some browsers (Safari) print before a fresh image is decoded, leaving a blank space.
+    // So build the report ahead of time after each change, and wait for the image before printing.
+    const printReady = () => { const img = document.querySelector('#print-plan img.pp-chart'); return img && img.decode ? img.decode().catch(() => {}) : Promise.resolve(); };
+    $('#print-plan-btn').addEventListener('click', async () => { if (printDirty) buildPrintPlan(); await printReady(); window.print(); });
+    window.addEventListener('beforeprint', () => { if (printDirty) buildPrintPlan(); });
+    let pt = 0;
+    document.addEventListener('eagle:render', () => { printDirty = true; clearTimeout(pt); pt = setTimeout(() => { try { buildPrintPlan(); } catch (e) { /* drawn again at print time */ } }, 800); });
     $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
     $('#clear-btn').addEventListener('click', () => {
       if (!confirm('Clear all saved data for this scout from this browser?')) return;
