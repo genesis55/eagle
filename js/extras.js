@@ -114,11 +114,13 @@
     set('#transfer-title', v ? "Send this scout's plan to the family" : 'Use this scout on another device');
     const note = $('#transfer-note');
     if (note) note.innerHTML = v
-      ? '<strong>Send this to the scout\'s parent or guardian</strong>, not to the scout alone (Youth Protection: no one-on-one messages with youth). The link holds the birthday, rank dates and badges from the troop report, but no name; nothing goes through a server, and anyone with the link can see them. Email it and Text it open your own app; you choose the recipient.'
-      : 'Nothing goes through a server. A file you save (it keeps the name), or a link whose data sits after the <code>#</code> (browsers never send that part to the website; links leave the name out). Anyone with the link or file can see the scout\'s dates and badges, so share it only with family.';
+      ? '<strong>Send only to the scout\'s parent or guardian</strong> (Youth Protection: no one-on-one messages with youth). The link has no name, and nothing goes through a server.'
+      : 'Save a file (keeps the name) or copy a link (no name). Nothing goes through a server, but anyone with the file or link can see the dates and badges.';
     set('#copy-link', v ? "Copy link for this scout's family" : 'Copy a link for another device');
     ['#email-link', '#text-link'].forEach((id) => { const el = $(id); if (el) el.hidden = !v; });
     const imp = $('label[for="import-file"]'); if (imp) imp.hidden = v;
+    // Passcodes are for leaders sending links to families; keep My Scout simple
+    const lr = $('#lock-row'); if (lr) { lr.hidden = !v; if (!v) { const cb = $('#lock-link'); if (cb && cb.checked) { cb.checked = false; ['#lock-code', '#lock-help'].forEach((id) => { $(id).hidden = true; }); } } }
   }
   // Opening a share link (#d=…): load it, then drop it from the address bar
   async function openLink(hash) {
@@ -202,7 +204,7 @@
   // Shown above the plan and on the printout
   function planNote() {
     const p = paceInfo(); if (!p) return '';
-    return `<p class="plan-note small mb-2"><strong>Paced to ${esc(p.label)}.</strong> Plan made ${E.fmt(E.today())}. ${p.warn ? `<span class="text-danger">${esc(p.warn)}</span> ` : ''}Missed a date? That's normal: update Your Data and the plan resets from today. If the new plan runs past the goal, talk with your Scoutmaster about a new target.</p>`;
+    return `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong> Missed a date? That's normal: update Your Data and the plan resets from today.</p>`;
   }
   function renderPlan() {
     const box = $('#plan');
@@ -210,7 +212,6 @@
     const ev = events(), cur = E.current();
     $('#ics-btn').hidden = !ev;
     const pn = $('#plan-note'); if (pn) pn.innerHTML = ev ? planNote() : '';
-    const sel = $('#plan-pace'); if (sel) { sel.hidden = !ev; sel.value = paceMode; }
     box.innerHTML = ev ? planHtml(ev)
       : `<p class="small mb-0">${!cur.o ? 'Enter a birthday in <strong>Your Data</strong> to see a month-by-month plan.' : cur.o.r >= 7 ? 'Eagle earned: no plan needed. Congratulations!' : 'The 18th birthday has passed.'}</p>`;
   }
@@ -264,7 +265,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     wireTransfer();
     $('#ics-btn')?.addEventListener('click', ics);
-    $('#plan-pace')?.addEventListener('change', (e) => { paceMode = e.target.value === 'fast' ? 'fast' : 'goal'; renderPlan(); E.rerender && E.rerender(); });
     renderPlan();
   });
   document.addEventListener('eagle:render', renderPlan);

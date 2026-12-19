@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=128" rel="stylesheet">
+  <link href="css/style.css?v=130" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -287,7 +287,7 @@
       </div>
       <div class="card mt-3" id="transfer-card"><div class="card-body py-2">
         <h2 class="h6 mb-1" id="transfer-title">Use this scout on another device</h2>
-        <p class="small text-body-secondary mb-2" id="transfer-note">Nothing goes through a server. A file you save (it keeps the name), or a link whose data sits after the <code>#</code> (browsers never send that part to the website; links leave the name out). Anyone with the link or file can see the scout's dates and badges, so share it only with family.</p>
+        <p class="small text-body-secondary mb-2" id="transfer-note">Save a file (keeps the name) or copy a link (no name). Nothing goes through a server, but anyone with the file or link can see the dates and badges.</p>
         <div class="d-flex flex-wrap gap-2">
           <button class="btn btn-outline-primary btn-sm" id="export-file" type="button">Save to a file</button>
           <label class="btn btn-outline-primary btn-sm mb-0" for="import-file">Open a saved file</label>
@@ -297,10 +297,10 @@
           <button class="btn btn-outline-primary btn-sm" id="text-link" type="button" hidden>Text it</button>
           <span class="small align-self-center" id="transfer-msg" role="status"></span>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small">
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small" id="lock-row" hidden>
           <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="lock-link"><label class="form-check-label" for="lock-link">Protect links with a passcode</label></div>
           <input type="text" class="form-control form-control-sm" id="lock-code" placeholder="Passcode, at least 6 characters" autocomplete="off" spellcheck="false" maxlength="64" hidden>
-          <span class="text-body-secondary" id="lock-help" hidden>The link is encrypted on this device and opens only with the passcode. Give the passcode separately (in person or another message), never in the same email or text.</span>
+          <span class="text-body-secondary" id="lock-help" hidden>Give the passcode separately, never in the same email or text.</span>
         </div>
       </div></div>
     </section>
@@ -338,14 +338,9 @@
           <div class="card"><div class="card-body">
             <div class="d-flex flex-wrap align-items-baseline gap-2 mb-1">
               <h2 class="h5 mb-0">Month-by-month plan</h2>
-              <label class="small ms-auto" for="plan-pace">Pace</label>
-              <select class="form-select form-select-sm w-auto" id="plan-pace">
-                <option value="goal">Toward the goal (target date, or age 16½)</option>
-                <option value="fast">Fastest possible</option>
-              </select>
-              <button class="btn btn-outline-primary btn-sm" id="ics-btn" type="button">Add key dates to my calendar</button>
+              <button class="btn btn-outline-primary btn-sm ms-auto" id="ics-btn" type="button">Add key dates to my calendar</button>
             </div>
-            <p class="small text-body-secondary">Spread out toward the scout's target Eagle date (set it in Your Data), or age 16½ if none is set, so there is room for camps, sports and school. The calendar file (.ics) uses the same dates and opens in Apple, Google or Outlook calendars; it is made on this device.</p>
+            <p class="small text-body-secondary">Paced toward the target Eagle date, or age 16½ if none is set. The calendar file uses the same dates.</p>
             <div id="plan-note"></div>
             <div id="plan"></div>
           </div></div>
@@ -371,13 +366,12 @@
     <section class="tab-pane fade" id="tab-graph" role="tabpanel">
       <div class="card mb-3"><div class="card-body">
         <h2 class="h5">Ranks over time</h2>
-        <p class="small text-body-secondary mb-2">Solid line: ranks earned. Thin grey line: when a typical scout reaches each rank. Dashed line: the plan, paced toward the target Eagle date or age 16½ (choose Fastest under On Track to see the quickest path); green if it lands before the 18th birthday, red if after. Hover a point for details.</p>
-        <p class="small text-danger fw-semibold mb-2" id="target-warn" role="status" hidden></p>
+        <p class="small text-body-secondary mb-2">Solid: ranks earned. Dotted grey: a typical scout. Dashed: the plan (green if Eagle lands before 18, red if after).</p>
         <div class="chart-box"><canvas id="rankChart"></canvas></div>
       </div></div>
       <div class="card mb-3"><div class="card-body">
         <h2 class="h5">Merit badges over time</h2>
-        <p class="small text-body-secondary mb-2">How the badge count grew, and the earliest path to 21. Badges without a date are shown at today, and electives are spread out from the Scout date, so the past part of the line is an estimate. Eagle needs 13 Eagle-required plus 8 more; extra electives beyond 8 don't count toward the 21.</p>
+        <p class="small text-body-secondary mb-2">Badges so far (undated ones are estimated) and the plan to 21: 13 Eagle-required plus 8 more.</p>
         <div class="chart-box"><canvas id="mbChart"></canvas></div>
       </div></div>
       <div class="card"><div class="card-body">
@@ -443,9 +437,9 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=128"></script>
-  <script src="js/troop.js?v=128"></script>
-  <script src="js/extras.js?v=128"></script>
-  <script src="js/stats.js?v=128"></script>
+  <script src="js/app.js?v=130"></script>
+  <script src="js/troop.js?v=130"></script>
+  <script src="js/extras.js?v=130"></script>
+  <script src="js/stats.js?v=130"></script>
 </body>
 </html>

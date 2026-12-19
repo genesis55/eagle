@@ -325,7 +325,7 @@
       const ch = new Chart(cv, { type: cfg.type, data: { datasets: cfg.data.datasets.map((d) => Object.assign({}, d)) },
         options: Object.assign({}, cfg.options, { responsive: false, animation: false, devicePixelRatio: 2, maintainAspectRatio: false,
           plugins: Object.assign({}, cfg.options.plugins, { tooltip: { enabled: false } }) }) });
-      const url = ch.toBase64Image(); ch.destroy(); return url;
+      const url = ch.toBase64Image(); ch.destroy(); cv.width = cv.height = 0; return url;
     } catch (e) { return ''; } finally { cv.remove(); }
   }
 
@@ -1127,6 +1127,8 @@
     const canvas = document.getElementById(id);
     if (!canvas || canvas.offsetParent === null) return; // hidden tab: draw when shown
     if (charts[id]) charts[id].destroy();
+    // No animation: the chart appears at its final size, and the iPad does less work on every change.
+    config.options = Object.assign({}, config.options, { animation: false });
     charts[id] = new Chart(canvas, config);
   }
 
@@ -1156,9 +1158,9 @@
     const e = earliestEagle(), inp = $('#targetEagle'), help = $('#target-help'), warn = $('#target-warn');
     const floor = e ? addMonths(e, -TARGET_SLACK) : null;
     if (inp) inp.removeAttribute('min'); // a min makes some browsers refuse typing; the check above explains instead
-    if (help) help.textContent = e ? `Earliest possible Eagle, working with no breaks: ${fmt(e)}. Pick ${fmt(floor)} or later; most scouts need more time.` : '';
+    // One place for the warning: under the field (the printout repeats it for the Scoutmaster)
     const w = targetWarning();
-    if (warn) { warn.textContent = w; warn.hidden = !w; }
+    if (help) { help.textContent = w || (e ? `Earliest possible Eagle, working with no breaks: ${fmt(e)}. Most scouts need more time.` : ''); help.classList.toggle('text-danger', !!w); }
   }
 
   function renderCharts() {
