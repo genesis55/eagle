@@ -1164,9 +1164,9 @@
         lastY = py;
         ctx.save();
         ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-        const w = ctx.measureText(p.text).width;
-        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(px - 8 - w - 4, py - 8, w + 8, 16);
-        ctx.fillStyle = p.color; ctx.fillText(p.text, px - 8, py);
+        // sits just above its line, with a white halo so grid lines don't cross it
+        ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; ctx.strokeText(p.text, px - 6, py - 10);
+        ctx.fillStyle = p.color; ctx.fillText(p.text, px - 6, py - 10);
         ctx.restore();
       });
     },
@@ -1300,9 +1300,15 @@
 
     // Merit badges over time
     const c = counts();
-    const embDates = BADGES.map(([l]) => state.eagleMB[l]).filter(Boolean).map((v) => parse(v.date) || t).sort((a, b) => a - b);
-    const otherDates = [];
     const n = c.other, start = scoutDate < t ? scoutDate : addMonths(t, -12);
+    // Eagle-required badges with no date: if most have no date, step them up evenly from joining to today;
+    // otherwise put half on the first day of the chart and half today (rather than all of them today).
+    const embAll = BADGES.map(([l]) => state.eagleMB[l]).filter(Boolean);
+    const embKnown = embAll.map((v) => parse(v.date)).filter(Boolean), embUnk = embAll.length - embKnown.length;
+    const spread = embUnk > embAll.length / 2;
+    const embGuess = Array.from({ length: embUnk }, (_, i) => spread ? new Date(+start + (t - start) * (i + 1) / (embUnk + 1)) : i < Math.floor(embUnk / 2) ? start : t);
+    const embDates = embKnown.concat(embGuess).sort((a, b) => a - b);
+    const otherDates = [];
     for (let i = 1; i <= n; i++) otherDates.push(new Date(+start + (t - start) * i / (n + 1)));
     const all = embDates.concat(otherDates).sort((a, b) => a - b);
     const step = (arr) => [{ x: +xmin, y: 0 }].concat(arr.map((d, i) => ({ x: +d, y: i + 1 }))).concat(arr.length ? [{ x: +t, y: arr.length }] : []);
