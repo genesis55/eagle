@@ -375,10 +375,11 @@
       <div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower is better. Earliest Eagle assumes no breaks: badges keep moving and each rank comes as soon as its minimum time allows.</p>
         <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (genesis55.github.io/eagle), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div></div>
       ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
-        <div class="pp-meta">The fastest path with no breaks<br>Earliest Eagle ${fmt(o.eagle)}</div></div>
-        ${(() => { const img = chartImage('rankChart', 960, 270); return img ? `<h2>Ranks over time</h2><img class="pp-chart" src="${img}" alt="Chart of ranks over time"><p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: the earliest path (green if before the 18th birthday, red if after).</p>` : ''; })()}
-        <h2>Month by month</h2><div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
-        <p class="pp-plan-note">An estimate from the badge time estimates and the minimum time in each rank. Breaks, camp schedules and board dates will move these dates; check with your Scoutmaster.</p></section>` : ''}`;
+        <div class="pp-meta">Earliest possible Eagle ${fmt(o.eagle)}<br>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</div></div>
+        ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" src="${img}" alt="Chart of ranks over time"><p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
+        <h2>Month by month</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
+        <p class="pp-goal">My target Eagle date: <span class="pp-blank sm"></span> &nbsp; Checked with my Scoutmaster on: <span class="pp-blank sm"></span></p>
+        <p class="pp-plan-note">An estimate from the badge time estimates and the minimum time in each rank. Camps, sports and board dates will move these dates; check with your Scoutmaster.</p></section>` : ''}`;
   }
 
   function renderSteps(c, r) {
@@ -715,6 +716,7 @@
     $('#rank').value = state.rank;
     $('#otherMB').value = state.otherMB;
     $('#targetEagle').value = state.targetEagle || '';
+    $('#targetEagle').min = state.birthday || '';
     $('#project').value = state.project;
     $('#porStart').value = state.porStart || '';
     $$('.rank-date').forEach((el) => { el.value = state.rankDates[el.dataset.rank] || ''; });
@@ -786,7 +788,14 @@
     else if (el.name === 'grade') state.grade = el.value;
     else if (el.id === 'rank') state.rank = +el.value;
     else if (el.id === 'otherMB') state.otherMB = Math.max(0, parseInt(el.value, 10) || 0);
-    else if (el.id === 'targetEagle') state.targetEagle = el.value;
+    else if (el.id === 'targetEagle') {
+      // A target has to fall between today's birthday math: after the birthday, before 18
+      const bdv = state.birthday, d = parse(el.value), dl = deadline();
+      const bad = el.value && ((bdv && el.value <= bdv) || (dl && d >= dl));
+      el.setCustomValidity(bad ? (bdv && el.value <= bdv ? 'The target Eagle date must be after the birthday.' : 'The target Eagle date must be before the 18th birthday.') : '');
+      if (bad) { el.reportValidity(); if (e.type === 'change') { el.value = ''; state.targetEagle = ''; } else return; }
+      else state.targetEagle = el.value;
+    }
     else if (el.id === 'project') state.project = +el.value;
     else if (el.id === 'porStart') state.porStart = el.value;
     else if (el.classList.contains('rank-date')) {
@@ -1125,7 +1134,7 @@
 
     // Earned points
     const earned = [];
-    for (let k = 1; k <= 7; k++) { const d = parse(state.rankDates[k]); if (d && k <= Math.max(r, 7)) earned.push({ x: +d, y: k }); }
+    for (let k = 1; k <= 7; k++) { const d = parse(state.rankDates[k]); if (d && k <= r) earned.push({ x: +d, y: k }); }
     earned.sort((a, b) => a.x - b.x);
     // Ranks held but not dated: estimate along the typical pace, kept between the dated ranks around them.
     const estimated = [];
@@ -1148,23 +1157,28 @@
     const cur = new Date(typical[typical.length - 1].x);
     const proj = projection();
     if (dl && dl <= t && r < 7) proj.pts = proj.pts.slice(0, 1); // aged out: no projection past 18
-    const projPts = proj.pts.map((p) => ({ x: +p.x, y: p.y }));
+    // Draw the plan the scout will follow: paced toward the goal (target date or age 16½), or the fastest path if chosen
+    const pace = (window.EagleExtras && window.EagleExtras.paceInfo && proj.pts.length > 1) ? window.EagleExtras.paceInfo() : null;
+    const f = pace ? pace.factor : 1;
+    const projPts = proj.pts.map((p) => ({ x: +t + (+p.x - +t) * (+p.x > +t ? f : 1), y: p.y }));
+    const planEagle = projPts.length > 1 ? projPts[projPts.length - 1].x : +proj.eagle;
+    const planLabel = f > 1 ? 'Your plan (toward the goal)' : 'Earliest path (no breaks)';
     const xmin = addMonths(scoutDate, -3);
-    const xmax = new Date(Math.max(+dl, proj.pts.length > 1 ? +proj.eagle : 0, +cur, +t) + 90 * DAY_MS);
+    const xmax = new Date(Math.max(+dl, proj.pts.length > 1 ? planEagle : 0, +cur, +t) + 90 * DAY_MS);
 
     upsert('rankChart', {
       type: 'line',
       data: {
         datasets: [
-          { label: 'Your ranks', data: earned, borderColor: '#12355b', backgroundColor: '#12355b', pointStyle: earned.map((p) => rankPoint(p.y, 40)), pointRadius: 20, tension: 0 },
+          { label: 'Your ranks', data: earned, borderColor: '#12355b', backgroundColor: '#12355b', pointStyle: earned.map((p) => rankPoint(p.y, 40)), pointRadius: 20, tension: 0 , clip: false },
           ...(estimated.length ? [{ label: 'Estimated (no date entered)', data: pathAll, borderColor: '#8a929a', backgroundColor: '#fff', borderDash: [3, 3], borderWidth: 1.5,
             pointRadius: pathAll.map((p) => (estimated.includes(p) ? 9 : 0)), pointBorderWidth: 2, pointBorderColor: '#8a929a', tension: 0 }] : []),
           { label: 'Typical scout', data: typical, borderColor: '#9aa5b1', backgroundColor: '#9aa5b1', borderDash: [2, 3], pointRadius: 2 },
-          { label: 'Earliest path (no breaks)', data: projPts, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointStyle: projPts.map((p, i) => (i ? rankPoint(p.y, 32) : false)), pointRadius: 16 },
+          { label: planLabel, data: projPts, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointStyle: projPts.map((p, i) => (i ? rankPoint(p.y, 32) : false)), pointRadius: 16 },
         ],
       },
       options: {
-        maintainAspectRatio: false, parsing: false,
+        maintainAspectRatio: false, parsing: false, layout: { padding: { top: 14 } },
         interaction: { mode: 'nearest', intersect: false },
         scales: {
           x: timeScale(xmin, xmax),
@@ -1186,7 +1200,7 @@
     const all = embDates.concat(otherDates).sort((a, b) => a - b);
     const step = (arr) => [{ x: +xmin, y: 0 }].concat(arr.map((d, i) => ({ x: +d, y: i + 1 }))).concat(arr.length ? [{ x: +t, y: arr.length }] : []);
     const hline = (y) => [{ x: +xmin, y }, { x: +xmax, y }];
-    const projMB = c.towardEagle < 21 ? [{ x: +t, y: c.total }, { x: +proj.eagle, y: Math.max(21, c.total) }] : [];
+    const projMB = c.towardEagle < 21 ? [{ x: +t, y: c.total }, { x: planEagle, y: Math.max(21, c.total) }] : [];
 
     upsert('mbChart', {
       type: 'line',
@@ -1194,7 +1208,7 @@
         datasets: [
           { label: 'All badges earned', data: step(all), stepped: true, borderColor: '#12355b', backgroundColor: '#12355b', borderWidth: 2.5, pointRadius: 0 },
           { label: 'Eagle-required', data: step(embDates), stepped: true, borderColor: '#d4a017', backgroundColor: '#d4a017', borderWidth: 2, pointRadius: 0 },
-          { label: 'Earliest path (no breaks)', data: projMB, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 3 },
+          { label: planLabel, data: projMB, borderColor: proj.fits ? '#198754' : '#dc3545', backgroundColor: proj.fits ? '#198754' : '#dc3545', borderDash: [6, 4], pointRadius: 3 },
         ],
       },
       options: {
@@ -1238,7 +1252,13 @@
 
   // ---------- Hooks for troop mode (js/troop.js) ----------
   function migrate(s) {
-    return s; // Citizenship in Society stays where it was saved; see BADGES.
+    // Citizenship in Society stays where it was saved; see BADGES.
+    // A saved target Eagle date before the birthday (or after 18) is dropped.
+    if (s && s.targetEagle && s.birthday) {
+      const b = s.birthday, y18 = (+b.slice(0, 4) + 18) + b.slice(4);
+      if (s.targetEagle <= b || s.targetEagle >= y18) s.targetEagle = '';
+    }
+    return s;
   }
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {

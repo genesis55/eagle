@@ -16,6 +16,8 @@
     const out = { name: E.cleanName(d.name), birthday: isDate(d.birthday) ? d.birthday : '', grade: /^(5|6|7|8|9|10|11|12)$/.test(String(d.grade)) ? String(d.grade) : '',
       rank: int(d.rank, 0, 7), rankDates: {}, eagleMB: {}, otherMB: int(d.otherMB, 0, 200), targetEagle: isDate(d.targetEagle) ? d.targetEagle : '',
       project: int(d.project, 0, E.PROJECT.length - 1), weights: {}, parallel: int(d.parallel || 2, 1, 6), porStart: isDate(d.porStart) ? d.porStart : '' };
+    // A target Eagle date before the birthday (or after 18) makes no sense: drop it
+    if (out.targetEagle && out.birthday) { const b = out.birthday, y18 = (+b.slice(0, 4) + 18) + b.slice(4); if (out.targetEagle <= b || out.targetEagle >= y18) out.targetEagle = ''; }
     Object.entries(d.rankDates || {}).forEach(([k, v]) => { if (/^[1-7]$/.test(k) && isDate(v)) out.rankDates[k] = v; });
     E.BADGES.forEach(([slot, names]) => {
       const v = (d.eagleMB || {})[slot];
@@ -53,27 +55,58 @@
       if (f.size > 200000) { msg('That file is too big to be scout data.', true); return; }
       try { const j = JSON.parse(await f.text()); load(j.data || j, 'file'); } catch (err) { msg('Could not read that file.', true); }
     });
-    $('#email-link')?.addEventListener('click', () => {
-      const { subject, body } = familyMessage();
+    $('#lock-link')?.addEventListener('change', (e) => { ['#lock-code', '#lock-help'].forEach((id) => { $(id).hidden = !e.target.checked; }); if (e.target.checked) $('#lock-code').focus(); });
+    $('#email-link')?.addEventListener('click', async () => {
+      const m = await familyMessage(); if (!m) return;
+      const { subject, body } = m;
       location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       msg('Your email app opened with the message. Add the parent or guardian as the recipient.');
     });
-    $('#text-link')?.addEventListener('click', () => {
-      location.href = `sms:?&body=${encodeURIComponent(familyMessage().body)}`;
+    $('#text-link')?.addEventListener('click', async () => {
+      const m = await familyMessage(); if (!m) return;
+      location.href = `sms:?&body=${encodeURIComponent(m.body)}`;
       msg('Your messages app opened with the link. Send it to the parent or guardian.');
     });
     $('#copy-link')?.addEventListener('click', async () => {
-      const link = shareLink();
+      const link = await shareLink(); if (!link) return;
       try { await navigator.clipboard.writeText(link); msg('Link copied. Open it on the other device; the data stays after the # and is never sent to the site.'); }
       catch (err) { prompt('Copy this link:', link); }
     });
     openLink(location.hash);
   }
   // Links never carry the name (they get texted, emailed and forwarded); files keep it.
-  const shareLink = () => { const st = E.current().state; delete st.name; return location.origin + location.pathname + '#d=' + toB64(JSON.stringify(st)); };
-  function familyMessage() {
+  // With a passcode the data is encrypted (AES-GCM, key from the passcode via PBKDF2) and the link starts #e= instead of #d=.
+  const passcode = () => ($('#lock-link')?.checked ? ($('#lock-code')?.value || '') : null);
+  async function shareLink(code) {
+    const st = E.current().state; delete st.name;
+    const base = location.origin + location.pathname;
+    const pc = code !== undefined ? code : passcode();
+    if (pc === null) return base + '#d=' + toB64(JSON.stringify(st));
+    if (pc.length < 6) { msg('Choose a passcode of at least 6 characters.', true); $('#lock-code')?.focus(); return null; }
+    return base + '#e=' + await encrypt(JSON.stringify(st), pc);
+  }
+  const bytesB64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64Bytes = (b) => Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  async function keyFrom(pc, salt) {
+    const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(pc), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function encrypt(text, pc) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFrom(pc, salt), new TextEncoder().encode(text)));
+    const all = new Uint8Array(28 + ct.length); all.set(salt); all.set(iv, 16); all.set(ct, 28);
+    return bytesB64(all);
+  }
+  async function decrypt(b, pc) {
+    const all = b64Bytes(b);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, await keyFrom(pc, all.slice(0, 16)), all.slice(28));
+    return new TextDecoder().decode(pt);
+  }
+  async function familyMessage(code) {
+    const link = await shareLink(code); if (!link) return null;
+    const locked = link.includes('#e=');
     return { subject: 'Eagle Scout progress and plan',
-      body: `Here is your scout's Eagle Scout progress and plan from the Eagle Scout Calculator, from our latest troop report. Open the link to see it in your browser; the details travel inside the link, not through a website, so please don't forward it.\n\n${shareLink()}\n\nIt is a snapshot: I will send a new link after the next report.` };
+      body: `Here is your scout's Eagle Scout progress and plan from the Eagle Scout Calculator, from our latest troop report. Open the link to see it in your browser; the details travel inside the link, not through a website, so please don't forward it.${locked ? ' It is protected: you will need the passcode I give you separately.' : ''}\n\n${link}\n\nIt is a snapshot: I will send a new link after the next report.` };
   }
   // The card speaks to a family on My Scout, and to a leader when a troop scout is open
   function updateTransferCard() {
@@ -88,13 +121,48 @@
     const imp = $('label[for="import-file"]'); if (imp) imp.hidden = v;
   }
   // Opening a share link (#d=…): load it, then drop it from the address bar
-  function openLink(hash) {
-    if (!hash || !hash.startsWith('#d=')) return;
+  async function openLink(hash) {
+    if (!hash || !/^#[de]=/.test(hash)) return;
     history.replaceState(null, '', location.pathname + location.search);
-    try { load(JSON.parse(fromB64(hash.slice(3))), 'link'); } catch (err) { msg('That link is damaged or incomplete.', true); }
+    if (hash[1] === 'd') {
+      try { load(JSON.parse(fromB64(hash.slice(3))), 'link'); } catch (err) { msg('That link is damaged or incomplete.', true); }
+      return;
+    }
+    // Passcode link: up to 3 tries
+    for (let i = 0; i < 3; i++) {
+      const pc = prompt(i ? 'That passcode did not work. Try again:' : 'This link is protected. Enter the passcode you were given:');
+      if (pc === null) { msg('Not loaded: the link needs its passcode. Open the link again to retry.', true); return; }
+      try { load(JSON.parse(await decrypt(hash.slice(3), pc)), 'link'); return; } catch (err) { /* wrong passcode */ }
+    }
+    msg('The passcode did not match. Ask the person who sent the link.', true);
   }
 
-  // ---------- Plan: dated steps on the fastest path ----------
+  // ---------- Pace: aim the plan at a goal, not at the minimum ----------
+  // Goal = the scout's target Eagle date if set; otherwise age 16½ (a cushion before 18);
+  // if 16½ can no longer be reached, about 4 months before the 18th birthday. "Fastest" keeps the minimum path.
+  let paceMode = 'goal';
+  function paceInfo(cur) {
+    cur = cur || E.current();
+    const o = cur.o, st = cur.state, t = E.today();
+    if (!o || o.r >= 7) return null;
+    const F = o.eagle, bd = E.parse(st.birthday), tg = E.parse(st.targetEagle);
+    const fast = { factor: 1, goal: F, label: 'the fastest path the rules allow, with no breaks', warn: '' };
+    if (paceMode === 'fast') return Object.assign(fast, { mode: 'fast' });
+    let G, label, warn = '';
+    if (tg && tg > t) {
+      if (tg >= F) { G = tg; label = `your target Eagle date, ${E.fmt(tg)}`; }
+      else { G = F; label = 'the fastest path (your target date is too soon)'; warn = `The target Eagle date (${E.fmt(tg)}) is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan. Talk with your Scoutmaster about a new target.`; }
+    } else {
+      const g16 = E.addMonths(bd, 198), cushion = E.addMonths(cur.dl, -4);
+      if (g16 > F) { G = g16; label = `age 16½ (${E.fmt(g16)}), which leaves a cushion before 18`; }
+      else if (cushion > F) { G = cushion; label = `about 4 months before the 18th birthday (${E.fmt(cushion)}); age 16½ is no longer possible`; }
+      else { G = F; label = 'the fastest path: there is little room left before 18'; warn = 'Even the fastest path leaves little room before the 18th birthday. Keep every date and talk with your Scoutmaster.'; }
+    }
+    const factor = Math.max(1, (G - t) / Math.max(DAY, F - t));
+    return { mode: 'goal', factor, goal: G, label, warn };
+  }
+
+  // ---------- Plan: dated steps toward the goal ----------
   function events() {
     const cur = E.current(), o = cur.o, st = cur.state;
     if (!o || o.r >= 7 || o.status.key === 'aged') return null;
@@ -112,7 +180,7 @@
       add(new Date(start), `Start ${n}${m.days >= 90 ? ' (about 90 days of tracking)' : ''}`, 'badge');
       add(new Date(end), `Finish ${n}`, 'badge');
     });
-    o.rankParts.forEach((p) => add(p.date, `Earliest ${p.rank} (Scoutmaster conference and board of review)`, 'rank'));
+    o.rankParts.forEach((p) => add(p.date, `${p.rank}: Scoutmaster conference and board of review`, 'rank'));
     if (o.r >= 4 && !st.porStart) add(t, `Ask for a position of responsibility: ${E.RANKS[o.r + 1]} needs ${E.RULES[o.r + 1].tenure} months in one`, 'rank');
     if (st.project < 3) {
       const ps = o.r >= 6 ? t : o.lifeDate;
@@ -122,17 +190,27 @@
     if (o.lifeTenureEnd > t) add(o.lifeTenureEnd, '6 months as Life done', 'rank');
     add(o.ready, 'All requirements done: Eagle application, references and Scoutmaster conference', 'rank');
     add(o.eagle, 'Eagle board of review (about 2 weeks after the paperwork)', 'rank');
+    // Spread the work evenly out to the goal: every step moves later by the same proportion, never earlier
+    const p = paceInfo(cur);
+    if (p && p.factor > 1) ev.forEach((e) => { if (['badge', 'rank', 'project'].includes(e.kind) && !e.text.startsWith('Ask for')) e.d = new Date(+t + (e.d - t) * p.factor); });
     if (cur.bm && cur.bm > t) add(cur.bm, `Average Eagle age (${E.NORM()})`, 'goal');
     const lastDay = new Date(+cur.dl - DAY);
     add(lastDay, 'Last day to finish everything except the board of review (the day before the 18th birthday)', 'deadline');
     return ev.sort((a, b) => a.d - b.d || (a.kind === 'deadline') - (b.kind === 'deadline'));
   }
 
+  // Shown above the plan and on the printout
+  function planNote() {
+    const p = paceInfo(); if (!p) return '';
+    return `<p class="plan-note small mb-2"><strong>Paced to ${esc(p.label)}.</strong> Plan made ${E.fmt(E.today())}. ${p.warn ? `<span class="text-danger">${esc(p.warn)}</span> ` : ''}Missed a date? That's normal: update Your Data and the plan resets from today. If the new plan runs past the goal, talk with your Scoutmaster about a new target.</p>`;
+  }
   function renderPlan() {
     const box = $('#plan');
     if (!box) return;
     const ev = events(), cur = E.current();
     $('#ics-btn').hidden = !ev;
+    const pn = $('#plan-note'); if (pn) pn.innerHTML = ev ? planNote() : '';
+    const sel = $('#plan-pace'); if (sel) { sel.hidden = !ev; sel.value = paceMode; }
     box.innerHTML = ev ? planHtml(ev)
       : `<p class="small mb-0">${!cur.o ? 'Enter a birthday in <strong>Your Data</strong> to see a month-by-month plan.' : cur.o.r >= 7 ? 'Eagle earned: no plan needed. Congratulations!' : 'The 18th birthday has passed.'}</p>`;
   }
@@ -186,9 +264,10 @@
   document.addEventListener('DOMContentLoaded', () => {
     wireTransfer();
     $('#ics-btn')?.addEventListener('click', ics);
+    $('#plan-pace')?.addEventListener('change', (e) => { paceMode = e.target.value === 'fast' ? 'fast' : 'goal'; renderPlan(); E.rerender && E.rerender(); });
     renderPlan();
   });
   document.addEventListener('eagle:render', renderPlan);
   document.addEventListener('eagle:render', updateTransferCard);
-  window.EagleExtras = { clean, events, openLink, toB64, planHtml, familyMessage };
+  window.EagleExtras = { clean, events, openLink, toB64, planHtml, familyMessage, paceInfo, planNote, setPace: (m) => { paceMode = m; renderPlan(); } };
 })();
