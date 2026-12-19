@@ -361,7 +361,7 @@
     const steps = nextSteps(c, r);
     const ve = o ? (r >= 7 ? 'Done' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '')) : '–';
     $('#print-plan').innerHTML = `<div class="pp-page1">
-      <div class="pp-head"><div class="pp-title"><h1>Eagle Scout Progress Report</h1><div class="pp-name">Scout: ${who}</div></div>
+      <div class="pp-head"><div class="pp-title"><h1>Eagle Scout Calculator Report</h1><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}<br>Eagle Scout Calculator</div></div>
       <div class="pp-kpis">
         <div><span>Rank</span><strong>${RANKS[r]}</strong></div>
@@ -708,7 +708,7 @@
     $('#rank').innerHTML = RANKS.map((n, i) => `<option value="${i}">${n}${i >= 5 && i <= 6 ? ' Scout' : i === 7 ? ' Scout' : ''}</option>`).join('');
     $('#rank-dates').innerHTML = RANKS.slice(1).map((n, i) =>
       `<div class="col-6 col-md-4 col-xl-3 rank-date-wrap" data-rank="${i + 1}"><label class="form-label small mb-0" for="rd${i + 1}">${icon(n, 'rank-icon')}${n}<span class="rec-tag">recommended</span><span class="rd-tag"></span></label>` +
-      `<input type="date" class="form-control form-control-sm rank-date w-date" id="rd${i + 1}" data-rank="${i + 1}"></div>`).join('');
+      `<input type="date" class="form-control form-control-sm rank-date w-date" id="rd${i + 1}" data-rank="${i + 1}"><div class="rd-hint form-text" hidden></div></div>`).join('');
     $('#badge-list').innerHTML = BADGES.map(([letter, names]) => {
       const opts = names.map((n, j) =>
         `<div class="form-check"><input class="form-check-input mb-check" type="checkbox" id="mb-${letter}-${j}" data-slot="${letter}" value="${n}">` +
@@ -828,6 +828,9 @@
     else if (el.id === 'porStart') state.porStart = el.value;
     else if (el.classList.contains('rank-date')) {
       if (el.value) state.rankDates[el.dataset.rank] = el.value; else delete state.rankDates[el.dataset.rank];
+      // A date on a higher rank means that rank is earned: move the current rank up (not while a year is half typed)
+      const k = +el.dataset.rank;
+      if (el.value && +el.value.slice(0, 4) >= 1990 && k > +state.rank) { state.rank = k; $('#rank').value = k; }
     } else return;
     save(); render();
   }
@@ -903,6 +906,17 @@
       const k = +w.dataset.rank, earned = k <= r, dated = !!state.rankDates[k];
       w.classList.toggle('rd-future', !earned); w.classList.toggle('rd-undated', earned && !dated && !w.classList.contains('recommended'));
       w.querySelector('.rd-tag').textContent = !earned ? 'not yet' : !dated && !w.classList.contains('recommended') ? '✓ earned' : '';
+      // Under the current rank's date: when its time in rank (and the position) is done
+      const hint = w.querySelector('.rd-hint'), since = k === r && r >= 4 && r <= 6 ? parse(state.rankDates[k]) : null;
+      hint.hidden = !since;
+      if (since) {
+        const months = RULES[r + 1].tenure, ps = parse(state.porStart), done = addMonths(since, months);
+        hint.innerHTML = !ps
+          ? `${months} months as ${RANKS[r]}: <strong>${fmt(done)}</strong>, if a position of responsibility is held the whole time.`
+          : ps > since
+            ? `Position: <strong>${fmt(addMonths(ps, months))}</strong>, ${months} months from the position start (${fmt(ps)}), not from the ${RANKS[r]} date. Time as ${RANKS[r]}: ${fmt(done)}.`
+            : `${months} months as ${RANKS[r]} and in the position: <strong>${fmt(done)}</strong>.`;
+      }
     });
     const msg = $('#badge-msg');
     let m = '', cls = '';
