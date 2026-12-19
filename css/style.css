@@ -222,3 +222,14 @@ img.off { filter: grayscale(1); opacity: .35; }
 #avg-age.flash { animation: flashring 1.6s ease-out; }
 @keyframes flashcard { 0%, 60% { box-shadow: 0 0 0 .3rem rgba(255, 193, 7, .8); } 100% { box-shadow: none; } }
 #transfer-card.flash-card { animation: flashcard 1.6s ease-out; }
+.offscreen-chart { position: fixed; left: -10000px; top: 0; }
+@media print {
+  #print-plan .pp-chart { display: block; width: 100%; height: auto; margin: 2pt 0 0; }
+  #print-plan .pp-chart-note { font-size: 8.5pt; color: #444; margin: 1pt 0 4pt; }
+}
+@media print {
+  #print-plan .pp-plan .plan-month { margin-bottom: 3pt; padding: 0 0 2pt 6pt; }
+  #print-plan .pp-plan ul { font-size: 9pt; line-height: 1.22; }
+  #print-plan .pp-plan h3 { font-size: 10.5pt; }
+  #print-plan .pp-plan h2 { margin-top: 5pt !important; }
+}

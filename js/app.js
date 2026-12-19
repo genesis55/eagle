@@ -314,7 +314,23 @@
     return (left ? (elec >= 8 ? `${left} Eagle-required to go` : `${left} more for Eagle`) : '') +
       (elec >= 8 ? `<div class="text-success">✓ Electives met${extra ? ` (+${extra} extra)` : ''}</div>` : `<div>${elec} of 8 electives</div>`);
   }
+  // Draws a chart off screen at a fixed size and returns it as an image (for the printed report).
+  function chartImage(id, w, h) {
+    const cfg = chartCfg[id];
+    if (!cfg || !window.Chart) return '';
+    const cv = document.createElement('canvas');
+    cv.className = 'offscreen-chart'; cv.width = w; cv.height = h;
+    document.body.appendChild(cv);
+    try {
+      const ch = new Chart(cv, { type: cfg.type, data: { datasets: cfg.data.datasets.map((d) => Object.assign({}, d)) },
+        options: Object.assign({}, cfg.options, { responsive: false, animation: false, devicePixelRatio: 2, maintainAspectRatio: false,
+          plugins: Object.assign({}, cfg.options.plugins, { tooltip: { enabled: false } }) }) });
+      const url = ch.toBase64Image(); ch.destroy(); return url;
+    } catch (e) { return ''; } finally { cv.remove(); }
+  }
+
   function buildPrintPlan() {
+    renderCharts();
     const c = counts(), r = +state.rank, o = onTrack(), t = today(), bd = parse(state.birthday);
     const banner = $('#troop-banner');
     const who = !banner.hidden && banner.querySelector('strong') ? esc(banner.querySelector('strong').textContent) : state.name ? `<strong>${esc(state.name)}</strong>` : '<span class="pp-blank"></span>';
@@ -358,8 +374,10 @@
       </div>
       <div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower is better. Earliest Eagle assumes no breaks: badges keep moving and each rank comes as soon as its minimum time allows.</p>
         <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (genesis55.github.io/eagle), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div></div>
-      ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Month-by-month plan</h1><div class="pp-name">Scout: ${who}</div></div>
-        <div class="pp-meta">The fastest path with no breaks<br>Earliest Eagle ${fmt(o.eagle)}</div></div><div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
+      ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
+        <div class="pp-meta">The fastest path with no breaks<br>Earliest Eagle ${fmt(o.eagle)}</div></div>
+        ${(() => { const img = chartImage('rankChart', 960, 270); return img ? `<h2>Ranks over time</h2><img class="pp-chart" src="${img}" alt="Chart of ranks over time"><p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: the earliest path (green if before the 18th birthday, red if after).</p>` : ''; })()}
+        <h2>Month by month</h2><div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
         <p class="pp-plan-note">An estimate from the badge time estimates and the minimum time in each rank. Breaks, camp schedules and board dates will move these dates; check with your Scoutmaster.</p></section>` : ''}`;
   }
 
@@ -1079,7 +1097,9 @@
     return L;
   }
 
+  const chartCfg = {}; // last config per chart, so the print can redraw one off screen
   function upsert(id, config) {
+    chartCfg[id] = config;
     const canvas = document.getElementById(id);
     if (!canvas || canvas.offsetParent === null) return; // hidden tab: draw when shown
     if (charts[id]) charts[id].destroy();
