@@ -805,8 +805,10 @@
         : (floor && d < floor) ? `The earliest possible Eagle is ${fmt(ee)}. Pick ${fmt(floor)} or later.` : '';
       const bad = !!why;
       el.setCustomValidity(why);
-      if (bad) { el.reportValidity(); if (e.type === 'change') { el.value = ''; state.targetEagle = ''; } else return; }
-      else state.targetEagle = el.value;
+      // While the year is still being typed (e.g. 0002), wait: never clear the field mid-entry
+      if (el.value && +el.value.slice(0, 4) < 1990) return;
+      el.classList.toggle('is-invalid', bad); showTargetError(why);
+      state.targetEagle = bad ? '' : el.value; // keep what was typed on screen, but save only a valid target
     }
     else if (el.id === 'project') state.project = +el.value;
     else if (el.id === 'porStart') state.porStart = el.value;
@@ -1145,10 +1147,15 @@
     const e = earliestEagle(), tg = parse(state.targetEagle);
     return e && tg && tg < e ? `The target Eagle date (${fmt(tg)}) is before the earliest possible Eagle (${fmt(e)}), so the plan follows the fastest path. Talk with your Scoutmaster about a later target.` : '';
   }
+  function showTargetError(t) {
+    let box = $('#target-error');
+    if (!box) { box = document.createElement('div'); box.id = 'target-error'; box.className = 'invalid-feedback d-block'; box.setAttribute('role', 'alert'); $('#target-help').before(box); }
+    box.textContent = t; box.hidden = !t;
+  }
   function updateTarget() {
     const e = earliestEagle(), inp = $('#targetEagle'), help = $('#target-help'), warn = $('#target-warn');
     const floor = e ? addMonths(e, -TARGET_SLACK) : null;
-    if (inp) inp.min = floor ? floor.toISOString().slice(0, 10) : (state.birthday || '');
+    if (inp) inp.removeAttribute('min'); // a min makes some browsers refuse typing; the check above explains instead
     if (help) help.textContent = e ? `Earliest possible Eagle, working with no breaks: ${fmt(e)}. Pick ${fmt(floor)} or later; most scouts need more time.` : '';
     const w = targetWarning();
     if (warn) { warn.textContent = w; warn.hidden = !w; }
