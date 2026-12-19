@@ -1150,7 +1150,28 @@
       });
     },
   };
-  if (window.Chart) { Chart.register(vlinePlugin, hlinePlugin); Object.assign(Chart.defaults.plugins.legend.labels, { boxWidth: 30, boxHeight: 0 }); }
+  // Numbers written next to the Today line (e.g. "17 badges"), in each line's color, kept apart if close
+  const nowLabelPlugin = {
+    id: 'nowLabels',
+    afterDatasetsDraw(chart, _args, opts) {
+      const pts = (opts && opts.points) || [];
+      const { ctx, chartArea: a, scales: { x, y } } = chart;
+      let lastY = null;
+      pts.slice().sort((p, q) => q.y - p.y).forEach((p) => {
+        const px = x.getPixelForValue(p.x); let py = y.getPixelForValue(p.y);
+        if (px < a.left || px > a.right) return;
+        if (lastY !== null && py - lastY < 16) py = lastY + 16;
+        lastY = py;
+        ctx.save();
+        ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        const w = ctx.measureText(p.text).width;
+        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(px - 8 - w - 4, py - 8, w + 8, 16);
+        ctx.fillStyle = p.color; ctx.fillText(p.text, px - 8, py);
+        ctx.restore();
+      });
+    },
+  };
+  if (window.Chart) { Chart.register(vlinePlugin, hlinePlugin, nowLabelPlugin); Object.assign(Chart.defaults.plugins.legend.labels, { boxWidth: 30, boxHeight: 0 }); }
 
   const pointImgs = {};
   function rankPoint(k, size) {
@@ -1304,6 +1325,13 @@
         plugins: {
           vlines: { lines: vlines() },
           hlines: { lines: [{ y: 6, label: 'Star: 6' }, { y: 11, label: 'Life: 11' }, { y: 21, label: 'Eagle: 21', strong: true }] },
+          // today's counts, written at the Today line
+          nowLabels: { points: [
+            { x: +t, y: all.length, text: `${all.length} badges`, color: '#12355b' },
+            { x: +t, y: embDates.length, text: `${embDates.length} Eagle-required`, color: '#9a7300' },
+          ] },
+          // one line per series (the step lines have two points at today)
+          tooltip: { filter: (it, i, arr) => arr.findIndex((o) => o.datasetIndex === it.datasetIndex) === i },
         },
       },
     });

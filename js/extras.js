@@ -60,12 +60,13 @@
     $('#lock-link')?.addEventListener('change', (e) => { ['#lock-code', '#lock-help'].forEach((id) => { $(id).hidden = !e.target.checked; }); if (e.target.checked) $('#lock-code').focus(); });
     $('#email-link')?.addEventListener('click', async () => {
       const m = await familyMessage(); if (!m) return;
-      // A mailto: body can only be plain text, which shows the long link in full. So copy a formatted
-      // version (the link as a short "Open ..." hyperlink) and open the email with the subject only.
+      // A mailto: body can only be plain text, which shows the long link in full. A formatted version
+      // (the link as a short "Eagle Scout Calculator Report" hyperlink) also goes on the clipboard, optional.
       let copied = false;
       try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([m.html], { type: 'text/html' }), 'text/plain': new Blob([m.body], { type: 'text/plain' }) })]); copied = true; } catch (err) { /* older browsers */ }
-      location.href = `mailto:?subject=${encodeURIComponent(m.subject)}` + (copied ? '' : `&body=${encodeURIComponent(m.body)}`);
-      msg(copied ? 'The message is copied: paste it into the new email (Cmd+V or Ctrl+V), then add the parent or guardian as the recipient.' : 'Your email app opened with the message. Add the parent or guardian as the recipient.');
+      // The body is always filled in (plain text, full link) so nothing depends on the clipboard
+      location.href = `mailto:?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
+      msg('Your email app opened with the message. Add the parent or guardian as the recipient.' + (copied ? ' Optional: for a tidier email with a short link, select all of the message text and paste (Cmd+V or Ctrl+V); a formatted copy is on your clipboard.' : ''));
     });
     $('#text-link')?.addEventListener('click', async () => {
       const m = await familyMessage(); if (!m) return;
