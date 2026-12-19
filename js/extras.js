@@ -79,7 +79,9 @@
     [...o.missing].sort((a, b) => b.days - a.days).forEach((m) => {
       const i = slots.indexOf(Math.min(...slots)), start = slots[i], end = start + m.days * DAY;
       slots[i] = end;
-      const n = m.name === 'Elective' ? 'an elective badge' : m.name.replace(' (or other)', ' (or its alternative)');
+      // Pick-one groups: name every choice, e.g. "Swimming, Hiking or Cycling (pick one)"
+      const base = m.name.replace(' (or other)', ''), grp = E.CORE.find(([, ns]) => ns.length > 1 && ns.includes(base));
+      const n = m.name === 'Elective' ? 'an elective badge' : grp ? grp[1].slice(0, -1).join(', ') + ' or ' + grp[1][grp[1].length - 1] + ' (pick one)' : base;
       add(new Date(start), `Start ${n}${m.days >= 90 ? ' (about 90 days of tracking)' : ''}`, 'badge');
       add(new Date(end), `Finish ${n}`, 'badge');
     });
@@ -104,23 +106,32 @@
     if (!box) return;
     const ev = events(), cur = E.current();
     $('#ics-btn').hidden = !ev;
-    if (!ev) {
-      box.innerHTML = `<p class="small mb-0">${!cur.o ? 'Enter a birthday in <strong>Your Data</strong> to see a month-by-month plan.' : cur.o.r >= 7 ? 'Eagle earned: no plan needed. Congratulations!' : 'The 18th birthday has passed.'}</p>`;
-      return;
-    }
+    box.innerHTML = ev ? planHtml(ev)
+      : `<p class="small mb-0">${!cur.o ? 'Enter a birthday in <strong>Your Data</strong> to see a month-by-month plan.' : cur.o.r >= 7 ? 'Eagle earned: no plan needed. Congratulations!' : 'The 18th birthday has passed.'}</p>`;
+  }
+  function planHtml(ev) {
+    ev = ev || events();
+    if (!ev) return '';
     const months = new Map();
     ev.forEach((e) => {
       const k = e.d.getFullYear() * 12 + e.d.getMonth();
       if (!months.has(k)) months.set(k, { d: e.d, items: [] });
       months.get(k).items.push(e);
     });
-    box.innerHTML = [...months.values()].map(({ d, items }) => {
+    return [...months.values()].map(({ d, items }) => {
       // Many badge starts in one month read better as one line
       const starts = items.filter((e) => e.kind === 'badge' && e.text.startsWith('Start ')), ends = items.filter((e) => e.kind === 'badge' && e.text.startsWith('Finish '));
       const rest = items.filter((e) => e.kind !== 'badge');
       const li = [];
-      if (starts.length) li.push(`<strong>Start:</strong> ${starts.map((e) => esc(e.text.slice(6))).join('; ')}`);
-      if (ends.length) li.push(`<strong>Finish:</strong> ${ends.map((e) => esc(e.text.slice(7))).join('; ')}`);
+      // "an elective badge" × 3 → "3 elective badges"
+      const names = (list, cut) => {
+        const el = list.filter((e) => e.text.endsWith('an elective badge')).length;
+        const rest = list.filter((e) => !e.text.endsWith('an elective badge')).map((e) => esc(e.text.slice(cut)));
+        if (el) rest.push(el === 1 ? 'an elective badge' : `${el} elective badges`);
+        return rest.join('; ');
+      };
+      if (starts.length) li.push(`<strong>Start:</strong> ${names(starts, 6)}`);
+      if (ends.length) li.push(`<strong>Finish:</strong> ${names(ends, 7)}`);
       rest.forEach((e) => li.push(`${e.kind === 'deadline' ? '<strong class="text-danger">' : e.kind === 'rank' ? '<strong>' : ''}${esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' ? '</strong>' : ''} <span class="text-body-secondary">(${E.fmt(e.d)})</span>`));
       const label = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       return `<div class="plan-month${items.some((e) => e.kind === 'deadline') ? ' deadline' : ''}"><h3>${label}</h3><ul class="small">${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
@@ -151,5 +162,5 @@
     renderPlan();
   });
   document.addEventListener('eagle:render', renderPlan);
-  window.EagleExtras = { clean, events, openLink, toB64 };
+  window.EagleExtras = { clean, events, openLink, toB64, planHtml };
 })();

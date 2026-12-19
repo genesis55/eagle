@@ -289,7 +289,7 @@
     // Position of responsibility: Star, Life and Eagle each need months in one, served in the current rank
     if (r >= 4 && r <= 6) {
       const need = RULES[r + 1].tenure, ps = parse(state.porStart), since = parse(state.rankDates[r]);
-      if (!ps) add(2, `<strong>Position of responsibility:</strong> ${RANKS[r + 1]} needs ${need} months in one as ${RANKS[r]}. If the scout holds one, add its start date in Your Data step 2; if not, ask the Scoutmaster for one now.`);
+      if (!ps) add(2, `<strong>Position of responsibility:</strong> ${RANKS[r + 1]} needs ${need} months in one as ${RANKS[r]}. Add its start date in Your Data, or ask the Scoutmaster for one.`);
       else {
         const from = since && since > ps ? since : ps, end = addMonths(from, need);
         if (end > t) add(3, `<strong>Position of responsibility:</strong> ${need} months as ${RANKS[r]} done on <strong>${fmt(end)}</strong>, if held without a break.`);
@@ -335,7 +335,7 @@
     }).join('');
     const steps = nextSteps(c, r);
     const ve = o ? (r >= 7 ? 'Done' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '')) : '–';
-    $('#print-plan').innerHTML = `
+    $('#print-plan').innerHTML = `<div class="pp-page1">
       <div class="pp-head"><div class="pp-title"><h1>Eagle Scout Progress Report</h1><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}<br>Eagle Scout Calculator</div></div>
       <div class="pp-kpis">
@@ -357,7 +357,10 @@
 </div>
       </div>
       <div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower is better. Earliest Eagle assumes no breaks: badges keep moving and each rank comes as soon as its minimum time allows.</p>
-        <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (genesis55.github.io/eagle), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div>`;
+        <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (genesis55.github.io/eagle), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div></div>
+      ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Month-by-month plan</h1><div class="pp-name">Scout: ${who}</div></div>
+        <div class="pp-meta">The fastest path with no breaks<br>Earliest Eagle ${fmt(o.eagle)}</div></div><div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
+        <p class="pp-plan-note">An estimate from the badge time estimates and the minimum time in each rank. Breaks, camp schedules and board dates will move these dates; check with your Scoutmaster.</p></section>` : ''}`;
   }
 
   function renderSteps(c, r) {

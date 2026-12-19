@@ -96,7 +96,7 @@ img.off { filter: grayscale(1); opacity: .35; }
 /* ---------- One-page printable plan ---------- */
 #print-plan { display: none; }
 @media print {
-  @page { size: letter portrait; margin: 0.45in; }
+  @page { size: letter portrait; margin: 0.35in 0.45in; }
   body > *:not(#print-plan) { display: none !important; }
   body { background: #fff !important; }
   #print-plan { display: block !important; font: 10.5pt/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #000; }
@@ -141,7 +141,7 @@ img.off { filter: grayscale(1); opacity: .35; }
 
 /* Progress report: larger type, room for a name, fills the page */
 @media print {
-  #print-plan { font-size: 12pt !important; min-height: 9.95in; display: flex !important; flex-direction: column; }
+  #print-plan { font-size: 12pt !important; min-height: 9.9in; display: flex !important; flex-direction: column; }
   #print-plan h1 { font-size: 20pt !important; }
   #print-plan h2 { font-size: 12.5pt !important; margin-top: 8pt !important; }
   .pp-title { flex: 1; }
@@ -198,3 +198,22 @@ img.off { filter: grayscale(1); opacity: .35; }
   #print-roster th, #print-roster td { border-bottom: 1px solid #ccc; padding: 2px 4px; text-align: left; vertical-align: top; }
 }
 #print-roster { display: none; }
+@media print {
+  #print-plan .pp-plan { break-before: page; page-break-before: always; display: block; }
+  #print-plan .pp-plan .plan-month { border-left: 3pt solid #12355b; padding: 1pt 0 3pt 7pt; margin-bottom: 5pt; break-inside: avoid; }
+  #print-plan .pp-plan .plan-month.deadline { border-left-color: #b02a37; }
+  #print-plan .pp-plan h3 { font-size: 12pt; margin: 0 0 1pt; }
+  #print-plan .pp-plan ul { margin: 0; padding-left: 14pt; font-size: 10.5pt; }
+  #print-plan .pp-plan .text-body-secondary { color: #555 !important; }
+  #print-plan .pp-plan .text-danger { color: #b02a37 !important; }
+  .pp-plan-note { font-size: 9pt; color: #444; margin-top: 6pt; }
+}
+@media print {
+  #print-plan { display: block !important; min-height: 0 !important; }
+  #print-plan .pp-page1 { display: flex; flex-direction: column; min-height: 9.9in; }
+}
+@media print {
+  #print-plan .pp-plan-months { column-count: 2; column-gap: 16pt; }
+  #print-plan .pp-plan ul { font-size: 9.5pt; }
+  #print-plan .pp-plan h3 { font-size: 11pt; }
+}
