@@ -14,7 +14,7 @@
   function clean(d) {
     if (!d || typeof d !== 'object') return null;
     d = E.migrate(JSON.parse(JSON.stringify(d)));
-    const out = { name: E.cleanName(d.name), birthday: isDate(d.birthday) ? d.birthday : '', grade: /^(5|6|7|8|9|10|11|12)$/.test(String(d.grade)) ? String(d.grade) : '',
+    const out = { name: E.cleanName(d.name), lastInitial: (String(d.lastInitial || '').match(/[A-Za-z]/) || [''])[0].toUpperCase(), birthday: isDate(d.birthday) ? d.birthday : '', grade: /^(5|6|7|8|9|10|11|12)$/.test(String(d.grade)) ? String(d.grade) : '',
       rank: int(d.rank, 0, 7), rankDates: {}, eagleMB: {}, otherMB: int(d.otherMB, 0, 200), targetEagle: isDate(d.targetEagle) ? d.targetEagle : '',
       project: int(d.project, 0, E.PROJECT.length - 1), weights: {}, parallel: int(d.parallel || 2, 1, 6), porStart: isDate(d.porStart) ? d.porStart : '',
       electives: (Array.isArray(d.electives) ? d.electives : []).filter((n) => typeof n === 'string' && /^[A-Za-z][A-Za-z ,.&'()-]{1,58}$/.test(n.trim())).map((n) => n.trim()).slice(0, 150) };
@@ -49,16 +49,16 @@
     E.replaceState(s); msg(`Loaded from the ${from} and saved in this browser.`);
   }
   function wireTransfer() {
-    $('#export-file')?.addEventListener('click', () => {
-      const cur = E.current();
-      download('eagle-scout-data.json', JSON.stringify({ app: 'eagle-scout-calculator', version: 1, savedAt: new Date().toISOString(), data: cur.state }, null, 1), 'application/json');
+    $('#export-file')?.addEventListener('click', async () => {
+      const data = await protect(E.current().state);
+      download('eagle-scout-data.json', JSON.stringify({ app: 'eagle-scout-calculator', version: 1, savedAt: new Date().toISOString(), data }, null, 1), 'application/json');
       msg('Saved. Open the file on the other device with "Open a saved file".');
     });
     $('#import-file')?.addEventListener('change', async (e) => {
       const f = e.target.files[0]; e.target.value = '';
       if (!f) return;
       if (f.size > 200000) { msg('That file is too big to be scout data.', true); return; }
-      try { const j = JSON.parse(await f.text()); load(j.data || j, 'file'); } catch (err) { msg('Could not read that file.', true); }
+      try { const j = JSON.parse(await f.text()); load(await unprotect(j.data || j), 'file'); } catch (err) { msg('Could not read that file.', true); }
     });
     $('#lock-link')?.addEventListener('change', (e) => { ['#lock-code', '#lock-help'].forEach((id) => { $(id).hidden = !e.target.checked; }); if (e.target.checked) $('#lock-code').focus(); });
     $('#email-link')?.addEventListener('click', async () => {
@@ -90,12 +90,10 @@
     const st = E.current().state;
     const base = location.origin + location.pathname;
     const pc = code !== undefined ? code : passcode();
-    // Plain links: no name, and the birthday is encrypted with the site-wide passcode (light protection only:
-    // the passcode is public in this file). Passcode links keep the first name, encrypted with the leader's passcode.
-    if (pc === null) {
-      delete st.name;
-      if (st.birthday) { st.bdx = await encrypt(new TextEncoder().encode(st.birthday), LINK_PASSCODE); delete st.birthday; }
-    }
+    // Plain links: the first name and birthday are encrypted with the site-wide passcode (light protection only:
+    // the passcode is public in this file). Passcode links encrypt everything with the leader's passcode.
+    // Last-name initial (from a troop report) only in saved files and passcode links
+    if (pc === null) { delete st.lastInitial; await protect(st); }
     // Links are compressed and use only letters, digits, - and _ after "#z" / "#p": message apps (iMessage)
     // stop the clickable part at "=", so the older #d= / #e= links broke when texted. Old links still open.
     const json = JSON.stringify(st), z = await deflate(json);
@@ -148,8 +146,8 @@
     set('#transfer-title', v ? "Send this scout's plan to the family" : 'Use this scout on another device');
     const note = $('#transfer-note');
     if (note) note.innerHTML = v
-      ? '<strong>Send only to the scout\'s parent or guardian</strong> (Youth Protection: no one-on-one messages with youth). The link has no name unless you add a passcode, and nothing goes through a server.'
-      : 'Save a file (keeps the name) or copy a link (no name). Nothing goes through a server, but anyone with the file or link can see the dates and badges.';
+      ? '<strong>Send only to the scout\'s parent or guardian</strong> (Youth Protection: no one-on-one messages with youth). The name and birthday in the link are scrambled, and nothing goes through a server.'
+      : 'Save a file or copy a link (the name and birthday are scrambled in both). Nothing goes through a server, but anyone with the file or link can see the dates and badges.';
     set('#copy-link', v ? "Copy link for this scout's family" : 'Copy a link for another device');
     ['#email-link', '#text-link'].forEach((id) => { const el = $(id); if (el) el.hidden = !v; });
     const imp = $('label[for="import-file"]'); if (imp) imp.hidden = v;
@@ -157,12 +155,18 @@
     const lr = $('#lock-row'); if (lr) { lr.hidden = !v; if (!v) { const cb = $('#lock-link'); if (cb && cb.checked) { cb.checked = false; ['#lock-code', '#lock-help'].forEach((id) => { $(id).hidden = true; }); } } }
   }
   // Opening a share link (#d=…): load it, then drop it from the address bar
-  // A plain link's birthday comes encrypted (bdx); decrypt it before loading
-  async function unwrap(json) {
-    const o = JSON.parse(json);
-    if (o && o.bdx) { try { o.birthday = new TextDecoder().decode(await decrypt(o.bdx, LINK_PASSCODE)); } catch (e) { /* leave it out */ } delete o.bdx; }
+  // Name and birthday travel encrypted (nx, bdx) in plain links and saved files; decrypt them before loading
+  const SECRET = { name: 'nx', lastInitial: 'lix', birthday: 'bdx' };
+  async function protect(st) {
+    for (const [k, x] of Object.entries(SECRET)) { if (st[k]) st[x] = await encrypt(new TextEncoder().encode(st[k]), LINK_PASSCODE); delete st[k]; }
+    return st;
+  }
+  async function unprotect(o) {
+    if (!o || typeof o !== 'object') return o;
+    for (const [k, x] of Object.entries(SECRET)) { if (o[x]) { try { o[k] = new TextDecoder().decode(await decrypt(o[x], LINK_PASSCODE)); } catch (e) { /* leave it out */ } } delete o[x]; }
     return o;
   }
+  const unwrap = async (json) => unprotect(JSON.parse(json));
   async function openLink(hash) {
     const m = /^#(d=|e=|z|p)([A-Za-z0-9_-]+)/.exec(hash || ''); if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);

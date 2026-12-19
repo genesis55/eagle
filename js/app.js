@@ -91,7 +91,7 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
   // ---------- State ----------
-  const blank = () => ({ name: '', birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '', electives: [] });
+  const blank = () => ({ name: '', lastInitial: '', birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '', electives: [] });
   let state = blank();
 
   // ---------- Storage (localStorage, 365-day expiry; cookie fallback) ----------

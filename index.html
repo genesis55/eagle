@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=169" rel="stylesheet">
+  <link href="css/style.css?v=172" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -189,7 +189,7 @@
             <div class="mb-3">
               <label class="form-label" for="scoutName">Scout's first name or nickname <span class="text-body-secondary fw-normal">(optional)</span></label>
               <input type="text" class="form-control w-name" id="scoutName" maxlength="40" autocomplete="off" spellcheck="false">
-              <div class="form-text">First name or nickname only. Shown on the printed report and kept in a saved file and in passcode-protected links, never in other links.</div>
+              <div class="form-text">First name or nickname only. Shown on the printed report. Saved files and links carry it scrambled, never as plain text.</div>
             </div>
             <div class="mb-3">
               <label class="form-label" for="birthday">Birthday</label>
@@ -288,7 +288,7 @@
       </div>
       <div class="card mt-3" id="transfer-card"><div class="card-body py-2">
         <h2 class="h6 mb-1" id="transfer-title">Use this scout on another device</h2>
-        <p class="small text-body-secondary mb-2" id="transfer-note">Save a file (keeps the name) or copy a link (no name). Nothing goes through a server, but anyone with the file or link can see the dates and badges.</p>
+        <p class="small text-body-secondary mb-2" id="transfer-note">Save a file or copy a link (the name and birthday are scrambled in both). Nothing goes through a server, but anyone with the file or link can see the dates and badges.</p>
         <div class="d-flex flex-wrap gap-2">
           <button class="btn btn-outline-primary btn-sm" id="export-file" type="button">Save to a file</button>
           <label class="btn btn-outline-primary btn-sm mb-0" for="import-file">Open a saved file</label>
@@ -438,9 +438,9 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=169"></script>
-  <script src="js/troop.js?v=169"></script>
-  <script src="js/extras.js?v=169"></script>
-  <script src="js/stats.js?v=169"></script>
+  <script src="js/app.js?v=172"></script>
+  <script src="js/troop.js?v=172"></script>
+  <script src="js/extras.js?v=172"></script>
+  <script src="js/stats.js?v=172"></script>
 </body>
 </html>

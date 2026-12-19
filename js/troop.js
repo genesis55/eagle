@@ -364,7 +364,7 @@
     const s = view[i];
     // First name only travels with a family link (TroopMaster names are "Last, First Middle")
     const first = ((s.name.split(',')[1] || s.display || '').trim().split(/\s+/)[0]) || '';
-    E.viewScout(Object.assign({}, s.state, { name: first }));
+    E.viewScout(Object.assign({}, s.state, { name: first, lastInitial: s.name.includes(',') ? s.name.trim().charAt(0) : '' }));
     setMode(false);
     $('#mode-me').className = 'btn btn-sm btn-outline-light';
     const partial = s.partial.length ? `<details class="small mt-1"><summary>${s.partial.length} partial merit badge${s.partial.length > 1 ? 's' : ''}</summary><ul class="mb-0">${s.partial.map((p) => `<li>${esc(p.name)} — ${p.pct}%${p.last ? ', last progress ' + fmt(E.parse(p.last)) : ''}</li>`).join('')}</ul></details>` : '';

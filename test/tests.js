@@ -128,14 +128,18 @@
     await X.openLink('#d=' + X.toB64(JSON.stringify(Object.assign({}, sample, { name: 'Alex' }))));
     w.confirm = oldConfirm;
     check('Opening a link that holds a name still cleans it (old links)', E.current().state.name === 'Alex', E.current().state.name);
-    E.replaceState(Object.assign(E.current().state, { name: 'Alex' }));
+    E.replaceState(Object.assign(E.current().state, { name: 'Alex', lastInitial: 'S' }));
+    check('Plain links leave out the last-name initial', !/"lix"|lastInitial/.test(await unz((await w.EagleExtras.familyMessage()).body)), '');
     const famBody = (await w.EagleExtras.familyMessage()).body;
     check('Links have no "=" (iMessage cuts a link at it) and are compressed', /#z[\w-]+$/m.test(famBody) && !/#[^\s]*=/.test(famBody), famBody.slice(-80));
     const lk = await unz(famBody);
     check('Plain links hide the birthday (site-wide passcode)', !lk.includes(E.current().state.birthday) && /"bdx"/.test(lk), lk.slice(0, 120));
-    check('New links leave the name out', !lk.includes('Alex') && /otherMB/.test(lk) && /^Alex – /.test(w.document.title), w.document.title);
+    check('Plain links carry the name only encrypted', !lk.includes('Alex') && /"nx"/.test(lk) && /otherMB/.test(lk) && /^Alex – /.test(w.document.title), w.document.title);
+    E.replaceState(Object.assign(E.current().state, { name: 'Zed', birthday: '' }));
+    w.confirm = () => true; await X.openLink(famBody.match(/#z[\w-]+/)[0]); w.confirm = oldConfirm;
+    check('Plain link opens with the name and birthday decrypted', E.current().state.name === 'Alex' && !!E.current().state.birthday, E.current().state.name);
     // Passcode links: unreadable without the code, open with it, refuse a wrong one
-    E.replaceState(Object.assign(E.current().state, { otherMB: 5 }));
+    E.replaceState(Object.assign(E.current().state, { otherMB: 5, lastInitial: 'S' }));
     const want = 5;
     const lockedMsg = await X.familyMessage('trail-42');
     const enc = lockedMsg.body.match(/#p([\w-]+)/);
@@ -145,7 +149,7 @@
     w.prompt = () => (++asks === 1 ? 'wrong-code' : 'trail-42');
     await X.openLink('#p' + enc[1]);
     check('Passcode link opens with the right code after a wrong try', E.current().state.otherMB === want && asks === 2, `${E.current().state.otherMB} asks ${asks}`);
-    check('Passcode links keep the first name and birthday', E.current().state.name === 'Alex' && !!E.current().state.birthday, E.current().state.name);
+    check('Passcode links keep the first name, last initial and birthday', E.current().state.name === 'Alex' && E.current().state.lastInitial === 'S' && !!E.current().state.birthday, E.current().state.name + ' ' + E.current().state.lastInitial);
     w.prompt = () => null; E.replaceState(Object.assign(E.current().state, { otherMB: 1 }));
     await X.openLink('#p' + enc[1]);
     check('Passcode link without the code loads nothing', E.current().state.otherMB === 1);
