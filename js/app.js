@@ -351,12 +351,12 @@
         if (k === 7) when = `goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}`;
         else if (k === r + 1 && k >= 5) { const e = addMonths(rd(r) || t, RULES[k].tenure); when = `earliest ${fmt(e < t ? t : e)}`; }
       }
-      return `<tr class="${held ? 'held' : ''}"><td>${held ? '☑' : '☐'}</td><td>${n}</td><td>${when}</td></tr>`;
+      return `<tr class="${held ? 'held' : 'left'}"><td>${held ? '☑' : '☐'}</td><td>${n}</td><td>${when}</td></tr>`;
     }).join('');
     const mbRows = BADGES.map(([l, names, opt]) => {
       const got = state.eagleMB[l];
       const label = got && got.name ? got.name : names.join(' or ') + (names.length > 1 ? ' (pick one)' : '');
-      return `<tr class="${got ? 'held' : ''}${opt ? ' opt' : ''}"><td>${got ? '☑' : '☐'}</td><td>${esc(label)}${opt ? ' <em>(discontinued; counts if earned)</em>' : ''}</td><td>${got && got.date ? fmt(parse(got.date)) : ''}</td></tr>`;
+      return `<tr class="${got ? 'held' : 'left'}${opt ? ' opt' : ''}"><td>${got ? '☑' : '☐'}</td><td>${esc(label)}${opt ? ' <em>(discontinued; counts if earned)</em>' : ''}</td><td>${got && got.date ? fmt(parse(got.date)) : ''}</td></tr>`;
     }).join('');
     const steps = nextSteps(c, r);
     const ve = o ? (r >= 7 ? 'Done' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '')) : '–';
