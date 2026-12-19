@@ -31,6 +31,9 @@
 
   // ---------- Transfer ----------
   const msg = (t, bad) => { const m = $('#transfer-msg'); if (m) { m.textContent = t; m.className = 'small align-self-center ' + (bad ? 'text-danger' : 'text-success'); } };
+  // Site-wide passcode for the birthday in plain share links. Not a secret (this file is public on GitHub):
+  // it keeps the birthday from being read at a glance in a link, nothing more.
+  const LINK_PASSCODE = window.EAGLE_LINK_PASSCODE = 'scouting-is-fun-2027';
   const toB64 = (str) => btoa(String.fromCharCode(...new TextEncoder().encode(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const fromB64 = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
   function download(name, text, type) {
@@ -84,9 +87,15 @@
   // With a passcode the data is encrypted (AES-GCM, key from the passcode via PBKDF2) and the link starts #e= instead of #d=.
   const passcode = () => ($('#lock-link')?.checked ? ($('#lock-code')?.value || '') : null);
   async function shareLink(code) {
-    const st = E.current().state; delete st.name;
+    const st = E.current().state;
     const base = location.origin + location.pathname;
     const pc = code !== undefined ? code : passcode();
+    // Plain links: no name, and the birthday is encrypted with the site-wide passcode (light protection only:
+    // the passcode is public in this file). Passcode links keep the first name, encrypted with the leader's passcode.
+    if (pc === null) {
+      delete st.name;
+      if (st.birthday) { st.bdx = await encrypt(new TextEncoder().encode(st.birthday), LINK_PASSCODE); delete st.birthday; }
+    }
     // Links are compressed and use only letters, digits, - and _ after "#z" / "#p": message apps (iMessage)
     // stop the clickable part at "=", so the older #d= / #e= links broke when texted. Old links still open.
     const json = JSON.stringify(st), z = await deflate(json);
@@ -131,7 +140,7 @@
       // email (formatted, pasted): the link is a short hyperlink
       html: `<p>${hi}</p><p>${intro}</p><p><a href="${link}"><strong>Eagle Scout Calculator Report</strong></a></p><p>${note}</p>`,
       // text message: short, no greeting
-      text: `Your scout's Eagle Scout progress and plan, from our latest troop report:\n${link}\n${note}` };
+      text: `\nDear Scout Parent or Guardian,\n\nHere is your scout's Eagle Scout Calculator Report (progress and plan), from our latest troop report:\n${link}\n\n${note}` };
   }
   // The card speaks to a family on My Scout, and to a leader when a troop scout is open
   function updateTransferCard() {
@@ -139,7 +148,7 @@
     set('#transfer-title', v ? "Send this scout's plan to the family" : 'Use this scout on another device');
     const note = $('#transfer-note');
     if (note) note.innerHTML = v
-      ? '<strong>Send only to the scout\'s parent or guardian</strong> (Youth Protection: no one-on-one messages with youth). The link has no name, and nothing goes through a server.'
+      ? '<strong>Send only to the scout\'s parent or guardian</strong> (Youth Protection: no one-on-one messages with youth). The link has no name unless you add a passcode, and nothing goes through a server.'
       : 'Save a file (keeps the name) or copy a link (no name). Nothing goes through a server, but anyone with the file or link can see the dates and badges.';
     set('#copy-link', v ? "Copy link for this scout's family" : 'Copy a link for another device');
     ['#email-link', '#text-link'].forEach((id) => { const el = $(id); if (el) el.hidden = !v; });
@@ -148,12 +157,18 @@
     const lr = $('#lock-row'); if (lr) { lr.hidden = !v; if (!v) { const cb = $('#lock-link'); if (cb && cb.checked) { cb.checked = false; ['#lock-code', '#lock-help'].forEach((id) => { $(id).hidden = true; }); } } }
   }
   // Opening a share link (#d=…): load it, then drop it from the address bar
+  // A plain link's birthday comes encrypted (bdx); decrypt it before loading
+  async function unwrap(json) {
+    const o = JSON.parse(json);
+    if (o && o.bdx) { try { o.birthday = new TextDecoder().decode(await decrypt(o.bdx, LINK_PASSCODE)); } catch (e) { /* leave it out */ } delete o.bdx; }
+    return o;
+  }
   async function openLink(hash) {
     const m = /^#(d=|e=|z|p)([A-Za-z0-9_-]+)/.exec(hash || ''); if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
     const kind = m[1], data = m[2];
     if (kind === 'd=' || kind === 'z') {
-      try { load(JSON.parse(kind === 'z' ? await inflate(b64Bytes(data)) : fromB64(data)), 'link'); } catch (err) { msg('That link is damaged or incomplete.', true); }
+      try { load(await unwrap(kind === 'z' ? await inflate(b64Bytes(data)) : fromB64(data)), 'link'); } catch (err) { msg('That link is damaged or incomplete.', true); }
       return;
     }
     const open = async (pc) => { const b = await decrypt(data, pc); return kind === 'p' ? inflate(b) : new TextDecoder().decode(b); };
@@ -161,7 +176,7 @@
     for (let i = 0; i < 3; i++) {
       const pc = prompt(i ? 'That passcode did not work. Try again:' : 'This link is protected. Enter the passcode you were given:');
       if (pc === null) { msg('Not loaded: the link needs its passcode. Open the link again to retry.', true); return; }
-      try { load(JSON.parse(await open(pc)), 'link'); return; } catch (err) { /* wrong passcode */ }
+      try { load(await unwrap(await open(pc)), 'link'); return; } catch (err) { /* wrong passcode */ }
     }
     msg('The passcode did not match. Ask the person who sent the link.', true);
   }

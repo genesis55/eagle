@@ -122,7 +122,7 @@
     await X.openLink(zHash);
     w.confirm = oldConfirm;
     const gz = E.current().state;
-    check('Compressed #z link opens the scout', gz.rank === 4 && gz.rankDates[4] === sample.rankDates[4] && gz.porStart === sample.porStart, JSON.stringify(gz).slice(0, 160));
+    check('Compressed #z link opens the scout', gz.rank === 4 && gz.rankDates[4] === sample.rankDates[4] && gz.porStart === sample.porStart && gz.birthday === sample.birthday, JSON.stringify(gz).slice(0, 160));
     check('Scout name is cleaned to plain text, 40 characters', X.clean({ name: '  <b>Alex</b>\n  Smith ' + 'x'.repeat(60) }).name.length <= 40 && !/[<>\n]/.test(X.clean({ name: '<b>Alex</b>\n' }).name), X.clean({ name: '<b>Alex</b>\n' }).name);
     w.confirm = () => true;
     await X.openLink('#d=' + X.toB64(JSON.stringify(Object.assign({}, sample, { name: 'Alex' }))));
@@ -132,6 +132,7 @@
     const famBody = (await w.EagleExtras.familyMessage()).body;
     check('Links have no "=" (iMessage cuts a link at it) and are compressed', /#z[\w-]+$/m.test(famBody) && !/#[^\s]*=/.test(famBody), famBody.slice(-80));
     const lk = await unz(famBody);
+    check('Plain links hide the birthday (site-wide passcode)', !lk.includes(E.current().state.birthday) && /"bdx"/.test(lk), lk.slice(0, 120));
     check('New links leave the name out', !lk.includes('Alex') && /otherMB/.test(lk) && /^Alex – /.test(w.document.title), w.document.title);
     // Passcode links: unreadable without the code, open with it, refuse a wrong one
     E.replaceState(Object.assign(E.current().state, { otherMB: 5 }));
@@ -144,6 +145,7 @@
     w.prompt = () => (++asks === 1 ? 'wrong-code' : 'trail-42');
     await X.openLink('#p' + enc[1]);
     check('Passcode link opens with the right code after a wrong try', E.current().state.otherMB === want && asks === 2, `${E.current().state.otherMB} asks ${asks}`);
+    check('Passcode links keep the first name and birthday', E.current().state.name === 'Alex' && !!E.current().state.birthday, E.current().state.name);
     w.prompt = () => null; E.replaceState(Object.assign(E.current().state, { otherMB: 1 }));
     await X.openLink('#p' + enc[1]);
     check('Passcode link without the code loads nothing', E.current().state.otherMB === 1);
