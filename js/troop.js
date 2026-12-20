@@ -1,5 +1,5 @@
 /* Troop mode: read a TroopMaster "Individual Progress Report" PDF in the browser.
-   The file never leaves the browser. Emails, phones, BSA IDs and counselors are skipped. */
+   The file never leaves the browser. Emails, phones and counselors are skipped; a BSA ID is only hashed into a key for remembering settings. */
 (function () {
   'use strict';
   const E = window.Eagle;
@@ -81,6 +81,7 @@
       if (!lab) continue;
       let v = s.slice(lab.length).trim();
       if (!v && i + 1 < L.length && !LABELS.some((x) => L[i + 1].startsWith(x)) && !/^Next Rank:/i.test(L[i + 1])) { v = L[i + 1]; i++; }
+      if (lab === 'BSA ID:' && v && !out.idRaw) out.idRaw = v.trim(); // only hashed into a key below, never kept
       if (!SKIP.has(lab) && !(lab in out.fields)) out.fields[lab] = v;
     }
     // Requirements: a line followed by a date line is complete
@@ -188,7 +189,7 @@
     };
     const [lastN, firstN] = name.split(',').map((x) => (x || '').trim());
     return {
-      page, name, display: firstN ? `${firstN} ${lastN}` : name,
+      idRaw: raw.idRaw || name + '|' + E.iso(dob), page, name, display: firstN ? `${firstN} ${lastN}` : name,
       patrol: f['Patrol:'] || '', position: f['Position:'] || '', age: +f['Age:'] || null,
       grade: estGrade(dob), dob, total, eagleCount: filled,
       last, partial: raw.partial.map((x) => ({ name: x.name, pct: x.pct, start: x.start ? E.iso(x.start) : '', last: x.last ? E.iso(x.last) : '' })),
@@ -350,7 +351,18 @@
     $('#t-status').innerHTML = '<option value="">All statuses</option>' + [['risk', 'At risk'], ['slow', 'Behind typical pace'], ['inactive', 'No recent activity (12+ months)'], ['behind', 'Behind average age, OK for 18'], ['on', 'On track'], ['ahead', 'Ahead'], ['done', 'Eagle earned'], ['aged', 'Aged out (18+)']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   }
 
+  // A key for each scout from a SHA-256 hash of the BSA ID (name and birthday if none), to remember settings
+  async function addKeys(list) {
+    for (const s of list) {
+      const raw = s.idRaw; delete s.idRaw;
+      if (s.key || !raw || !crypto.subtle) continue;
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('eagle-scout-calculator:' + raw)));
+      s.key = [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return list;
+  }
   function load(list) {
+    E.troopReloaded();
     scouts = list.map(analyse);
     $('#troop-body').hidden = !scouts.length;
     page = 0; renderSummary(); applyFilters();
@@ -364,7 +376,7 @@
     const s = view[i];
     // First name only travels with a family link (TroopMaster names are "Last, First Middle")
     const first = ((s.name.split(',')[1] || s.display || '').trim().split(/\s+/)[0]) || '';
-    E.viewScout(Object.assign({}, s.state, { name: first, lastInitial: s.name.includes(',') ? s.name.trim().charAt(0) : '' }));
+    E.viewScout(Object.assign({}, s.state, { key: s.key || '', name: first, lastInitial: s.name.includes(',') ? s.name.trim().charAt(0) : '' }));
     setMode(false);
     $('#mode-me').className = 'btn btn-sm btn-outline-light';
     const partial = s.partial.length ? `<details class="small mt-1"><summary>${s.partial.length} partial merit badge${s.partial.length > 1 ? 's' : ''}</summary><ul class="mb-0">${s.partial.map((p) => `<li>${esc(p.name)} — ${p.pct}%${p.last ? ', last progress ' + fmt(E.parse(p.last)) : ''}</li>`).join('')}</ul></details>` : '';
@@ -373,7 +385,7 @@
       <a href="#" id="tb-back" class="small">← Back to troop</a>
       <strong class="ms-2">${esc(s.display)}</strong><span class="small text-body-secondary">${esc(s.patrol)}${s.position ? ' · ' + esc(s.position) : ''} · last activity ${fmt(s.last)} · ${i + 1} of ${view.length}</span>
       <button type="button" class="btn btn-sm btn-outline-primary ms-auto" id="tb-send">Send to family</button><div class="btn-group btn-group-sm"><button class="btn btn-outline-secondary" id="tb-prev" ${i === 0 ? 'disabled' : ''}>‹ Prev</button><button class="btn btn-outline-secondary" id="tb-next" ${i >= view.length - 1 ? 'disabled' : ''}>Next ›</button></div></div>
-      <div class="small text-body-secondary">Troop data, shown read-only: changes are not saved and your own scout is untouched. Grade is estimated.</div>${partial}</div>`;
+      <div class="small text-body-secondary">Troop data: changes stay with this scout until the tab is closed (pace, summer break and badge order are remembered on this device); your own scout is untouched. Grade is estimated.</div>${partial}</div>`;
     $('#tb-back').onclick = (e) => { e.preventDefault(); backToTroop(); };
     $('#tb-send').onclick = () => {
       const tab = document.querySelector('[data-bs-target="#tab-data"]'); if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
@@ -397,7 +409,7 @@
       const blocks = splitScouts(lines);
       const ok = [], bad = [];
       blocks.forEach((b) => { const s = toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page); if (s) ok.push(s); else bad.push(b.page); });
-      load(ok);
+      load(await addKeys(ok));
       document.dispatchEvent(new Event('eagle:troop-loaded'));
       $('#ipr-status').innerHTML = `Read ${pages} pages: <strong>${ok.length} scouts</strong>.` +
         (bad.length ? ` <span class="text-danger">Could not read the scout starting on page${bad.length > 1 ? 's' : ''} ${bad.join(', ')}.</span>` : '') +
@@ -430,7 +442,7 @@
     };
     $('#remember-no').onclick = () => { $('#ipr-status').append(` Kept in this tab only: erased when you close it. Tick "Remember this troop" below to keep it.`); };
     $('#troop-forget').onclick = async () => {
-      await forget(); scouts = []; view = []; $('#troop-remember').checked = false; $('#troop-body').hidden = true;
+      await forget(); E.forgetScoutPrefs(); scouts = []; view = []; $('#troop-remember').checked = false; $('#troop-body').hidden = true;
       $('#ipr-status').textContent = 'Troop data cleared from memory and this device.'; $('#ipr-progress-wrap').hidden = true; $('#ipr-file').value = '';
     };
     ['#t-search', '#t-status', '#t-rank', '#t-inactive', '#t-aged', '#t-size'].forEach((s) => $(s).addEventListener('input', () => { page = 0; applyFilters(); }));

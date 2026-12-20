@@ -278,3 +278,8 @@ a.ext::after { content: "\2197"; font-size: .8em; margin-left: .1em; text-decora
 /* Anything marked hidden stays hidden, even with a display class (e.g. d-flex) */
 [hidden] { display: none !important; }
 @media print { #print-plan .pp-cols tr.left td { font-weight: 700; } }
+
+/* Eagle-required badge order arrows */
+.mb-move { white-space: nowrap; margin: 0 .25rem; }
+.mb-move .btn { font-size: 1rem; line-height: 1; padding: 0 .3rem !important; text-decoration: none; }
+@media print { .mb-move { display: none; } }

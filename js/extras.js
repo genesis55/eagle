@@ -26,6 +26,9 @@
       if (v && names.includes(v.name)) out.eagleMB[slot] = { name: v.name, date: isDate(v.date) ? v.date : '' };
     });
     Object.entries(d.weights || {}).forEach(([k, v]) => { if (typeof k === 'string' && k.length < 60 && isFinite(+v) && v !== '') out.weights[k] = Math.max(0, Math.min(2000, +v)); });
+    const m = E.migrate({ summer: d.summer, mbOrder: d.mbOrder });
+    if (m.summer) out.summer = m.summer;
+    if (m.mbOrder) out.mbOrder = m.mbOrder;
     return out;
   }
 
@@ -232,7 +235,14 @@
     const add = (d, text, kind) => ev.push({ d: at(d), text, kind: kind || 'step' });
     // Badges: longest first, a fixed number at once (Badges worked on at once)
     const slots = Array(o.par).fill(+t);
-    [...o.missing].sort((a, b) => b.days - a.days).forEach((m) => {
+    // Typical order (as listed), unless that would finish the badges too late for the goal: then the longest go first
+    const p0 = paceInfo(cur);
+    const core = E.orderedCore(st), rankOf = (m) => { const b = m.name.replace(' (or other)', ''), i = core.findIndex(([, ns]) => ns.includes(b)); return i < 0 ? 99 : i; };
+    const span = (list) => { const sl = Array(o.par).fill(0); list.forEach((m) => { const k = sl.indexOf(Math.min(...sl)); sl[k] += m.days; }); return Math.max(0, ...sl); };
+    const longest = [...o.missing].sort((a, b) => b.days - a.days), typical = [...o.missing].sort((a, b) => rankOf(a) - rankOf(b));
+    const roomDays = p0 ? (p0.goal - t) / DAY / Math.max(1, p0.factor) : 0; // badge days that still fit before the goal, before stretching
+    const order = p0 && p0.mode !== 'fast' && span(typical) <= Math.max(span(longest), roomDays * 0.8) ? typical : longest;
+    order.forEach((m) => {
       const i = slots.indexOf(Math.min(...slots)), start = slots[i], end = start + m.days * DAY;
       slots[i] = end;
       // Pick-one groups: name every choice, e.g. "Swimming, Hiking or Cycling (pick one)"
@@ -241,7 +251,8 @@
       add(new Date(start), `Start ${n}${m.days >= 90 ? ' (about 90 days of tracking)' : ''}`, 'badge');
       add(new Date(end), `Finish ${n}`, 'badge');
     });
-    o.rankParts.forEach((p) => add(p.date, `${p.rank}: Scoutmaster conference and board of review`, 'rank'));
+    // Tenderfoot to First Class: kept at the quick pace (most troops aim for First Class in the first year); only later steps stretch to the goal
+    o.rankParts.forEach((p) => add(p.date, `${p.rank}: Scoutmaster conference and board of review`, ['Tenderfoot', 'Second Class', 'First Class'].includes(p.rank) ? 'early' : 'rank'));
     if (o.r >= 4 && !st.porStart) add(t, `Ask for a position of responsibility: ${E.RANKS[o.r + 1]} needs ${E.RULES[o.r + 1].tenure} months in one`, 'rank');
     if (st.project < 3) {
       const ps = o.r >= 6 ? t : o.lifeDate;
@@ -254,6 +265,12 @@
     // Spread the work evenly out to the goal: every step moves later by the same proportion, never earlier
     const p = paceInfo(cur);
     if (p && p.factor > 1) ev.forEach((e) => { if (['badge', 'rank', 'project'].includes(e.kind) && !e.text.startsWith('Ask for')) e.d = new Date(+t + (e.d - t) * p.factor); });
+    // Summer break (this scout's troop): no Scoutmaster conferences or boards of review then; they move to the first weeks after
+    const brk = st.summer === 'jul' ? [6] : st.summer === 'julaug' ? [6, 7] : [];
+    if (brk.length) ev.forEach((e) => {
+      if (!/board of review/.test(e.text) || !brk.includes(e.d.getMonth())) return;
+      e.d = new Date(e.d.getFullYear(), brk[brk.length - 1] + 1, 7); e.text += ' (after the summer break)';
+    });
     if (cur.bm && cur.bm > t) add(cur.bm, `Average Eagle age (${E.NORM()})`, 'goal');
     const lastDay = new Date(+cur.dl - DAY);
     add(lastDay, 'Last day to finish everything except the board of review (the day before the 18th birthday)', 'deadline');
@@ -283,6 +300,7 @@
     $('#ics-btn').hidden = !ev;
     const pn = $('#plan-note'); if (pn) pn.innerHTML = ev ? planNote() : '';
     const sel = $('#plan-pace'); if (sel) { sel.hidden = !ev; if (sel.labels[0]) sel.labels[0].hidden = !ev; syncPace(sel, cur); }
+    const su = $('#plan-summer'); if (su) { su.hidden = !ev; if (su.labels[0]) su.labels[0].hidden = !ev; su.value = cur.state.summer || ''; }
     box.innerHTML = ev ? planHtml(ev)
       : `<p class="small mb-0">${!cur.o ? 'Enter a birthday in <strong>Your Data</strong> to see a month-by-month plan.' : cur.o.r >= 7 ? 'Eagle earned: no plan needed. Congratulations!' : 'The 18th birthday has passed.'}</p>`;
   }
@@ -309,7 +327,7 @@
       };
       if (starts.length) li.push(`<strong>Start:</strong> ${names(starts, 6)}`);
       if (ends.length) li.push(`<strong>Finish:</strong> ${names(ends, 7)}`);
-      rest.forEach((e) => li.push(`${e.kind === 'deadline' ? '<strong class="text-danger">' : e.kind === 'rank' ? '<strong>' : ''}${esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' ? '</strong>' : ''} <span class="text-body-secondary">(${E.fmt(e.d)})</span>`));
+      rest.forEach((e) => li.push(`${e.kind === 'deadline' ? '<strong class="text-danger">' : (e.kind === 'rank' || e.kind === 'early') ? '<strong>' : ''}${esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' || e.kind === 'early' ? '</strong>' : ''} <span class="text-body-secondary">(${E.fmt(e.d)})</span>`));
       const label = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       return `<div class="plan-month${items.some((e) => e.kind === 'deadline') ? ' deadline' : ''}"><h3>${label}</h3><ul class="small">${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
     }).join('');
@@ -339,6 +357,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     wireTransfer();
     $('#ics-btn')?.addEventListener('click', ics);
+    $('#plan-summer')?.addEventListener('change', (e) => E.setField('summer', ['jul', 'julaug'].includes(e.target.value) ? e.target.value : ''));
     $('#plan-pace')?.addEventListener('change', (e) => E.setField('pace', ['avg', 'fast'].includes(e.target.value) ? e.target.value : 'goal'));
     renderPlan();
   });

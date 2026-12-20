@@ -7,9 +7,9 @@
   // Per rank (index 1..7): total badges, Eagle-required badges, months of tenure in previous rank, typical months after previous rank
   const RULES = {
     1: { mb: 0, emb: 0, tenure: 0, typical: 0 },
-    2: { mb: 0, emb: 0, tenure: 0, typical: 4 },
-    3: { mb: 0, emb: 0, tenure: 0, typical: 5 },
-    4: { mb: 0, emb: 0, tenure: 0, typical: 6 },
+    2: { mb: 0, emb: 0, tenure: 0, typical: 2 },
+    3: { mb: 0, emb: 0, tenure: 0, typical: 3 },
+    4: { mb: 0, emb: 0, tenure: 0, typical: 4 },
     5: { mb: 6, emb: 4, tenure: 4, typical: 9 },
     6: { mb: 11, emb: 7, tenure: 6, typical: 12 },
     7: { mb: 21, emb: 13, tenure: 6, typical: 18 },
@@ -25,23 +25,25 @@
   };
   // The 13 Eagle-required slots. Citizenship in Society is not one of them: an earned one counts as an elective (see migrate).
   // Grouped slots accept one of several badges.
-  const BADGES = [
+  const BADGES = [ // in the order most scouts earn them: outdoor and safety badges first, life-skills badges (long tracking) last
+    ['l', ['Swimming', 'Hiking', 'Cycling']],
     ['a', ['First Aid']],
+    ['m', ['Camping']],
+    ['g', ['Cooking']],
+    ['j', ['Environmental Science', 'Sustainability']],
+    ['i', ['Emergency Preparedness', 'Lifesaving']],
     ['b', ['Citizenship in the Community']],
     ['c', ['Citizenship in the Nation']],
-    ['e', ['Citizenship in the World']],
     ['f', ['Communication']],
-    ['g', ['Cooking']],
+    ['e', ['Citizenship in the World']],
     ['h', ['Personal Fitness']],
-    ['i', ['Emergency Preparedness', 'Lifesaving']],
-    ['j', ['Environmental Science', 'Sustainability']],
-    ['k', ['Personal Management']],
-    ['l', ['Swimming', 'Hiking', 'Cycling']],
-    ['m', ['Camping']],
     ['n', ['Family Life']],
+    ['k', ['Personal Management']],
   ];
   // Typical days to finish each badge (tracking requirements make some long). Editable on the On Track tab.
   const CORE = BADGES.filter((b) => !b[2]);
+  // The Eagle-required badges in this scout's chosen order (or the typical order)
+  const orderedCore = (s) => { const o = (s || state).mbOrder; return Array.isArray(o) ? o.map((l) => CORE.find((b) => b[0] === l)).filter(Boolean) : CORE.slice(); };
   const DEFAULT_WEIGHTS = {
     'First Aid': 30, 'Citizenship in the Community': 30, 'Citizenship in the Nation': 30,
     'Citizenship in the World': 30, 'Communication': 30,
@@ -91,7 +93,7 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
   // ---------- State ----------
-  const blank = () => ({ name: '', lastInitial: '', pace: 'goal', birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '', electives: [] });
+  const blank = () => ({ name: '', lastInitial: '', pace: 'goal', birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '', electives: [], summer: '', mbOrder: null });
   let state = blank();
 
   // ---------- Storage (localStorage, 365-day expiry; cookie fallback) ----------
@@ -100,9 +102,25 @@
   }
   const useLS = storageOK();
 
-  let viewing = false; // true while a troop scout is shown; nothing is saved then
+  let viewing = false; // true while a troop scout is shown: their data is kept only for this visit
+  /* Troop scouts, by a key made from a hash of the BSA ID (the ID itself is never kept).
+     troopLast: the scout's last state while this tab is open. Settings (pace, summer break, badge order)
+     also stay on this device, so they survive a new troop report; the year-without-use rule applies. */
+  const PREF_KEYS = ['pace', 'summer', 'mbOrder'], PREFS_KEY = 'eagleScoutCalculator.scoutPrefs';
+  const troopLast = {};
+  const readPrefs = () => { try { const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); return p && typeof p === 'object' ? p : {}; } catch (e) { return {}; } };
+  function scoutPrefs(key) {
+    const all = readPrefs(), p = all[key]; if (!p) return null;
+    if (!p.t || Date.now() - p.t > YEAR_MS) { delete all[key]; try { localStorage.setItem(PREFS_KEY, JSON.stringify(all)); } catch (e) { /* full */ } return null; }
+    return p;
+  }
+  function keepPrefs(key, s) {
+    if (!useLS || !key) return;
+    const all = readPrefs(), p = { t: Date.now() }; PREF_KEYS.forEach((k) => { p[k] = s[k]; });
+    all[key] = p; try { localStorage.setItem(PREFS_KEY, JSON.stringify(all)); } catch (e) { /* full */ }
+  }
   function save() {
-    if (viewing) return;
+    if (viewing) { if (state.key) { troopLast[state.key] = JSON.parse(JSON.stringify(state)); keepPrefs(state.key, state); } return; }
     const rec = JSON.stringify({ savedAt: Date.now(), data: state });
     if (useLS) {
       localStorage.setItem(STORE_KEY, rec);
@@ -356,7 +374,7 @@
       }
       return `<tr class="${held ? 'held' : 'left'}"><td>${held ? '☑' : '☐'}</td><td>${n}</td><td>${when}</td></tr>`;
     }).join('');
-    const mbRows = BADGES.map(([l, names, opt]) => {
+    const mbRows = orderedCore().map(([l, names, opt]) => {
       const got = state.eagleMB[l];
       const label = got && got.name ? got.name : names.join(' or ') + (names.length > 1 ? ' (pick one)' : '');
       return `<tr class="${got ? 'held' : 'left'}${opt ? ' opt' : ''}"><td>${got ? '☑' : '☐'}</td><td>${esc(label)}${opt ? ' <em>(discontinued; counts if earned)</em>' : ''}</td><td>${got && got.date ? fmt(parse(got.date)) : ''}</td></tr>`;
@@ -719,6 +737,7 @@
         `<div class="form-check"><input class="form-check-input mb-check" type="checkbox" id="mb-${letter}-${j}" data-slot="${letter}" value="${n}">` +
         `<label class="form-check-label" for="mb-${letter}-${j}">${icon(n, 'mb-icon')}<a class="mb-req ext" href="${mbUrl(n)}" target="_blank" rel="noopener" tabindex="-1">${n}</a></label></div>`).join(names.length > 1 ? '<span class="text-body-secondary small">or</span>' : '');
       return `<li data-slot="${letter}"><span class="letter">${'abcdefghijklm'[CORE.findIndex((b) => b[0] === letter)]}.</span><div class="opts">${opts}${names.length > 1 ? '<span class="badge rounded-pill text-bg-light border ms-1">pick one</span>' : ''}<span class="todo-tag">still needed</span></div>` +
+        `<span class="mb-move"><button type="button" class="btn btn-link btn-sm p-0 mb-up" data-slot="${letter}" aria-label="Move up" title="Earlier in the plan">↑</button><button type="button" class="btn btn-link btn-sm p-0 mb-down" data-slot="${letter}" aria-label="Move down" title="Later in the plan">↓</button></span>` +
         `<input type="date" class="form-control form-control-sm mb-date" data-slot="${letter}" aria-label="Date earned" title="Date earned (optional)"></li>`;
     }).join('');
   }
@@ -744,6 +763,12 @@
     $$('.rank-date').forEach((el) => { el.value = state.rankDates[el.dataset.rank] || ''; });
     $$('.mb-check').forEach((el) => { el.checked = state.eagleMB[el.dataset.slot] && state.eagleMB[el.dataset.slot].name === el.value; });
     $$('.mb-date').forEach((el) => { const v = state.eagleMB[el.dataset.slot]; el.value = v ? (v.date || '') : ''; el.disabled = !v; });
+    orderBadgeList();
+  }
+  function orderBadgeList() {
+    const ul = $('#badge-list');
+    orderedCore().forEach(([l], i) => { const li = ul.querySelector(`li[data-slot="${l}"]`); if (!li) return; ul.appendChild(li); li.querySelector('.letter').textContent = 'abcdefghijklm'[i] + '.'; });
+    const rs = $('#mb-order-reset'); if (rs) rs.hidden = !state.mbOrder;
   }
 
   function wire() {
@@ -755,6 +780,14 @@
     });
     $('#data-form').addEventListener('input', onFormChange);
     $('#data-form').addEventListener('change', onFormChange);
+    $('#badge-list').addEventListener('click', (e) => {
+      const b = e.target.closest('.mb-up, .mb-down'); if (!b) return;
+      const o = orderedCore().map((x) => x[0]), i = o.indexOf(b.dataset.slot), j = i + (b.classList.contains('mb-up') ? -1 : 1);
+      if (i < 0 || j < 0 || j >= o.length) return;
+      [o[i], o[j]] = [o[j], o[i]]; state.mbOrder = o; orderBadgeList(); save(); render();
+      b.focus();
+    });
+    $('#mb-order-reset')?.addEventListener('click', (e) => { e.preventDefault(); state.mbOrder = null; orderBadgeList(); save(); render(); });
     $('#badge-list').addEventListener('change', (e) => {
       const el = e.target, slot = el.dataset.slot;
       if (el.classList.contains('mb-check')) {
@@ -1383,6 +1416,11 @@
 
   // ---------- Hooks for troop mode (js/troop.js) ----------
   function migrate(s) {
+    if (s && typeof s === 'object') {
+      if (!['jul', 'julaug'].includes(s.summer)) s.summer = '';
+      const letters = CORE.map((b) => b[0]);
+      if (Array.isArray(s.mbOrder)) { const o = [...new Set(s.mbOrder.filter((l) => letters.includes(l)))]; s.mbOrder = o.length ? o.concat(letters.filter((l) => !o.includes(l))) : null; } else s.mbOrder = null;
+    }
     // Citizenship in Society saved as a 14th Eagle badge (older saves, files and links) becomes one more elective.
     if (s && s.eagleMB && s.eagleMB.d) {
       delete s.eagleMB.d;
@@ -1406,9 +1444,12 @@
     },
     viewScout(s) {
       if (!viewing) $('#clear-btn').hidden = true;
-      viewing = true; state = scoutState(migrate(JSON.parse(JSON.stringify(s)))); whatIf = null;
+      viewing = true; whatIf = null;
+      const k = s && s.key;
+      if (k && troopLast[k]) state = JSON.parse(JSON.stringify(troopLast[k])); // back to this scout: as left
+      else { state = scoutState(migrate(JSON.parse(JSON.stringify(s)))); const p = k && scoutPrefs(k); if (p) PREF_KEYS.forEach((f) => { if (p[f] !== undefined) state[f] = p[f]; }); state = migrate(state); }
       fillForm(); render(); openSteps();
-      $('#saved-text').textContent = 'Viewing troop data. Changes here are not saved.';
+      $('#saved-text').textContent = 'Viewing troop data. Changes stay with this scout until the tab is closed; pace, summer break and badge order are remembered on this device.';
     },
     exitView() {
       if (!viewing) return;
@@ -1429,6 +1470,10 @@
       return true;
     },
     W, BOARD_DAYS, cleanName,
+    // A new troop report: start each scout from the report again (settings are kept)
+    troopReloaded() { Object.keys(troopLast).forEach((k) => delete troopLast[k]); },
+    forgetScoutPrefs() { Object.keys(troopLast).forEach((k) => delete troopLast[k]); try { localStorage.removeItem(PREFS_KEY); } catch (e) { /* ignore */ } },
+    orderedCore,
   };
 
   // ---------- Init ----------
