@@ -7,8 +7,9 @@
   // Per rank (index 1..7): total badges, Eagle-required badges, months of tenure in previous rank, typical months after previous rank
   const RULES = {
     1: { mb: 0, emb: 0, tenure: 0, typical: 0 },
-    2: { mb: 0, emb: 0, tenure: 0, typical: 2 },
-    3: { mb: 0, emb: 0, tenure: 0, typical: 3 },
+    // No time-in-rank rule below Star, but campouts and skills realistically take about 4 months a rank (First Class about a year after joining)
+    2: { mb: 0, emb: 0, tenure: 0, typical: 4 },
+    3: { mb: 0, emb: 0, tenure: 0, typical: 4 },
     4: { mb: 0, emb: 0, tenure: 0, typical: 4 },
     5: { mb: 6, emb: 4, tenure: 4, typical: 9 },
     6: { mb: 11, emb: 7, tenure: 6, typical: 12 },
@@ -82,7 +83,8 @@
   };
   const icon = (name, cls) => IMAGES[name] ? `<img src="${IMAGES[name]}" alt="" class="${cls}" width="32" height="32">` : '';
   const PROJECT_DAYS = [180, 150, 120, 45, 0]; // remaining project days by stage
-  const LOWER_RANK_DAYS = 45;                  // days per remaining rank below First Class
+  const EARLY_MONTHS = 4;                        // realistic months per rank Tenderfoot..First Class, also on the fastest path
+  const LOWER_RANK_DAYS = EARLY_MONTHS * 30.44;  // days per remaining rank below Star (Scout itself: about a month)
   const BOARD_DAYS = 14;                       // paperwork + board of review
   const PROJECT = ['Not started', 'Idea chosen', 'Proposal approved', 'Project done', 'Report signed off'];
   const STORE_KEY = 'eagleDashboard.v1';
@@ -232,7 +234,7 @@
       const needMB = Math.max(0, RULES[k].mb - have);
       have = Math.max(have, RULES[k].mb);
       const work = k === 7 ? Math.max(projectMonths, needMB + 1) : needMB;
-      const min = Math.max(RULES[k].tenure, work);
+      const min = Math.max(RULES[k].tenure, work, k <= 4 ? EARLY_MONTHS : 0);
       steps.push({ k, typ: Math.max(RULES[k].typical, min), min, work });
     }
     const typSum = steps.reduce((s, x) => s + x.typ, 0);
@@ -293,7 +295,7 @@
     const add = (pri, html) => out.push({ pri, html });
     if (o.late) add(0, '<strong>Talk with your Scoutmaster now:</strong> even at the fastest pace the requirements are not done before the 18th birthday.');
     // Next rank
-    if (r < 4) add(3, `Work on <strong>${RANKS[r + 1]}</strong>${r < 3 ? `, then on to First Class` : ''}. Lower ranks take about ${Math.round(LOWER_RANK_DAYS / 30)} weeks each when you keep at it; Star needs 4 months as First Class.`);
+    if (r < 4) add(3, `Work on <strong>${RANKS[r + 1]}</strong>${r < 3 ? `, then on to First Class` : ''}. Plan on about ${EARLY_MONTHS} months each for Tenderfoot, Second Class and First Class: they need campouts (2 nights for Second Class, 3 for First Class) and practiced skills. Star then needs 4 months as First Class.`);
     else {
       const next = r + 1, need = RULES[next];
       const mbLeft = Math.max(0, need.mb - Math.min(c.towardEagle, 21)), embLeft = Math.max(0, need.emb - (next === 7 ? c.emb : c.embRank));
@@ -501,7 +503,7 @@
     let cursor = t, rankParts = [];
     for (let k = r + 1; k <= 6; k++) {
       let earliest;
-      if (k <= 4) earliest = new Date(+cursor + LOWER_RANK_DAYS * DAY_MS);
+      if (k <= 4) earliest = new Date(+cursor + (k === 1 ? 30.44 : LOWER_RANK_DAYS) * DAY_MS);
       else {
         const prev = k - 1 === r ? (rd(r) || t) : cursor;
         // Star and Life also need the same months in a position of responsibility; a position started later pushes the date.
