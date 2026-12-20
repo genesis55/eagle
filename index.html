@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=192" rel="stylesheet">
+  <link href="css/style.css?v=203" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -149,7 +149,7 @@
       <div class="col-6 col-md"><div class="kpi" id="kpi-mb-box"><div class="kpi-label">Merit badges</div><div class="kpi-value" id="kpi-mb">0 / 21</div><div class="kpi-pill" id="kpi-mb-pill"></div><div class="kpi-sub" id="kpi-mb-rate"></div></div></div>
       <div class="col-6 col-md"><div class="kpi" id="kpi-emb-box"><div class="kpi-label">Eagle-required</div><div class="kpi-value" id="kpi-emb">0 / 13</div><div class="kpi-pill" id="kpi-emb-pill"></div></div></div>
       <div class="col-6 col-md"><div class="kpi"><div class="kpi-label">Overall</div><div class="kpi-value" id="kpi-overall">0%</div></div></div>
-      <div class="col-12 col-md"><div class="kpi" id="kpi-vel-box"><div class="kpi-label">Velocity needed <span class="kpi-hint">· lower is better</span></div><div class="kpi-value" id="kpi-vel">–</div><div class="kpi-pill" id="kpi-vel-pill"></div></div></div>
+      <div class="col-12 col-md"><div class="kpi" id="kpi-vel-box"><div class="kpi-label">Velocity needed <span class="kpi-hint">· lower = more breathing room</span></div><div class="kpi-value" id="kpi-vel">–</div><div class="kpi-pill" id="kpi-vel-pill"></div></div></div>
     </div>
     <div id="welcome" class="alert alert-primary mt-3 mb-0 small" role="status">
       Welcome! Start in <strong>Your Data</strong>: fill in the three steps (about the scout, rank dates, merit badges). New here? Read <a href="how.html">how it works</a> (2 minutes).
@@ -319,7 +319,7 @@
         </div>
         <div class="col-lg-5">
           <div class="card h-100"><div class="card-body">
-            <h2 class="h5">Countdown to 18</h2>
+            <h2 class="h5">Countdown to the Eagle goal</h2>
             <div id="countdown-view"></div>
           </div></div>
         </div>
@@ -354,7 +354,16 @@
               </select>
               <button class="btn btn-outline-primary btn-sm" id="ics-btn" type="button">Add key dates to my calendar</button>
             </div>
-            <p class="small text-body-secondary">Choose the pace: your target Eagle date (or age 16½ if none is set), the average Eagle age, or the fastest path. The charts, printed report and calendar file use the same dates. Badges follow the order most scouts earn them (outdoor and safety first; Personal Fitness, Family Life and Personal Management, with their 90 days of tracking, last), except on the Fastest pace or when time is short: then the long ones start first. Summer break: if the troop holds no boards of review in July (or July and August), those dates move to early in the next month; time in rank, positions and merit badges keep counting through the summer.</p>
+            <p class="small text-body-secondary mb-1">The charts, printed report and calendar file use these dates.</p>
+            <details class="small text-body-secondary mb-2"><summary>How the pace, badge order and summer break work</summary>
+              <ul class="mb-0 mt-1">
+                <li><strong>My goal:</strong> your target Eagle date, or age 16½ if none is set. If it can no longer be met, it is greyed out and the plan uses Fastest; set a new target date to change it.</li>
+                <li><strong>Average Eagle age:</strong> 17.2, or Fastest if that is too soon.</li>
+                <li><strong>Fastest is not always best:</strong> it is only the rules minimum. Solid leadership comes with maturity, so younger scouts see the plan's goal first.</li>
+                <li><strong>Badge order:</strong> the ↑ ↓ order on Your Data. On Fastest, or when time is short, the long tracking badges start first.</li>
+                <li><strong>Summer break:</strong> no boards of review in those months; they move to early the next month. Time in rank and badges keep counting.</li>
+              </ul>
+            </details>
             <div id="plan-note"></div>
             <div id="plan"></div>
           </div></div>
@@ -432,7 +441,7 @@
                 <li>Time in rank: 4 months as First Class before Star, 6 months as Star before Life, 6 months as Life before Eagle.</li>
                 <li>Badges: Star needs 6 (4 Eagle-required), Life 11 (7 Eagle-required), Eagle 21 (13 Eagle-required).</li>
               </ul>
-              Requirements summarized from Scouting America (BSA) rank rules; always confirm with the current Scouts BSA Requirements book and your troop.
+              Requirements summarized from Scouting America rank rules; always confirm with the current Scouts BSA Requirements book and your troop.
               <div class="mt-1"><strong>Rules last checked: December 2026</strong>, against the <a href="https://www.scouting.org/resources/guide-to-advancement/" target="_blank" rel="noopener">Guide to Advancement</a> and the <a href="https://www.scouting.org/programs/scouts-bsa/advancement-and-awards/eagle-scout-award/" target="_blank" rel="noopener">Eagle Scout rank requirements</a>.</div>
               Timeline background: <a href="https://scoutsmarts.com/timeline-and-info-for-becoming-an-eagle-scout/" target="_blank" rel="noopener">ScoutSmarts</a>.
             </details>
@@ -445,7 +454,7 @@
 
   <footer class="container small text-body-secondary pb-4">
     Troop reports are parsed in your browser only and are never uploaded.
-    Requirements summarized from Scouting America (BSA) rank rules; always confirm with the current Scouts BSA Requirements book and your troop.
+    Requirements summarized from Scouting America rank rules; always confirm with the current Scouts BSA Requirements book and your troop.
     Timeline background: <a href="https://scoutsmarts.com/timeline-and-info-for-becoming-an-eagle-scout/" target="_blank" rel="noopener">ScoutSmarts</a>.
     <div class="mt-2">An independent planning tool, not affiliated with or endorsed by Scouting America. Dates are estimates. <a href="how.html">How it works</a> · <a href="como-funciona.html" lang="es">En español</a> · <a href="privacy.html">Privacy &amp; Terms</a><span id="visit-count" hidden></span></div>
   </footer>
@@ -454,9 +463,9 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=192"></script>
-  <script src="js/troop.js?v=192"></script>
-  <script src="js/extras.js?v=192"></script>
-  <script src="js/stats.js?v=192"></script>
+  <script src="js/app.js?v=203"></script>
+  <script src="js/troop.js?v=203"></script>
+  <script src="js/extras.js?v=203"></script>
+  <script src="js/stats.js?v=203"></script>
 </body>
 </html>

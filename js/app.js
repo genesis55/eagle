@@ -351,7 +351,7 @@
         options: Object.assign({}, cfg.options, { responsive: false, animation: false, devicePixelRatio: 2, maintainAspectRatio: false,
           layout: { padding: { right: 12 } },
           // room above the Eagle line so its icon isn't cut off at this small height
-          scales: id === 'rankChart' ? Object.assign({}, cfg.options.scales, { y: Object.assign({}, cfg.options.scales.y, { max: 8.1 }) }) : cfg.options.scales,
+          scales: id === 'rankChart' ? Object.assign({}, cfg.options.scales, { y: Object.assign({}, cfg.options.scales.y, { max: 8.1, ticks: Object.assign({}, cfg.options.scales.y.ticks, { autoSkip: false, font: { size: 10 } }) }) }) : cfg.options.scales,
           plugins: Object.assign({}, cfg.options.plugins, { tooltip: { enabled: false } }) }) });
       const url = ch.toBase64Image(); ch.destroy(); cv.width = cv.height = 0; return url;
     } catch (e) { return ''; } finally { cv.remove(); }
@@ -384,17 +384,17 @@
     const hasPlan = !!(window.EagleExtras && o && r < 7 && o.status.key !== 'aged');
     $('#print-plan').innerHTML = `<div class="pp-page1">
       <div class="pp-head"><div class="pp-title"><h1>Eagle Scout Calculator Report</h1><div class="pp-name">Scout: ${who}</div></div>
-        <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}</div><figure class="pp-qrbox"><img class="pp-qr" src="img/qr-eaglescoutcalculator.png" width="64" height="64" alt="QR code for tinyurl.com/EagleScoutCalculator"><figcaption>Scan to open the free calculator. It does not hold this scout's data.</figcaption></figure></div>
+        <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}</div></div>
       <div class="pp-kpis">
         <div><span>Rank</span><strong>${RANKS[r]}</strong></div>
         <div><span>Merit badges</span><strong>${Math.min(c.towardEagle, 21)} / 21</strong><em class="pp-sub">${mbSubHtml(c)}</em></div>
         <div><span>Eagle-required</span><strong>${c.emb} / 13</strong></div>
-        <div><span>Velocity needed</span><strong>${ve}</strong><em>lower is better</em></div>
+        <div><span>Velocity needed</span><strong>${ve}</strong><em>lower = more breathing room</em></div>
         <div><span>Status</span><strong>${o ? o.status.label : '–'}</strong></div>
       </div>
       ${o && r < 7 && o.status.key !== 'aged' ? `<p class="pp-line">${(() => { const p = window.EagleExtras.paceInfo(); const g = p ? p.goal : o.eagle;
           return `Plan goal: <strong>Eagle by ${fmt(g)}</strong> (age ${ageAt(g)}; ${p && p.mode === 'fast' ? 'fastest path' : p && p.mode === 'avg' ? `average Eagle age, ${NORM()}` : p && /target/.test(p.label) ? 'your target date' : 'age 16½ leaves a cushion'}) · 18th birthday: <strong>${fmt(o.dl)}</strong>`; })()}<br>
-        <span class="pp-small">Fastest possible with no breaks: ${fmt(o.eagle)} · average Eagle age (${NORM()}): ${fmt(o.bm)}</span></p>` : ''}
+        <span class="pp-small">${showFast(o) ? `Fastest possible with no breaks: ${fmt(o.eagle)} · ` : ''}average Eagle age (${NORM()}): ${fmt(o.bm)}</span></p>` : ''}
       ${steps.length ? `<h2>What to do next</h2><ol class="pp-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>` : ''}
       <div class="pp-cols">
         <div><h2>Ranks</h2><table>${rankRows}</table>
@@ -404,16 +404,16 @@
         <div><h2>Eagle-required merit badges</h2><table>${mbRows}</table>
 </div>
       </div>
+      <figure class="pp-qrbox pp-qr-corner"><img class="pp-qr" src="img/qr-eaglescoutcalculator.png" width="64" height="64" alt="QR code for tinyurl.com/EagleScoutCalculator"><figcaption>Scan to open the free calculator. It does not hold this scout's data.</figcaption></figure><div class="pp-pagefoot pp-foot-right"><span>Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator</span></div>
       </div>
-      ${hasPlan ? '' : `<div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower is better. The plan goal is the target Eagle date, or age 16½ if none is set; the fastest date assumes no breaks at all.</p>
+      ${hasPlan ? '' : `<div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower = more breathing room. The plan goal is the target Eagle date, or age 16½ if none is set; the fastest date assumes no breaks at all.</p>
         <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (tinyurl.com/EagleScoutCalculator), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div>`}
       ${hasPlan ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
-        <div class="pp-meta"><strong>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</strong><br>Fastest possible ${fmt(o.eagle)}${state.summer ? `<br>Summer break: ${state.summer === 'jul' ? 'July' : 'July and August'} (no boards then)` : ''}</div></div>
-        ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" width="960" height="220" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
+        <div class="pp-meta"><strong>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</strong>${showFast(o) ? `<br>Fastest possible ${fmt(o.eagle)}` : ''}${state.summer ? `<br>Summer break: ${state.summer === 'jul' ? 'July' : 'July and August'} (no boards then)` : ''}</div></div>
+        ${(() => { const img = chartImage('rankChart', 960, 165); return img ? `<h2>Ranks over time</h2><img class="pp-chart" width="960" height="165" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
         <h2>Month-by-month plan</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
         <p class="pp-goal">My target Eagle date: <span class="pp-blank sm"></span> &nbsp; Checked with my Scoutmaster on: <span class="pp-blank sm"></span></p>
-        <p class="pp-plan-note">An estimate from badge time estimates and the minimum time in each rank; camps, sports and board dates will move these dates. Not an official advancement record; not affiliated with Scouting America.</p></section>` : ''}
-      <div class="pp-pagefoot">Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator</div>`;
+        <div class="pp-pagefoot"><span>Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator</span><span class="pp-foot-note"><strong>Disclaimer.</strong> An estimate from the information entered; camps, sports and board dates will move these dates. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. An independent tool, not affiliated with or endorsed by Scouting America.</span></div></section>` : ''}`;
   }
 
   function renderSteps(c, r) {
@@ -688,15 +688,16 @@
       <p class="small mb-0 text-body-secondary">Days to age ${NORM()}: ${o.toBench > 0 ? o.toBench : 'passed'} · days to 18: ${o.toDl} · work left: ${o.work} days (${o.critical} with the board).</p>`;
     box.innerHTML = `
       <p class="ot-headline mb-1"><span class="badge text-bg-${o.status.cls} me-1" id="ot-status">${o.status.label}</span> <strong>${headline}</strong></p>
-      <p class="mb-3">Working with no breaks, the earliest Eagle is <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)})${before18 > 0 ? `, ${moTxt(before18).replace('about ', 'about ')} before the 18th birthday` : ''}.
+      <p class="mb-3">${showFast(o) ? `Working with no breaks, the earliest Eagle is <strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)})${before18 > 0 ? `, ${moTxt(before18).replace('about ', 'about ')} before the 18th birthday` : ''}.`
+        : `Plan: Eagle by <strong>${fmt(planGoal(o))}</strong> (age ${ageAt(planGoal(o))}). <span class="d-block mt-1 text-body-secondary"><strong>${NO_RUSH.split('.')[0]}.</strong>${NO_RUSH.slice(NO_RUSH.indexOf('.') + 1)} The rules minimum, with no breaks, is under Show the math.</span>`}
         ${k === 'inactive' ? esc(o.status.reason || '') : ''}</p>
       <div class="row g-2 mb-3">
         ${card('Time to 18', moTxt(o.toDl), 'finish before ' + fmt(o.dl))}
         ${card('Work left', moTxt(o.work), 'fastest pace, plus about 2 weeks for the board')}
-        ${card('Earliest Eagle', fmt(o.eagle), 'age ' + ageAt(o.eagle))}
+        ${showFast(o) ? card('Earliest Eagle', fmt(o.eagle), 'age ' + ageAt(o.eagle)) : card('Eagle goal', fmt(planGoal(o)), 'age ' + ageAt(planGoal(o)) + ', the plan')}
         ${card('Average Eagle age', fmt(o.bm), o.toBench <= 0 ? 'passed' : o.eagle > o.bm ? 'will be missed' : 'can be met')}
       </div>
-      <div class="d-flex align-items-baseline gap-2 mb-1"><h3 class="h6 mb-0">Velocity needed: ${vTxt}</h3><span class="small text-body-secondary">lower is better</span></div>
+      <div class="d-flex align-items-baseline gap-2 mb-1"><h3 class="h6 mb-0">Velocity needed: ${vTxt}</h3><span class="small text-body-secondary">lower = more breathing room</span></div>
       <p class="small mb-1">${shareTxt}</p>
       <div class="gauge" role="img" aria-label="Velocity needed ${vTxt}"><div class="gauge-mark" data-left="${pos}"></div></div>
       <div class="gauge-scale small text-body-secondary"><span data-left="0">0</span><span data-left="40">0.8</span><span data-left="50">1.0</span><span data-left="100">2+</span></div>
@@ -982,51 +983,91 @@
     renderCharts();
   }
 
+  /* The fastest date is a rules minimum, not a goal. It is shown up front only when it matters:
+     it lands at 15½ or later, time is tight, or the family chose the Fastest pace. Otherwise the plan's goal leads. */
+  const showFast = (o) => !!o && (o.late || o.status.key === 'risk' || state.pace === 'fast' || (parse(state.birthday) && o.eagle >= addMonths(parse(state.birthday), 186)));
+  const planGoal = (o) => { const p = window.EagleExtras && o && o.r < 7 ? window.EagleExtras.paceInfo() : null; return p && p.goal ? p.goal : (o ? o.eagle : null); };
+  const NO_RUSH = 'No need to rush at this age. There is time to grow into the leadership Eagle asks for: leading the patrol, teaching younger scouts, and a project that shows real leadership.';
+
+  /* Report Card: the family's summary. The top tiles already show the counts, so this card says
+     what they mean (verdict), what comes next (from the plan), and what is done and still to do. */
   function renderReport(c, bd, dl, t, r) {
     const out = [];
-    const line = (label, html) => out.push(`<p class="rc-line"><span class="rc-label">${label}</span> ${html}</p>`);
-    const o = onTrack();
-    if (!bd) {
-      out.push('<p>Enter a birthday in <strong>Your Data</strong> to get started.</p>');
-    } else {
+    const o = bd ? onTrack() : null;
+    const X = window.EagleExtras;
+    const pace = X && o && r < 7 && o.status.key !== 'aged' ? X.paceInfo() : null;
+    if (!bd) out.push('<p>Enter a birthday in <strong>Your Data</strong> to get started.</p>');
+    else {
       const a = age(bd);
       if (a.y < 10) out.push('<p>Scouts BSA starts at age 10 (or 11, or after 5th grade). Younger scouts can join Cub Scouts — find a pack at <a href="https://beascout.scouting.org/" target="_blank" rel="noopener">beascout.scouting.org</a>.</p>');
-      else if (dl <= t) out.push(r >= 7 ? '<p>Eagle Scout earned — congratulations!</p>' : '<p>The 18th birthday has passed, so Eagle can no longer be earned (except under special disability provisions).</p>');
-      else line('Age', `<strong>${yearsMonths(a)}</strong>, with ${moTxt(daysBetween(t, dl))} to the 18th birthday (${fmt(dl)}).`);
+      else if (r >= 7) out.push(`<p class="lead mb-2"><strong>Eagle Scout earned${parse(state.rankDates[7]) ? ' on ' + fmt(parse(state.rankDates[7])) : ''}.</strong> Congratulations!</p>`);
+      else if (dl <= t) out.push('<p>The 18th birthday has passed, so Eagle can no longer be earned (except under special disability provisions).</p>');
     }
-    line('Rank', `<strong>${RANKS[r]}</strong>${r < 7 ? `. Next: <strong>${RANKS[r + 1]}</strong>` : ''}.`);
-    const embLeft = 13 - c.emb, elecLeft = Math.max(0, 8 - c.other - c.cis);
-    const leftParts = [embLeft ? `${embLeft} Eagle-required` : '', elecLeft ? `${elecLeft} more elective${elecLeft > 1 ? 's' : ''}` : ''].filter(Boolean);
-    line('Merit badges', `<strong>${c.total}</strong> earned: ${c.emb} of the 13 Eagle-required and ${c.other + c.cis} other${c.other + c.cis === 1 ? '' : 's'}. ` +
-      (c.other + c.cis > 8 ? `${Math.min(c.towardEagle, 21)} of them count toward Eagle's 21 (only 8 others count; the ${c.other + c.cis - 8} extra still count for Star and Life). ` : '') +
-      (r >= 7 || (bd && dl <= t) ? '' : leftParts.length ? `Still needed for Eagle: <strong>${leftParts.join(' and ')}</strong>.` : '<span class="text-success">All the badges Eagle needs are done.</span>'));
-    line('Eagle project', `<strong>${PROJECT[state.project]}</strong>.`);
-    if (r === 6 && rd6() && !(bd && dl <= t)) line('6 months as Life', +earliestEagle() <= +t ? 'done.' : `done on <strong>${fmt(earliestEagle())}</strong>.`);
     if (o && r < 7 && o.status.key !== 'aged') {
-      line('Earliest Eagle', `<strong>${fmt(o.eagle)}</strong> (age ${ageAt(o.eagle)}), working with no breaks. ` + (!o.late
-        ? `<span class="text-success">The requirements fit before the 18th birthday${o.eagle >= o.dl ? '; the board of review can follow after it' : ''}.</span>`
-        : `<span class="text-danger">The requirements would not be done before the 18th birthday. Talk with your Scoutmaster now.</span>`) +
-        ` <span class="badge text-bg-${o.status.cls}">${o.status.label}</span> <span class="small text-body-secondary">(details on On Track)</span>`);
+      // 1. Verdict: one sentence joining "fits before 18" and the status
+      const fits = !o.late;
+      const why = o.status.key === 'slow' ? 'but behind the typical pace for this age'
+        : o.status.key === 'behind' ? 'but later than the average Eagle age'
+        : o.status.key === 'inactive' ? 'but nothing new has been recorded for a year'
+        : o.status.key === 'risk' ? 'with very little room to spare'
+        : o.status.key === 'ahead' ? 'with room to spare' : 'and on track';
+      out.push(`<div class="rc-verdict ${!fits || o.status.cls === 'danger' ? 'bad' : o.status.cls === 'warning' || o.status.cls === 'secondary' ? 'warn' : ''}"><span class="badge text-bg-${o.status.cls}">${o.status.label}</span> ` +
+        (fits ? `<strong>On course to finish before the 18th birthday</strong>, ${why}.` : '<strong>Not on course to finish before the 18th birthday.</strong> Talk with your Scoutmaster now.') +
+        ` <span class="small text-body-secondary">Age ${yearsMonths(age(bd))} · ${showFast(o) ? 'earliest possible Eagle ' + fmt(o.eagle) : 'Eagle goal ' + fmt(planGoal(o))}.</span>${showFast(o) ? '' : `<div class="small mt-1">${NO_RUSH}</div>`}</div>`);
+      // 2. Next milestone, from the plan
+      try {
+        const ev = (X && X.events()) || [], mk = (d) => d.getFullYear() * 12 + d.getMonth();
+        const nextRank = ev.find((e) => (e.kind === 'rank' || e.kind === 'early') && /board of review/.test(e.text));
+        const now = ev.filter((e) => e.kind === 'badge' && e.text.startsWith('Start ') && mk(e.d) <= mk(t)).map((e) => esc(e.text.slice(6)));
+        const nx = [];
+        if (nextRank) nx.push(`<li><strong>${esc(nextRank.text.replace(/: Scoutmaster conference and board of review.*/, ''))}</strong>: Scoutmaster conference and board of review around <strong>${fmt(nextRank.d)}</strong>.</li>`);
+        if (now.length) nx.push(`<li>Start now: ${now.join('; ')}.</li>`);
+        if (nx.length) out.push(`<h3 class="h6 mt-3 mb-1">Coming up</h3><ul class="mb-0">${nx.join('')}</ul>`);
+      } catch (e) { /* the plan is optional here */ }
+    }
+    // 3. Done and still to do
+    if (bd && (r >= 7 || dl > t)) {
+      const core = orderedCore(), doneB = core.filter(([l]) => state.eagleMB[l]), leftB = core.filter(([l]) => !state.eagleMB[l]);
+      const bname = ([l, ns]) => state.eagleMB[l] ? state.eagleMB[l].name : ns.join(' or ');
+      const elecLeft = Math.max(0, 8 - c.other - c.cis);
+      const done = [`Rank: <strong>${RANKS[r]}</strong>`];
+      done.push(doneB.length ? `Eagle-required (${doneB.length} of 13): ${doneB.map(bname).join(', ')}` : 'Eagle-required: none yet');
+      done.push(`Other badges: ${c.other + c.cis}${c.other + c.cis > 8 ? ' (8 count toward Eagle)' : ''}`);
+      if (state.project >= 1) done.push(`Eagle project: ${PROJECT[state.project]}`);
+      const left = [];
+      if (r < 7) left.push(`Ranks: ${RANKS.slice(r + 1).join(', ')}`);
+      if (leftB.length) left.push(`Eagle-required (${leftB.length}): ${leftB.map(bname).join(', ')}`);
+      if (elecLeft) left.push(`${elecLeft} more elective badge${elecLeft > 1 ? 's' : ''}`);
+      if (r < 7 && state.project < 3) left.push(`Eagle project${state.project ? ' (' + PROJECT[state.project].toLowerCase() + ')' : ''}`);
+      if (r >= 4 && r < 7 && !state.porStart) left.push(`A position of responsibility (${RULES[r + 1].tenure} months as ${RANKS[r]})`);
+      if (r === 6) { const ee = earliestEagle(); if (ee && +ee > +t) left.push(`6 months as Life: done ${fmt(ee)}`); }
+      out.push(`<div class="row g-3 mt-1"><div class="col-sm-6"><h3 class="h6 mb-1 text-success">Done</h3><ul class="rc-list mb-0">${done.map((x) => `<li>${x}</li>`).join('')}</ul></div>` +
+        `<div class="col-sm-6"><h3 class="h6 mb-1">Still to do</h3><ul class="rc-list mb-0">${left.length ? left.map((x) => `<li>${x}</li>`).join('') : '<li>Nothing left.</li>'}</ul></div></div>`);
     }
     $('#report').innerHTML = out.join('');
 
-    // Countdown card
+    // 4. Countdown: to the plan's goal (the pace chosen), with the 18th birthday as the deadline
     const cv = [];
-    if (dl && dl > t) {
-      const days = Math.ceil((dl - t) / DAY_MS);
-      const joined = parse(state.rankDates[1]) || (bd ? new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate()) : t);
-      const used = Math.min(100, Math.max(0, (t - joined) / (dl - joined) * 100));
+    const joined = parse(state.rankDates[1]) || (bd ? new Date(bd.getFullYear() + 11, bd.getMonth(), bd.getDate()) : t);
+    const bar = (label, pct, cls) => `<div class="small">${label}</div><div class="progress mb-3"><div class="progress-bar ${cls}" data-w="${pct}">${Math.round(pct)}%</div></div>`;
+    if (pace && pace.goal > t) {
+      const G = pace.goal, days = Math.ceil((G - t) / DAY_MS);
+      const used = Math.min(100, Math.max(0, (t - joined) / Math.max(1, G - joined) * 100));
+      const name = pace.mode === 'fast' ? 'Fastest' : pace.mode === 'avg' ? `Average Eagle age (${NORM()})` : 'My goal';
+      cv.push(`<div class="big-num">${days.toLocaleString()}</div><div class="small text-body-secondary mb-2">days to the Eagle goal, <strong>${fmt(G)}</strong> (age ${ageAt(G)}) · pace: ${name}</div>`);
+      cv.push(bar(`Time used, from joining${parse(state.rankDates[1]) ? '' : ' (age 11)'} to the goal`, used, 'bg-warning'));
+      cv.push(bar('Eagle work done (ranks, badges, project)', overallPct(), 'bg-success'));
+      if (pace.warn) cv.push(`<p class="small text-danger mb-2">${esc(pace.warn)}</p>`);
+      cv.push(`<div class="stat"><span>18th birthday (the deadline)</span><strong>${fmt(dl)} · ${moTxt(Math.ceil((dl - t) / DAY_MS))}</strong></div>`);
+      cv.push('<p class="small text-body-secondary mt-2 mb-0">Change the pace or the summer break on On Track, or the target Eagle date on Your Data.</p>');
+    } else if (dl && dl > t && r < 7) {
+      const days = Math.ceil((dl - t) / DAY_MS), used = Math.min(100, Math.max(0, (t - joined) / (dl - joined) * 100));
       cv.push(`<div class="big-num">${days.toLocaleString()}</div><div class="small text-body-secondary mb-2">days until the 18th birthday (${fmt(dl)}), ${moTxt(days)}</div>`);
-      cv.push(`<div class="small">Time already used, from joining${parse(state.rankDates[1]) ? '' : ' (age 11)'} to 18</div><div class="progress mb-3"><div class="progress-bar bg-warning" data-w="${used}">${Math.round(used)}%</div></div>`);
-    } else if (dl) cv.push(`<p class="text-body-secondary">Turned 18 on ${fmt(dl)}.</p>`);
+      cv.push(bar(`Time used, from joining${parse(state.rankDates[1]) ? '' : ' (age 11)'} to 18`, used, 'bg-warning'));
+      cv.push(bar('Eagle work done (ranks, badges, project)', overallPct(), 'bg-success'));
+    } else if (r >= 7) cv.push('<p class="mb-0">Eagle earned. Palms can follow: each needs 3 months and 5 more merit badges.</p>');
+    else if (dl) cv.push(`<p class="text-body-secondary">Turned 18 on ${fmt(dl)}.</p>`);
     else cv.push('<p class="text-body-secondary">Add a birthday to start the countdown.</p>');
-    cv.push(`<div class="small">Eagle work done (ranks, badges, project)</div><div class="progress mb-3"><div class="progress-bar bg-success" data-w="${overallPct()}">${overallPct()}%</div></div>`);
-    const ee = earliestEagle();
-    cv.push(`<div class="stat"><span>Ranks to go</span><strong>${7 - r}</strong></div>`);
-    cv.push(`<div class="stat"><span>Merit badges to go</span><strong>${Math.max(0, 21 - c.towardEagle)}</strong></div>`);
-    cv.push(`<div class="stat"><span>…of them Eagle-required</span><strong>${13 - c.emb}</strong></div>`);
-    cv.push(`<div class="stat"><span>6 months as Life</span><strong>${r >= 7 ? 'done' : r === 6 ? (ee ? (+ee <= +t ? 'done' : 'done ' + fmt(ee)) : 'add the Life date') : 'starts at Life'}</strong></div>`);
-    cv.push(`<div class="stat"><span>Eagle project</span><strong>${PROJECT[state.project]}</strong></div>`);
     $('#countdown-view').innerHTML = cv.join('');
     applyDataStyles($('#countdown-view'));
   }
@@ -1084,7 +1125,7 @@
       let head = `<div class="small text-uppercase text-body-secondary">Next rank</div>
         <div class="d-flex align-items-center gap-3 mb-2">${icon(RANKS[n], 'rank-icon huge')}<div><h2 class="h4 mb-0">${RANKS[n]}</h2>
         <div class="small text-body-secondary">Earliest date${n === 7 ? ' (with no breaks)' : ''}</div><div class="big-num">${elig ? fmt(elig) : '–'}</div></div></div>`;
-      if (n < 7 && o) head += `<div class="small mb-2"><span class="badge text-bg-${o.status.cls}">${o.status.label}</span> ${statusHeadline(o)} Earliest Eagle: <strong>${fmt(o.eagle)}</strong>.</div>`;
+      if (n < 7 && o) head += `<div class="small mb-2"><span class="badge text-bg-${o.status.cls}">${o.status.label}</span> ${statusHeadline(o)} ${showFast(o) ? `Earliest Eagle: <strong>${fmt(o.eagle)}</strong>.` : `Eagle goal: <strong>${fmt(planGoal(o))}</strong>.`}</div>`;
       if (n === 7 && o) {
         head += `<div class="small mb-2">Average Eagle age (${NORM()}): <strong>${fmt(o.bm)}</strong> · 18th birthday: <strong>${fmt(o.dl)}</strong>
           <div class="mt-1"><span class="badge text-bg-${o.status.cls}">${o.status.label}</span> ${statusHeadline(o)}</div></div>`;

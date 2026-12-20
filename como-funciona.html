@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=158" rel="stylesheet">
+  <link href="css/style.css?v=199" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -24,42 +24,53 @@
     </div>
   </header>
   <main class="container my-4 legal">
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">Qué hace</h2>
+    <details class="card mb-3 how-sec" open><summary class="card-body h5 mb-0">Qué hace</summary><div class="card-body pt-0">
       <p>La calculadora responde tres preguntas sobre un scout de Scouts BSA: <strong>qué le falta para Eagle</strong>, <strong>la fecha más temprana posible para Eagle</strong> y <strong>si hay tiempo suficiente antes de cumplir 18 años</strong>. Sigue las reglas de 2026: 21 insignias de mérito (13 obligatorias para Eagle), tiempo en cada rango, un puesto de responsabilidad y el proyecto Eagle.</p>
       <p class="mb-0 small text-body-secondary">La calculadora en sí está en inglés; esta página explica cómo usarla.</p>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">1. Ingrese los datos del scout (unos 2 minutos)</h2>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">1. Ingrese los datos del scout (unos 2 minutos)</summary><div class="card-body pt-0">
       <ol class="mb-0">
         <li><strong>About the scout</strong> (sobre el scout): fecha de nacimiento, grado escolar y rango actual.</li>
         <li><strong>Rank dates</strong> (fechas de rango, opcional): la fecha del rango actual es la más importante, porque el tiempo en el rango se cuenta desde ella. Agregue la fecha de inicio del puesto de responsabilidad, si tiene uno.</li>
-        <li><strong>Eagle merit badges</strong> (insignias de mérito): marque las insignias obligatorias que ya tiene e indique cuántas otras ha ganado.</li>
+        <li><strong>Eagle merit badges</strong> (insignias de mérito): marque las insignias obligatorias que ya tiene e indique cuántas otras ha ganado. La lista empieza en el orden en que la mayoría de los scouts las gana (primero las de campamento y seguridad; al final Personal Fitness, Family Life y Personal Management). Use <strong>↑ ↓</strong> para cambiar el orden, por ejemplo cuando hay un consejero o un campamento de verano disponible; el plan lo sigue.</li>
+        <li><strong>Target Eagle date</strong> (fecha meta para Eagle, opcional, en About the scout): el plan apunta a esa fecha. Si se deja vacía, apunta a los 16½ años.</li>
       </ol>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">2. Lea los resultados</h2>
+      <p class="small text-body-secondary mb-0 mt-2">En un iPad o iPhone, una fecha elegida por error se borra con <strong>Clear date</strong> debajo del campo.</p>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">2. Lea los resultados</summary><div class="card-body pt-0">
       <ul class="mb-0">
         <li><strong>What to do next</strong> (qué hacer ahora): los pasos más útiles, primero los más urgentes.</li>
-        <li><strong>Report Card</strong> (boleta): dónde está el scout, en frases sencillas. <strong>Print Eagle Scout Calculator Report</strong> imprime un resumen y un plan de dos páginas.</li>
-        <li><strong>On Track</strong> (¿va a tiempo?): el estado, la fecha más temprana para Eagle, un <strong>plan mes a mes</strong> y un botón para agregar las fechas clave a su calendario.</li>
+        <li><strong>Report Card</strong> (boleta): dónde está el scout, en frases sencillas. <strong>Print Eagle Scout Calculator Report</strong> imprime un informe de dos páginas: el resumen en la página 1 y el plan en la página 2. El código QR de la página 1 abre la calculadora; no contiene los datos del scout.</li>
+        <li><strong>On Track</strong> (¿va a tiempo?): el estado y la fecha más temprana para Eagle, y luego el <strong>plan mes a mes</strong>: qué insignias empezar y terminar cada mes, y cuándo debería ser la conferencia con el Scoutmaster y la junta de revisión de cada rango (marcadas con la insignia del rango). Un botón agrega las fechas clave a su calendario. <strong>Estimate settings</strong> (ajustes: tiempo por insignia, insignias a la vez, edad promedio para Eagle) están plegados debajo del plan; casi nadie los necesita.</li>
         <li><strong>Path Graph</strong> (gráfica): rangos e insignias a lo largo del tiempo, comparados con un scout típico.</li>
         <li><strong>Rank Facts</strong> (datos de rangos): lo que pide el siguiente rango y un resumen de las reglas oficiales.</li>
       </ul>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">Cómo se calculan las fechas</h2>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">3. Ajuste el plan de este scout</summary><div class="card-body pt-0">
+      <ul class="mb-0">
+        <li><strong>Pace</strong> (ritmo): <em>My goal</em> (la fecha meta, o los 16½ años), <em>Average Eagle age</em> (edad promedio, 17.2) o <em>Fastest possible</em> (lo más rápido posible). Un ritmo que ya no se puede cumplir aparece en gris y el plan usa el más rápido; ponga una nueva fecha meta para planear una fecha más tarde.</li>
+        <li><strong>Lo más rápido no siempre es lo mejor.</strong> La fecha más rápida es solo el mínimo que permiten las reglas. Eagle debe mostrar un liderazgo sólido: dirigir la patrulla, enseñar a los scouts más jóvenes y llevar a cabo un proyecto real. Eso llega con la madurez, y apurarse a una edad temprana suele dejar menos de ella. Para los scouts más jóvenes, la calculadora muestra primero la meta del plan y solo enseña la fecha más rápida desde los 15½ años, cuando queda poco tiempo o con el ritmo más rápido.</li>
+        <li><strong>Summer break</strong> (descanso de verano): ninguno, julio, o julio y agosto. Si la tropa no hace juntas de revisión en esos meses, esas fechas pasan a principios del mes siguiente. El tiempo en el rango, los puestos y las insignias siguen contando durante el verano.</li>
+        <li><strong>Orden de las insignias:</strong> el orden ↑ ↓ de Your Data. Con el ritmo más rápido, o si queda poco tiempo, las insignias largas (con 90 días de seguimiento) empiezan primero para que nada se atrase.</li>
+        <li>De Tenderfoot a First Class el plan va a paso rápido, porque la mayoría de las tropas busca First Class en el primer año. Los rangos siguientes se reparten hasta la meta.</li>
+      </ul>
+      <p class="mb-0 mt-2">Estos ajustes se guardan con el scout y viajan en los archivos y enlaces.</p>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">Cómo se calculan las fechas</summary><div class="card-body pt-0">
       <p>Los rangos y las insignias avanzan al mismo tiempo, así que el más lento de los dos marca la fecha. La calculadora supone que no hay pausas. Todo, excepto la junta de revisión (board of review), debe terminarse <strong>antes de cumplir 18 años</strong>; la junta puede hacerse hasta 24 meses después.</p>
-      <p class="mb-0"><strong>Velocity needed</strong> (ritmo necesario) compara el trabajo que falta con el tiempo que queda: menos de 1.0 significa que sobra tiempo; mientras más bajo, mejor.</p>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">Para Scoutmasters: toda la tropa</h2>
-      <p class="mb-0">Cambie a <strong>Troop</strong> y cargue el PDF <em>Individual Progress Report</em> de TroopMaster. Cada scout recibe un estado y la fecha más temprana para Eagle. El PDF se lee en su computadora y nunca se sube a internet.</p>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">Sus datos</h2>
-      <p class="mb-0">Los datos del scout se quedan en este navegador. Para usarlos en otro dispositivo, use <strong>Save to a file</strong> (guardar en un archivo) o <strong>Copy a link</strong> (copiar un enlace) en Your Data. Vea <a href="privacy.html">Privacy &amp; Terms</a> (en inglés).</p>
-    </div></div>
+      <p class="mb-0"><strong>Velocity needed</strong> (ritmo necesario) compara el trabajo que falta con el tiempo que queda: menos de 1.0 significa que sobra tiempo; mientras más bajo, más margen para respirar.</p>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">Para Scoutmasters: toda la tropa</summary><div class="card-body pt-0">
+      <p>Cambie a <strong>Troop</strong> y cargue el PDF <em>Individual Progress Report</em> de TroopMaster. Cada scout recibe un estado y la fecha más temprana para Eagle. El PDF se lee en su computadora y nunca se sube a internet.</p>
+      <ul class="mb-0">
+        <li>Haga clic en un nombre para abrir el panel completo de ese scout. Los cambios se quedan con ese scout hasta cerrar la pestaña.</li>
+        <li>El ritmo, el descanso de verano y el orden de insignias se recuerdan para cada scout en este dispositivo, incluso al cargar un informe más nuevo. Cada scout se reconoce por una clave cifrada hecha con el BSA ID; el número en sí nunca se guarda.</li>
+        <li><strong>Send to family</strong> (enviar a la familia) prepara un correo o mensaje con el enlace del scout: solo el primer nombre, cifrado.</li>
+      </ul>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">Sus datos</summary><div class="card-body pt-0">
+      <p class="mb-0">Los datos del scout se quedan en este navegador. Para usarlos en otro dispositivo, use <strong>Save to a file</strong> (guardar en un archivo) o <strong>Copy a link</strong> (copiar un enlace) en Your Data. El nombre y la fecha de nacimiento siempre van cifrados en enlaces y archivos, y los enlaces también se pueden proteger con una contraseña. Vea <a href="privacy.html">Privacy &amp; Terms</a> (en inglés).</p>
+    </div></details>
   </main>
 </body>
 </html>

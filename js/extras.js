@@ -217,10 +217,10 @@
       if (tg >= F) { G = tg; label = `your target Eagle date, ${E.fmt(tg)}`; }
       else { G = F; label = 'the fastest path (your target date is too soon)'; warn = `The target Eagle date (${E.fmt(tg)}) is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan. Talk with your Scoutmaster about a new target.`; }
     } else {
-      const g16 = E.addMonths(bd, 198), cushion = E.addMonths(cur.dl, -4);
+      // No target: age 16½. If that is too soon, the plan uses the fastest path; a new target date changes it
+      const g16 = E.addMonths(bd, 198);
       if (g16 > F) { G = g16; label = `age 16½ (${E.fmt(g16)}), which leaves a cushion before 18`; }
-      else if (cushion > F) { G = cushion; label = `about 4 months before the 18th birthday (${E.fmt(cushion)}); age 16½ is no longer possible`; }
-      else { G = F; label = 'the fastest path: there is little room left before 18'; warn = 'Even the fastest path leaves little room before the 18th birthday. Keep every date and talk with your Scoutmaster.'; }
+      else { G = F; label = 'the fastest path (age 16½ is too soon)'; warn = 'Age 16½ can no longer be met, so this is the fastest plan. Set a target Eagle date on Your Data to plan for a later date.'; }
     }
     const factor = Math.max(1, (G - t) / Math.max(DAY, F - t));
     return { mode: 'goal', factor, goal: G, label, warn };
@@ -327,7 +327,9 @@
       };
       if (starts.length) li.push(`<strong>Start:</strong> ${names(starts, 6)}`);
       if (ends.length) li.push(`<strong>Finish:</strong> ${names(ends, 7)}`);
-      rest.forEach((e) => li.push(`${e.kind === 'deadline' ? '<strong class="text-danger">' : (e.kind === 'rank' || e.kind === 'early') ? '<strong>' : ''}${esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' || e.kind === 'early' ? '</strong>' : ''} <span class="text-body-secondary">(${E.fmt(e.d)})</span>`));
+      // A small rank badge where a rank is reached, to spot each rank's date at a glance
+      const rankIcon = (t) => { const m = /^(Tenderfoot|Second Class|First Class|Star|Life): Scoutmaster|^(Eagle) board of review/.exec(t); const n = m && (m[1] || m[2]); return n ? `<img class="plan-rank" src="img/ranks/${n.toLowerCase().replace(' ', '-')}.svg" width="18" height="18" alt="">` : ''; };
+      rest.forEach((e) => li.push(`${rankIcon(e.text)}${e.kind === 'deadline' ? '<strong class="text-danger">' : (e.kind === 'rank' || e.kind === 'early') ? '<strong>' : ''}${esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' || e.kind === 'early' ? '</strong>' : ''} <span class="text-body-secondary">(${E.fmt(e.d)})</span>`));
       const label = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       return `<div class="plan-month${items.some((e) => e.kind === 'deadline') ? ' deadline' : ''}"><h3>${label}</h3><ul class="small">${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
     }).join('');

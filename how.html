@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=158" rel="stylesheet">
+  <link href="css/style.css?v=199" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -24,41 +24,52 @@
     </div>
   </header>
   <main class="container my-4 legal">
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">What it does</h2>
+    <details class="card mb-3 how-sec" open><summary class="card-body h5 mb-0">What it does</summary><div class="card-body pt-0">
       <p>The calculator answers three questions for a Scouts BSA scout: <strong>what is left for Eagle</strong>, <strong>the earliest date Eagle is possible</strong>, and <strong>whether there is enough time before the 18th birthday</strong>. It follows the 2026 rules: 21 merit badges (13 Eagle-required), time in rank, a position of responsibility and the Eagle project.</p>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">1. Enter your scout (about 2 minutes)</h2>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">1. Enter your scout (about 2 minutes)</summary><div class="card-body pt-0">
       <ol class="mb-0">
         <li><strong>About the scout:</strong> birthday, grade and current rank.</li>
         <li><strong>Rank dates</strong> (optional): the date of the current rank matters most, because time in rank counts from it. Add the date a position of responsibility started, if the scout holds one.</li>
-        <li><strong>Eagle merit badges:</strong> tick the Eagle-required badges earned and enter how many others.</li>
+        <li><strong>Eagle merit badges:</strong> tick the Eagle-required badges earned and enter how many others. The list starts in the order most scouts earn them (outdoor and safety badges first; Personal Fitness, Family Life and Personal Management last). Use <strong>↑ ↓</strong> to change the order, for example when a counselor or summer camp is available; the plan follows it.</li>
+        <li><strong>Target Eagle date</strong> (optional, in About the scout): the plan aims for it. Leave it empty to aim for age 16½.</li>
       </ol>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">2. Read the results</h2>
+      <p class="small text-body-secondary mb-0 mt-2">On an iPad or iPhone, a date picked by mistake can be removed with <strong>Clear date</strong> under the field.</p>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">2. Read the results</summary><div class="card-body pt-0">
       <ul class="mb-0">
         <li><strong>What to do next</strong> (top of every tab): the few most useful steps, most urgent first.</li>
-        <li><strong>Report Card:</strong> where the scout stands, in plain sentences. <strong>Print Eagle Scout Calculator Report</strong> makes a two-page summary and plan.</li>
-        <li><strong>On Track:</strong> the status, the earliest Eagle date, a <strong>month-by-month plan</strong> and a button to add the key dates to your calendar.</li>
+        <li><strong>Report Card:</strong> where the scout stands, in plain sentences. <strong>Print Eagle Scout Calculator Report</strong> makes a two-page report: the summary on page 1 and the plan on page 2. The QR code on page 1 opens the calculator; it does not hold the scout's data.</li>
+        <li><strong>On Track:</strong> the status and the earliest Eagle date, then the <strong>month-by-month plan</strong>: which badges to start and finish each month, and when each rank's Scoutmaster conference and board of review should happen (marked with the rank's badge). A button adds the key dates to your calendar. <strong>Estimate settings</strong> (badge times, badges worked on at once, average Eagle age) are folded below the plan; most people never need them.</li>
         <li><strong>Path Graph:</strong> ranks and badges over time compared with a typical scout.</li>
         <li><strong>Rank Facts:</strong> what the next rank needs, the rank timeline and the official rules in brief.</li>
       </ul>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">How the dates are worked out</h2>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">3. Set the plan for this scout</summary><div class="card-body pt-0">
+      <ul class="mb-0">
+        <li><strong>Pace:</strong> <em>My goal</em> (the target Eagle date, or age 16½), <em>Average Eagle age</em> (17.2), or <em>Fastest possible</em>. A pace that can no longer be met is greyed out and the plan uses Fastest; set a new target Eagle date to plan for a later date.</li>
+        <li><strong>Fastest is not always best.</strong> The fastest date is only the minimum the rules allow. Eagle is meant to show solid leadership: leading the patrol, teaching younger scouts and running a real project. That comes with maturity, and rushing through at a young age often leaves less of it. For younger scouts the calculator leads with the plan's goal and shows the fastest date only from about age 15½, when time is tight, or on the Fastest pace.</li>
+        <li><strong>Summer break:</strong> None, July, or July and August. If the troop holds no boards of review then, those dates move to early in the next month. Time in rank, positions and merit badges keep counting through the summer.</li>
+        <li><strong>Badge order:</strong> the ↑ ↓ order on Your Data. On the Fastest pace, or when time is short, the long tracking badges start first so nothing runs late.</li>
+        <li>Tenderfoot to First Class are planned at a quick pace, since most troops aim for First Class in the first year. Later ranks spread out to the goal.</li>
+      </ul>
+      <p class="mb-0 mt-2">These settings are saved with the scout and travel in saved files and links.</p>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">How the dates are worked out</summary><div class="card-body pt-0">
       <p>Ranks and merit badges happen at the same time, so the slower of the two sets the date. The calculator assumes no breaks: badges keep moving and each rank comes as soon as its minimum time allows. Everything except the board of review must be done <strong>before the 18th birthday</strong>; the board can follow up to 24 months later.</p>
-      <p class="mb-0"><strong>Velocity needed</strong> compares the work left with the time left: under 1.0 there is time to spare, and lower is better. While the average Eagle age (17.2, you can change it) is more than 6 months away, it is the target; after that, the 18th birthday is.</p>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">Scoutmasters: the whole troop</h2>
-      <p class="mb-0">Switch to <strong>Troop</strong> and load a TroopMaster <em>Individual Progress Report</em> PDF. Every scout gets a status, the earliest Eagle date and who needs attention soon. The PDF is read on your computer and never uploaded.</p>
-    </div></div>
-    <div class="card mb-3"><div class="card-body">
-      <h2 class="h5">Your data</h2>
-      <p class="mb-0">Scout data stays in this browser. To use it on another device, use <strong>Save to a file</strong> or <strong>Copy a link</strong> under Your Data: the data travels in the file or in the part of the link after the #, which browsers never send to a website. See <a href="privacy.html">Privacy &amp; Terms</a>.</p>
-    </div></div>
+      <p class="mb-0"><strong>Velocity needed</strong> compares the work left with the time left: under 1.0 there is time to spare, and the lower it is, the more breathing room. While the average Eagle age (17.2, you can change it) is more than 6 months away, it is the target; after that, the 18th birthday is.</p>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">Scoutmasters: the whole troop</summary><div class="card-body pt-0">
+      <p>Switch to <strong>Troop</strong> and load a TroopMaster <em>Individual Progress Report</em> PDF. Every scout gets a status, the earliest Eagle date and who needs attention soon. The PDF is read on your computer and never uploaded.</p>
+      <ul class="mb-0">
+        <li>Click a name to open that scout's full dashboard. Changes you make stay with that scout until the tab is closed, so you can go back and forth between scouts.</li>
+        <li>Pace, summer break and badge order are remembered for each scout on this device, even after loading a newer report. Each scout is recognised by a scrambled key made from the BSA ID; the ID itself is never kept.</li>
+        <li><strong>Send to family</strong> makes an email or text with the scout's own link: first name only, scrambled.</li>
+      </ul>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">Your data</summary><div class="card-body pt-0">
+      <p class="mb-0">Scout data stays in this browser. To use it on another device, use <strong>Save to a file</strong> or <strong>Copy a link</strong> under Your Data: the data travels in the file or in the part of the link after the #, which browsers never send to a website. The scout's name and birthday are always scrambled in links and files, and links can also be protected with a passcode. See <a href="privacy.html">Privacy &amp; Terms</a>.</p>
+    </div></details>
   </main>
 </body>
 </html>
