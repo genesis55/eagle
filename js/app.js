@@ -363,6 +363,7 @@
     }).join('');
     const steps = nextSteps(c, r);
     const ve = o ? (r >= 7 ? 'Done' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '')) : '–';
+    const hasPlan = !!(window.EagleExtras && o && r < 7 && o.status.key !== 'aged');
     $('#print-plan').innerHTML = `<div class="pp-page1">
       <div class="pp-head"><div class="pp-title"><h1>Eagle Scout Calculator Report</h1><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}<br>Eagle Scout Calculator</div></div>
@@ -385,9 +386,10 @@
         <div><h2>Eagle-required merit badges</h2><table>${mbRows}</table>
 </div>
       </div>
-      <div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower is better. The plan goal is the target Eagle date, or age 16½ if none is set; the fastest date assumes no breaks at all.</p>
-        <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (tinyurl.com/EagleScoutCalculator), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div></div>
-      ${window.EagleExtras && o && r < 7 && o.status.key !== 'aged' ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
+      </div>
+      ${hasPlan ? '' : `<div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the average Eagle age (${NORM()})`}: under 1.0 leaves room to spare; lower is better. The plan goal is the target Eagle date, or age 16½ if none is set; the fastest date assumes no breaks at all.</p>
+        <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (tinyurl.com/EagleScoutCalculator), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div>`}
+      ${hasPlan ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta"><strong>Plan goal ${fmt((window.EagleExtras.paceInfo() || {}).goal || o.eagle)}</strong><br>Fastest possible ${fmt(o.eagle)}</div></div>
         ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" width="960" height="220" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
         <h2>Month-by-month plan</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
