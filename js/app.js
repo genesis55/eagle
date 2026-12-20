@@ -851,13 +851,14 @@
     $$('button[data-bs-toggle="pill"]').forEach((b) => b.addEventListener('shown.bs.tab', () => renderCharts()));
   }
 
-  const autoRank = {}; // rank → the rank before a date on it raised it
+  // rank → the rank before a date on it raised it; saved on this device (not in links), so clearing the date undoes it later too
+  const autoRank = () => (state.autoRank && typeof state.autoRank === 'object' ? state.autoRank : (state.autoRank = {}));
   function onFormChange(e) {
     const el = e.target;
     if (el.id === 'scoutName') { state.name = cleanName(el.value); if (e.type === 'input') { save(); setTitle(); return; } }
     else if (el.id === 'birthday') state.birthday = el.value;
     else if (el.name === 'grade') state.grade = el.value;
-    else if (el.id === 'rank') state.rank = +el.value;
+    else if (el.id === 'rank') { state.rank = +el.value; state.autoRank = {}; } // chosen by hand: nothing to undo
     else if (el.id === 'otherMB') { state.otherMB = Math.max(0, parseInt(el.value, 10) || 0); state.electives = []; showElectives(); } // names no longer match a hand-edited count
     else if (el.id === 'targetEagle') {
       // A target has to fall between today's birthday math: after the birthday, before 18
@@ -879,9 +880,9 @@
       if (el.value) state.rankDates[el.dataset.rank] = el.value; else delete state.rankDates[el.dataset.rank];
       // A date on a higher rank means that rank is earned: move the current rank up (not while a year is half typed)
       const k = +el.dataset.rank;
-      if (el.value && +el.value.slice(0, 4) >= 1990 && k > +state.rank) { if (!(k in autoRank)) autoRank[k] = +state.rank; state.rank = k; $('#rank').value = k; }
+      if (el.value && +el.value.slice(0, 4) >= 1990 && k > +state.rank) { if (!(k in autoRank())) autoRank()[k] = +state.rank; state.rank = k; $('#rank').value = k; }
       // Cleared again (e.g. a date picked by mistake on an iPad): undo the rank that date had raised
-      if (!el.value && k in autoRank) { if (+state.rank === k) { state.rank = autoRank[k]; $('#rank').value = autoRank[k]; } delete autoRank[k]; }
+      if (!el.value && k in autoRank()) { const prev = +autoRank()[k]; if (+state.rank === k && prev >= 0 && prev < k) { state.rank = prev; $('#rank').value = prev; } delete autoRank()[k]; }
     } else return;
     save(); render();
   }
