@@ -866,7 +866,7 @@
       const ee = earliestEagle(), floor = ee ? addMonths(ee, -TARGET_SLACK) : null;
       const why = !el.value || !d ? '' : (bdv && el.value <= bdv) ? 'The target Eagle date must be after the birthday.'
         : (dl && d >= dl) ? 'The target Eagle date must be before the 18th birthday.'
-        : (floor && d < floor) ? `The earliest possible Eagle is ${fmt(ee)}. Pick ${fmt(floor)} or later.` : '';
+        : (floor && d < floor) ? `The earliest possible Eagle is ${fmt(ee)}: pick that date or later. ${earliestWhy()}` : '';
       const bad = !!why;
       el.setCustomValidity(why);
       // While the year is still being typed (e.g. 0002), wait: never clear the field mid-entry
@@ -1306,7 +1306,20 @@
   }
 
   // Earliest possible Eagle (no breaks); a target may be at most 2 months earlier than this estimate
-  const TARGET_SLACK = 2;
+  // What sets the earliest Eagle date, in a sentence, with a tip when a position of responsibility is the cause
+  function earliestWhy() {
+    const o = onTrack(); if (!o || o.r >= 7) return '';
+    if (o.badgeDays > o.rankDays) return 'It is set by the merit badges still needed.';
+    if (+o.projectEnd > +o.lifeTenureEnd) return 'It is set by the Eagle project.';
+    const por = parse(state.porStart), r = o.r;
+    if (r >= 6) return por && por > o.lifeDate
+      ? (por > today()
+        ? `It is set by the 6 months as Life in a position of responsibility: the position starts ${fmt(por)}, so the 6 months count from then. Starting a position sooner would move Eagle earlier.`
+        : `It is set by the 6 months as Life in a position of responsibility, counted from the position start (${fmt(por)}), not from the Life date.`)
+      : 'It is set by the 6 months as Life in a position of responsibility, assuming one is held from the Life date; a position started later moves Eagle later.';
+    return 'It is set by time in rank: Star and Life each need months in a position of responsibility, and Eagle 6 months as Life in one. Taking a position as soon as each rank allows saves time.';
+  }
+  const TARGET_SLACK = 0; // a target before the earliest possible Eagle is refused (one rule, one message)
   function earliestEagle() { const o = state.birthday ? onTrack() : null; return o && o.r < 7 && o.status.key !== 'aged' ? o.eagle : null; }
   function targetWarning() {
     const e = earliestEagle(), tg = parse(state.targetEagle);
