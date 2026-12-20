@@ -882,7 +882,14 @@
       const k = +el.dataset.rank;
       if (el.value && +el.value.slice(0, 4) >= 1990 && k > +state.rank) { if (!(k in autoRank())) autoRank()[k] = +state.rank; state.rank = k; $('#rank').value = k; }
       // Cleared again (e.g. a date picked by mistake on an iPad): undo the rank that date had raised
-      if (!el.value && k in autoRank()) { const prev = +autoRank()[k]; if (+state.rank === k && prev >= 0 && prev < k) { state.rank = prev; $('#rank').value = prev; } delete autoRank()[k]; }
+      if (!el.value && +state.rank === k) {
+        // The current rank's date cleared: step down past the lower ranks with no date, stopping at the first dated one
+        let j = k - 1; while (j > 0 && !state.rankDates[j]) j--;
+        const prev = k in autoRank() ? +autoRank()[k] : -1;
+        const to = j > 0 ? j : prev >= 0 && prev < k ? prev : 0;
+        state.rank = to; $('#rank').value = to;
+      }
+      if (!el.value) delete autoRank()[k];
     } else return;
     save(); render();
   }
