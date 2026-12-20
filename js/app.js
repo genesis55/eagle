@@ -384,7 +384,7 @@
     const hasPlan = !!(window.EagleExtras && o && r < 7 && o.status.key !== 'aged');
     $('#print-plan').innerHTML = `<div class="pp-page1">
       <div class="pp-head"><div class="pp-title"><h1>Eagle Scout Calculator Report</h1><div class="pp-name">Scout: ${who}</div></div>
-        <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}</div></div>
+        <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Age ${ageAt(t)}` : ''}</div></div>
       <div class="pp-kpis">
         <div><span>Rank</span><strong>${RANKS[r]}</strong></div>
         <div><span>Merit badges</span><strong>${Math.min(c.towardEagle, 21)} / 21</strong><em class="pp-sub">${mbSubHtml(c)}</em></div>
@@ -393,7 +393,7 @@
         <div><span>Status</span><strong>${o ? o.status.label : '–'}</strong></div>
       </div>
       ${o && r < 7 && o.status.key !== 'aged' ? `<p class="pp-line">${(() => { const p = window.EagleExtras.paceInfo(); const g = p ? p.goal : o.eagle;
-          return `Plan goal: <strong>Eagle by ${fmt(g)}</strong> (age ${ageAt(g)}; ${p && p.mode === 'fast' ? 'fastest path' : p && p.mode === 'avg' ? `average Eagle age, ${NORM()}` : p && /target/.test(p.label) ? 'your target date' : 'age 16½ leaves a cushion'}) · 18th birthday: <strong>${fmt(o.dl)}</strong>`; })()}<br>
+          return `Plan goal: <strong>Eagle by ${fmt(g)}</strong> (age ${ageAt(g)}; ${p && p.mode === 'fast' ? 'fastest path' : p && p.mode === 'avg' ? `average Eagle age, ${NORM()}` : p && /target/.test(p.label) ? 'your target date' : 'age 16½ leaves a cushion'}) · Turns 18: <strong>${o.dl.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</strong>`; })()}<br>
         <span class="pp-small">${showFast(o) ? `Fastest possible with no breaks: ${fmt(o.eagle)} · ` : ''}average Eagle age (${NORM()}): ${fmt(o.bm)}</span></p>` : ''}
       ${steps.length ? `<h2>What to do next</h2><ol class="pp-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>` : ''}
       <div class="pp-cols">

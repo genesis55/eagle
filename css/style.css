@@ -321,3 +321,6 @@ a.ext::after { content: "\2197"; font-size: .8em; margin-left: .1em; text-decora
 /* Tabs: one row down to tablet width, two rows only on phones */
 @media (min-width: 576px) and (max-width: 1199.98px) { .main-tabs { gap: .3rem; flex-wrap: nowrap; } .main-tabs .nav-link { padding: .35rem .6rem; font-size: .9rem; } }
 .rc-verdict.warn { background: #fff7e0; border-left-color: #e0a800; }
+
+/* The exact day before the 18th birthday would give the birthday away on a lost printout */
+@media print { .no-print { display: none !important; } }

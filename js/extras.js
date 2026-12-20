@@ -329,7 +329,7 @@
       if (ends.length) li.push(`<strong>Finish:</strong> ${names(ends, 7)}`);
       // A small rank badge where a rank is reached, to spot each rank's date at a glance
       const rankIcon = (t) => { const m = /^(Tenderfoot|Second Class|First Class|Star|Life): Scoutmaster|^(Eagle) board of review/.exec(t); const n = m && (m[1] || m[2]); return n ? `<img class="plan-rank" src="img/ranks/${n.toLowerCase().replace(' ', '-')}.svg" width="18" height="18" alt="">` : ''; };
-      rest.forEach((e) => li.push(`${rankIcon(e.text)}${e.kind === 'deadline' ? '<strong class="text-danger">' : (e.kind === 'rank' || e.kind === 'early') ? '<strong>' : ''}${esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' || e.kind === 'early' ? '</strong>' : ''} <span class="text-body-secondary">(${E.fmt(e.d)})</span>`));
+      rest.forEach((e) => li.push(`${rankIcon(e.text)}${e.kind === 'deadline' ? '<strong class="text-danger">' : (e.kind === 'rank' || e.kind === 'early') ? '<strong>' : ''}${esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' || e.kind === 'early' ? '</strong>' : ''} <span class="text-body-secondary${e.kind === 'deadline' ? ' no-print' : ''}">(${E.fmt(e.d)})</span>`));
       const label = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       return `<div class="plan-month${items.some((e) => e.kind === 'deadline') ? ' deadline' : ''}"><h3>${label}</h3><ul class="small">${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
     }).join('');
