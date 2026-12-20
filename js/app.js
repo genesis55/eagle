@@ -1038,12 +1038,17 @@
       const core = orderedCore(), doneB = core.filter(([l]) => state.eagleMB[l]), leftB = core.filter(([l]) => !state.eagleMB[l]);
       const bname = ([l, ns]) => state.eagleMB[l] ? state.eagleMB[l].name : ns.join(' or ');
       const elecLeft = Math.max(0, 8 - c.other - c.cis);
-      const done = [`Rank: <strong>${RANKS[r]}</strong>`];
+      // Official Scouting America requirements for each rank (Star, Life have their own PDF; the rest are in the full rank book)
+      const BOOK = 'https://www.scouting.org/wp-content/uploads/2025/12/Scouts-BSA-Rank-Requirements.pdf';
+      const REQ = { 1: 'https://www.scouting.org/wp-content/uploads/2025/12/Scout-Rank.pdf', 2: 'https://www.scouting.org/wp-content/uploads/2025/12/Tenderfoot-Rank.pdf',
+        5: 'https://www.scouting.org/wp-content/uploads/2025/12/Star-Rank.pdf', 6: 'https://www.scouting.org/wp-content/uploads/2025/12/Life-Rank.pdf' };
+      const rlink = (k) => k >= 1 ? `<a href="${REQ[k] || BOOK}" target="_blank" rel="noopener" title="${RANKS[k]} requirements (Scouting America)">${RANKS[k]}</a>` : RANKS[k];
+      const done = [`Rank: <strong>${rlink(r)}</strong>`];
       done.push(doneB.length ? `Eagle-required (${doneB.length} of 13): ${doneB.map(bname).join(', ')}` : 'Eagle-required: none yet');
       done.push(`Other badges: ${c.other + c.cis}${c.other + c.cis > 8 ? ' (8 count toward Eagle)' : ''}`);
       if (state.project >= 1) done.push(`Eagle project: ${PROJECT[state.project]}`);
       const left = [];
-      if (r < 7) left.push(`Ranks: ${RANKS.slice(r + 1).join(', ')}`);
+      if (r < 7) left.push(`Ranks: ${RANKS.slice(r + 1).map((_, i) => rlink(r + 1 + i)).join(', ')} <span class="text-muted small">(links: official requirements)</span>`);
       if (leftB.length) left.push(`Eagle-required (${leftB.length}): ${leftB.map(bname).join(', ')}`);
       if (elecLeft) left.push(`${elecLeft} more elective badge${elecLeft > 1 ? 's' : ''}`);
       if (r < 7 && state.project < 3) left.push(`Eagle project${state.project ? ' (' + PROJECT[state.project].toLowerCase() + ')' : ''}`);
