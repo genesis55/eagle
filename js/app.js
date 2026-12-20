@@ -91,7 +91,7 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
   // ---------- State ----------
-  const blank = () => ({ name: '', lastInitial: '', birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '', electives: [] });
+  const blank = () => ({ name: '', lastInitial: '', pace: 'goal', birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '', electives: [] });
   let state = blank();
 
   // ---------- Storage (localStorage, 365-day expiry; cookie fallback) ----------
@@ -374,7 +374,7 @@
         <div><span>Status</span><strong>${o ? o.status.label : '–'}</strong></div>
       </div>
       ${o && r < 7 && o.status.key !== 'aged' ? `<p class="pp-line">${(() => { const p = window.EagleExtras.paceInfo(); const g = p ? p.goal : o.eagle;
-          return `Plan goal: <strong>Eagle by ${fmt(g)}</strong> (age ${ageAt(g)}; ${p && p.mode === 'fast' ? 'fastest path' : p && /target/.test(p.label) ? 'your target date' : 'age 16½ leaves a cushion'}) · 18th birthday: <strong>${fmt(o.dl)}</strong>`; })()}<br>
+          return `Plan goal: <strong>Eagle by ${fmt(g)}</strong> (age ${ageAt(g)}; ${p && p.mode === 'fast' ? 'fastest path' : p && p.mode === 'avg' ? `average Eagle age, ${NORM()}` : p && /target/.test(p.label) ? 'your target date' : 'age 16½ leaves a cushion'}) · 18th birthday: <strong>${fmt(o.dl)}</strong>`; })()}<br>
         <span class="pp-small">Fastest possible with no breaks: ${fmt(o.eagle)} · average Eagle age (${NORM()}): ${fmt(o.bm)}</span></p>` : ''}
       ${steps.length ? `<h2>What to do next</h2><ol class="pp-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>` : ''}
       <div class="pp-cols">
@@ -711,7 +711,7 @@
     $('#rank').innerHTML = RANKS.map((n, i) => `<option value="${i}">${n}${i >= 5 && i <= 6 ? ' Scout' : i === 7 ? ' Scout' : ''}</option>`).join('');
     $('#rank-dates').innerHTML = RANKS.slice(1).map((n, i) =>
       `<div class="col-6 col-md-4 col-xl-3 rank-date-wrap" data-rank="${i + 1}"><label class="form-label small mb-0" for="rd${i + 1}">${icon(n, 'rank-icon')}${n}<span class="rec-tag">recommended</span><span class="rd-tag"></span></label>` +
-      `<input type="date" class="form-control form-control-sm rank-date w-date" id="rd${i + 1}" data-rank="${i + 1}"><div class="rd-hint form-text" hidden></div></div>`).join('');
+      `<input type="date" class="form-control form-control-sm rank-date w-date" id="rd${i + 1}" data-rank="${i + 1}"><button type="button" class="btn btn-link btn-sm p-0 rd-clear" data-rank="${i + 1}" hidden>Clear date</button><div class="rd-hint form-text" hidden></div></div>`).join('');
     $('#badge-list').innerHTML = BADGES.map(([letter, names]) => {
       const opts = names.map((n, j) =>
         `<div class="form-check"><input class="form-check-input mb-check" type="checkbox" id="mb-${letter}-${j}" data-slot="${letter}" value="${n}">` +
@@ -746,6 +746,11 @@
 
   function wire() {
     $('#data-form').addEventListener('submit', (e) => e.preventDefault());
+    // iPad/iPhone Safari date pickers have no reliable way to empty a date: a Clear button does it
+    $('#rank-dates').addEventListener('click', (e) => {
+      const b = e.target.closest('.rd-clear'); if (!b) return;
+      const el = $('#rd' + b.dataset.rank); el.value = ''; el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     $('#data-form').addEventListener('input', onFormChange);
     $('#data-form').addEventListener('change', onFormChange);
     $('#badge-list').addEventListener('change', (e) => {
@@ -809,6 +814,7 @@
     $$('button[data-bs-toggle="pill"]').forEach((b) => b.addEventListener('shown.bs.tab', () => renderCharts()));
   }
 
+  const autoRank = {}; // rank → the rank before a date on it raised it
   function onFormChange(e) {
     const el = e.target;
     if (el.id === 'scoutName') { state.name = cleanName(el.value); if (e.type === 'input') { save(); setTitle(); return; } }
@@ -836,7 +842,9 @@
       if (el.value) state.rankDates[el.dataset.rank] = el.value; else delete state.rankDates[el.dataset.rank];
       // A date on a higher rank means that rank is earned: move the current rank up (not while a year is half typed)
       const k = +el.dataset.rank;
-      if (el.value && +el.value.slice(0, 4) >= 1990 && k > +state.rank) { state.rank = k; $('#rank').value = k; }
+      if (el.value && +el.value.slice(0, 4) >= 1990 && k > +state.rank) { if (!(k in autoRank)) autoRank[k] = +state.rank; state.rank = k; $('#rank').value = k; }
+      // Cleared again (e.g. a date picked by mistake on an iPad): undo the rank that date had raised
+      if (!el.value && k in autoRank) { if (+state.rank === k) { state.rank = autoRank[k]; $('#rank').value = autoRank[k]; } delete autoRank[k]; }
     } else return;
     save(); render();
   }
@@ -911,6 +919,7 @@
     $$('.rank-date-wrap').forEach((w) => {
       const k = +w.dataset.rank, earned = k <= r, dated = !!state.rankDates[k];
       w.classList.toggle('rd-future', !earned); w.classList.toggle('rd-undated', earned && !dated && !w.classList.contains('recommended'));
+      w.querySelector('.rd-clear').hidden = !dated;
       w.querySelector('.rd-tag').textContent = !earned ? 'not yet' : !dated && !w.classList.contains('recommended') ? '✓ earned' : '';
       // Under the current rank's date: when its time in rank (and the position) is done
       const hint = w.querySelector('.rd-hint'), since = k === r && r >= 4 && r <= 6 ? parse(state.rankDates[k]) : null;
@@ -1229,7 +1238,7 @@
     if (inp) inp.removeAttribute('min'); // a min makes some browsers refuse typing; the check above explains instead
     // One place for the warning: under the field (the printout repeats it for the Scoutmaster)
     const w = targetWarning();
-    if (help) { help.textContent = w || (e ? `Earliest possible Eagle, working with no breaks: ${fmt(e)}. Most scouts need more time.` : ''); help.classList.toggle('text-danger', !!w); }
+    if (help) { help.textContent = w || (e ? `The plan (pace: My goal) aims for this date; leave it empty to aim for age 16½. Earliest possible Eagle, working with no breaks: ${fmt(e)}.` : 'The plan (pace: My goal) aims for this date; leave it empty to aim for age 16½.'); help.classList.toggle('text-danger', !!w); }
   }
 
   function renderCharts() {
@@ -1409,6 +1418,8 @@
     rerender() { renderCharts(); },
     // For the plan, calendar and data-transfer tools (js/extras.js)
     current() { const bd = parse(state.birthday); return { state: JSON.parse(JSON.stringify(state)), c: counts(), o: bd ? onTrack() : null, dl: deadline(), bm: benchmark(), viewing }; },
+    // One field changed from another module (e.g. the plan's pace); saved unless viewing a troop scout
+    setField(k, v) { state[k] = v; save(); render(); },
     replaceState(s) {
       if (viewing) return false;
       state = Object.assign(blank(), migrate(s)); whatIf = null;

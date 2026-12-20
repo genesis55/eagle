@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=178" rel="stylesheet">
+  <link href="css/style.css?v=184" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -339,9 +339,15 @@
           <div class="card"><div class="card-body">
             <div class="d-flex flex-wrap align-items-baseline gap-2 mb-1">
               <h2 class="h5 mb-0">Month-by-month plan</h2>
-              <button class="btn btn-outline-primary btn-sm ms-auto" id="ics-btn" type="button">Add key dates to my calendar</button>
+              <label class="small ms-auto" for="plan-pace">Pace</label>
+              <select class="form-select form-select-sm w-auto" id="plan-pace">
+                <option value="goal">My goal (target date, or age 16½)</option>
+                <option value="avg">Average Eagle age (17.2)</option>
+                <option value="fast">Fastest possible</option>
+              </select>
+              <button class="btn btn-outline-primary btn-sm" id="ics-btn" type="button">Add key dates to my calendar</button>
             </div>
-            <p class="small text-body-secondary">Paced toward the target Eagle date, or age 16½ if none is set. The calendar file uses the same dates.</p>
+            <p class="small text-body-secondary">Choose the pace: your target Eagle date (or age 16½ if none is set), the average Eagle age, or the fastest path. The charts, printed report and calendar file use the same dates.</p>
             <div id="plan-note"></div>
             <div id="plan"></div>
           </div></div>
@@ -438,9 +444,9 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=178"></script>
-  <script src="js/troop.js?v=178"></script>
-  <script src="js/extras.js?v=178"></script>
-  <script src="js/stats.js?v=178"></script>
+  <script src="js/app.js?v=184"></script>
+  <script src="js/troop.js?v=184"></script>
+  <script src="js/extras.js?v=184"></script>
+  <script src="js/stats.js?v=184"></script>
 </body>
 </html>

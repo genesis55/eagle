@@ -117,12 +117,14 @@
     check('Share link is removed from the address bar', !w.location.hash.includes('d='), w.location.hash);
     E.replaceState(X.clean(sample));
     // New-style link (#z, compressed) round trip
+    E.replaceState(Object.assign(E.current().state, { pace: 'avg' }));
     const zHash = (await X.familyMessage()).body.match(/#z[\w-]+/)[0];
-    E.replaceState(Object.assign(E.current().state, { rank: 2, rankDates: {}, porStart: '' }));
+    E.replaceState(Object.assign(E.current().state, { rank: 2, rankDates: {}, porStart: '', pace: 'fast' }));
     w.confirm = () => true;
     await X.openLink(zHash);
     w.confirm = oldConfirm;
     const gz = E.current().state;
+    check('The chosen pace travels in the link', gz.pace === 'avg', gz.pace);
     check('Compressed #z link opens the scout', gz.rank === 4 && gz.rankDates[4] === sample.rankDates[4] && gz.porStart === sample.porStart && gz.birthday === sample.birthday, JSON.stringify(gz).slice(0, 160));
     check('Scout name is cleaned to plain text, 40 characters', X.clean({ name: '  <b>Alex</b>\n  Smith ' + 'x'.repeat(60) }).name.length <= 40 && !/[<>\n]/.test(X.clean({ name: '<b>Alex</b>\n' }).name), X.clean({ name: '<b>Alex</b>\n' }).name);
     E.replaceState(Object.assign(E.current().state, { name: 'Alex', lastInitial: 'S' }));

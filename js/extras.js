@@ -14,7 +14,7 @@
   function clean(d) {
     if (!d || typeof d !== 'object') return null;
     d = E.migrate(JSON.parse(JSON.stringify(d)));
-    const out = { name: E.cleanName(d.name), lastInitial: (String(d.lastInitial || '').match(/[A-Za-z]/) || [''])[0].toUpperCase(), birthday: isDate(d.birthday) ? d.birthday : '', grade: /^(5|6|7|8|9|10|11|12)$/.test(String(d.grade)) ? String(d.grade) : '',
+    const out = { pace: ['avg', 'fast'].includes(d.pace) ? d.pace : 'goal', name: E.cleanName(d.name), lastInitial: (String(d.lastInitial || '').match(/[A-Za-z]/) || [''])[0].toUpperCase(), birthday: isDate(d.birthday) ? d.birthday : '', grade: /^(5|6|7|8|9|10|11|12)$/.test(String(d.grade)) ? String(d.grade) : '',
       rank: int(d.rank, 0, 7), rankDates: {}, eagleMB: {}, otherMB: int(d.otherMB, 0, 200), targetEagle: isDate(d.targetEagle) ? d.targetEagle : '',
       project: int(d.project, 0, E.PROJECT.length - 1), weights: {}, parallel: int(d.parallel || 2, 1, 6), porStart: isDate(d.porStart) ? d.porStart : '',
       electives: (Array.isArray(d.electives) ? d.electives : []).filter((n) => typeof n === 'string' && /^[A-Za-z][A-Za-z ,.&'()-]{1,58}$/.test(n.trim())).map((n) => n.trim()).slice(0, 150) };
@@ -195,15 +195,21 @@
   // ---------- Pace: aim the plan at a goal, not at the minimum ----------
   // Goal = the scout's target Eagle date if set; otherwise age 16½ (a cushion before 18);
   // if 16½ can no longer be reached, about 4 months before the 18th birthday. "Fastest" keeps the minimum path.
-  let paceMode = 'goal';
   function paceInfo(cur) {
     cur = cur || E.current();
     const o = cur.o, st = cur.state, t = E.today();
     if (!o || o.r >= 7) return null;
     const F = o.eagle, bd = E.parse(st.birthday), tg = E.parse(st.targetEagle);
     const fast = { factor: 1, goal: F, label: 'the fastest path the rules allow, with no breaks', warn: '' };
-    if (paceMode === 'fast') return Object.assign(fast, { mode: 'fast' });
+    const pace = st.pace || 'goal';
+    if (pace === 'fast') return Object.assign(fast, { mode: 'fast' });
     let G, label, warn = '';
+    if (pace === 'avg') {
+      const A = o.bm; // date at the average Eagle age
+      if (A && A > F) { G = A; label = `the average Eagle age (${E.fmt(A)})`; }
+      else { G = F; label = 'the fastest path (the average Eagle age is too soon)'; warn = `The average Eagle age${A ? ` (${E.fmt(A)})` : ''} is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan.`; }
+      return { mode: 'avg', factor: Math.max(1, (G - t) / Math.max(DAY, F - t)), goal: G, label, warn };
+    }
     if (tg && tg > t) {
       if (tg >= F) { G = tg; label = `your target Eagle date, ${E.fmt(tg)}`; }
       else { G = F; label = 'the fastest path (your target date is too soon)'; warn = `The target Eagle date (${E.fmt(tg)}) is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan. Talk with your Scoutmaster about a new target.`; }
@@ -259,12 +265,24 @@
     const p = paceInfo(); if (!p) return '';
     return `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong> Missed a date? That's normal: update Your Data and the plan resets from today.</p>`;
   }
+  // The menu shows what the plan really uses: a choice that can no longer be met (its date is earlier than
+  // the fastest possible Eagle) is greyed out as "too late", and the plan then runs on Fastest.
+  function syncPace(sel, cur) {
+    const F = cur.o && cur.o.eagle;
+    const reachable = (m) => { const p = paceInfo(Object.assign({}, cur, { state: Object.assign({}, cur.state, { pace: m }) })); return p && p.goal > F; };
+    const names = { goal: 'My goal (target date, or age 16½)', avg: `Average Eagle age (${E.NORM ? E.NORM() : '17.2'})`, fast: 'Fastest possible' };
+    let any = false;
+    ['goal', 'avg'].forEach((m) => { const opt = sel.querySelector(`option[value=${m}]`), ok = reachable(m); any = any || ok; opt.disabled = !ok; opt.textContent = names[m] + (ok ? '' : ': too late'); });
+    const want = cur.state.pace || 'goal';
+    sel.value = want === 'fast' || !reachable(want) ? 'fast' : want;
+  }
   function renderPlan() {
     const box = $('#plan');
     if (!box) return;
     const ev = events(), cur = E.current();
     $('#ics-btn').hidden = !ev;
     const pn = $('#plan-note'); if (pn) pn.innerHTML = ev ? planNote() : '';
+    const sel = $('#plan-pace'); if (sel) { sel.hidden = !ev; if (sel.labels[0]) sel.labels[0].hidden = !ev; syncPace(sel, cur); }
     box.innerHTML = ev ? planHtml(ev)
       : `<p class="small mb-0">${!cur.o ? 'Enter a birthday in <strong>Your Data</strong> to see a month-by-month plan.' : cur.o.r >= 7 ? 'Eagle earned: no plan needed. Congratulations!' : 'The 18th birthday has passed.'}</p>`;
   }
@@ -305,11 +323,14 @@
     const icsEsc = (s) => s.replace(/[\\;,]/g, (c) => '\\' + c);
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Eagle Scout Calculator//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Eagle plan'];
+    // Say which pace the dates follow (goal date or fastest), as the plan on the page does
+    const p = paceInfo();
+    const desc = `From the Eagle Scout Calculator plan (an estimate), paced toward ${p ? p.label : 'the fastest path'}.`;
     ev.forEach((e, i) => {
       const next = new Date(+e.d + DAY);
       lines.push('BEGIN:VEVENT', `UID:eagle-${stamp}-${i}@eaglescoutcalculator`, `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${d8(e.d)}`, `DTEND;VALUE=DATE:${d8(next)}`, `SUMMARY:${icsEsc('Eagle: ' + e.text)}`,
-        'DESCRIPTION:From the Eagle Scout Calculator plan (estimate\\, fastest path with no breaks).', 'END:VEVENT');
+        `DESCRIPTION:${icsEsc(desc)}`, 'END:VEVENT');
     });
     lines.push('END:VCALENDAR');
     download('eagle-plan.ics', lines.join('\r\n'), 'text/calendar');
@@ -318,9 +339,10 @@
   document.addEventListener('DOMContentLoaded', () => {
     wireTransfer();
     $('#ics-btn')?.addEventListener('click', ics);
+    $('#plan-pace')?.addEventListener('change', (e) => E.setField('pace', ['avg', 'fast'].includes(e.target.value) ? e.target.value : 'goal'));
     renderPlan();
   });
   document.addEventListener('eagle:render', renderPlan);
   document.addEventListener('eagle:render', updateTransferCard);
-  window.EagleExtras = { clean, events, openLink, toB64, planHtml, familyMessage, paceInfo, planNote, setPace: (m) => { paceMode = m; renderPlan(); } };
+  window.EagleExtras = { clean, events, openLink, toB64, planHtml, familyMessage, paceInfo, planNote, setPace: (m) => E.setField('pace', m) };
 })();
