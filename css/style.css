@@ -286,3 +286,14 @@ a.ext::after { content: "\2197"; font-size: .8em; margin-left: .1em; text-decora
 .mb-move { white-space: nowrap; margin: 0 .25rem; }
 .mb-move .btn { font-size: 1rem; line-height: 1; padding: 0 .3rem !important; text-decoration: none; }
 @media print { .mb-move { display: none; } }
+
+/* Main tabs: look like buttons you can press; on phones they wrap into rows instead of scrolling sideways */
+.main-tabs { gap: .4rem; flex-wrap: wrap; }
+.main-tabs .nav-link { background: #fff; border: 1px solid #c3cfdf; color: var(--eagle-navy); font-weight: 600; box-shadow: 0 1px 2px rgba(18, 53, 91, .08); }
+.main-tabs .nav-link:hover, .main-tabs .nav-link:focus-visible { background: #e8eff8; border-color: #8fa6c4; }
+.main-tabs .nav-link.active { color: #fff; border-color: var(--eagle-navy); }
+@media (max-width: 575.98px) {
+  .main-tabs .nav-item { flex: 1 1 30%; }
+  .main-tabs .nav-link { width: 100%; padding: .45rem .25rem; font-size: .9rem; text-align: center; }
+}
+#weights-card > summary { cursor: pointer; list-style: revert; }
