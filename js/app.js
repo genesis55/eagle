@@ -384,7 +384,7 @@
     const hasPlan = !!(window.EagleExtras && o && r < 7 && o.status.key !== 'aged');
     $('#print-plan').innerHTML = `<div class="pp-page1">
       <div class="pp-head"><div class="pp-title"><h1>Eagle Scout Calculator Report</h1><div class="pp-name">Scout: ${who}</div></div>
-        <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}<br>Eagle Scout Calculator</div></div>
+        <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Birthday ${fmt(bd)} · age ${ageAt(t)}` : ''}</div><figure class="pp-qrbox"><img class="pp-qr" src="img/qr-eaglescoutcalculator.png" width="64" height="64" alt="QR code for tinyurl.com/EagleScoutCalculator"><figcaption>Scan to open the free calculator. It does not hold this scout's data.</figcaption></figure></div>
       <div class="pp-kpis">
         <div><span>Rank</span><strong>${RANKS[r]}</strong></div>
         <div><span>Merit badges</span><strong>${Math.min(c.towardEagle, 21)} / 21</strong><em class="pp-sub">${mbSubHtml(c)}</em></div>
@@ -412,7 +412,8 @@
         ${(() => { const img = chartImage('rankChart', 960, 220); return img ? `<h2>Ranks over time</h2><img class="pp-chart" width="960" height="220" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
         <h2>Month-by-month plan</h2>${window.EagleExtras.planNote()}<div class="pp-plan-months">${window.EagleExtras.planHtml()}</div>
         <p class="pp-goal">My target Eagle date: <span class="pp-blank sm"></span> &nbsp; Checked with my Scoutmaster on: <span class="pp-blank sm"></span></p>
-        <p class="pp-plan-note">An estimate from badge time estimates and the minimum time in each rank; camps, sports and board dates will move these dates. Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator · not an official advancement record; not affiliated with Scouting America.</p></section>` : ''}`;
+        <p class="pp-plan-note">An estimate from badge time estimates and the minimum time in each rank; camps, sports and board dates will move these dates. Not an official advancement record; not affiliated with Scouting America.</p></section>` : ''}
+      <div class="pp-pagefoot">Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator</div>`;
   }
 
   function renderSteps(c, r) {
@@ -831,7 +832,7 @@
     document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.info-tip')) { hideTips(); if (document.activeElement?.classList.contains('info-tip')) document.activeElement.blur(); } });
     // The chart is an image: some browsers (Safari) print before a fresh image is decoded, leaving a blank space.
     // So build the report ahead of time after each change, and wait for the image before printing.
-    const printReady = () => { const img = document.querySelector('#print-plan img.pp-chart'); return img && img.decode ? img.decode().catch(() => {}) : Promise.resolve(); };
+    const printReady = () => Promise.all([...document.querySelectorAll('#print-plan img')].map((img) => (img.decode ? img.decode().catch(() => {}) : null)));
     // Save as PDF names the file after the page title: "Eagle Scout Calculator - Sam.pdf" while printing
     const pdfTitle = () => { const n = String(state.name || '').replace(/[\\/:*?"|]/g, '').trim(); document.title = n ? `Eagle Scout Calculator - ${n}` : 'Eagle Scout Calculator Report'; };
     $('#print-plan-btn').addEventListener('click', async () => { if (printDirty) buildPrintPlan(); await printReady(); pdfTitle(); window.print(); });
