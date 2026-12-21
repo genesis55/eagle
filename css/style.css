@@ -380,3 +380,5 @@ html.page-open, html.page-open body { overflow: hidden; }
 /* Names behind a number */
 .names-tip .tooltip-inner { white-space: pre-line; text-align: left; max-width: 20rem; }
 [data-names] { cursor: help; } .open-mb { border-bottom: 1px dotted #6c757d; }
+@media print { .pp-foot-note { font-size: 8pt; color: #444; margin: 1pt 0 0 14pt; } }
+@media print { #print-plan .pp-steps li { line-height: 1.16; margin-bottom: .5pt; } #print-plan .pp-steps .no-print { display: none !important; } }

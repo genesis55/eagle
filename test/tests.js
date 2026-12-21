@@ -335,6 +335,28 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       check('Steps and plan say badges wait on counselors, at every stage', !no.length, no.join());
       check('Every badge in the data says how to find a counselor', data.counselors.whatToDo.length > 3 && data.meritBadges.every((b) => b.findingACounselor)); }
 
+    { // Past 16½ with no target: the message is about the average Eagle age, 17.2
+      const say = (y, rank, mb) => { E.viewScout(scout({ birthday: born(y), rank, rankDates: { [rank]: daysAgo(400) }, eagleMB: Object.fromEntries(E.CORE.slice(0, mb).map(([l, ns]) => [l, { name: ns[0], date: '' }])), otherMB: '8' })); const p = w.EagleExtras.paceInfo(); return p.warn || ''; };
+      const lateMsg = say(16.9, 5, 9), okMsg = say(16.4, 6, 13); E.exitView();
+      check('Too late for the average age: the message says 17.2, not 16½', /average Eagle age, 17\.2, can no longer be met/.test(lateMsg) && !/16½/.test(lateMsg), lateMsg);
+      check('Fastest plan that still makes 17.2 says so', /finishes by the average Eagle age, 17\.2/.test(okMsg) && !/no longer/.test(okMsg), okMsg); }
+
+    { // The 6 months as Life always come with the position
+      E.viewScout(scout({ birthday: born(16.9), rank: 5, rankDates: { 5: daysAgo(400) }, eagleMB: {}, otherMB: '8' })); await wait(50);
+      const tx = frame.contentDocument.getElementById('indiv-view').textContent, bare = tx.match(/Eagle needs 6 months as Life(?! with a position of responsibility).{0,40}/g); E.exitView();
+      check('Eagle needs 6 months as Life with a position of responsibility', /Eagle needs 6 months as Life with a position of responsibility: reach Life by/.test(tx) && !bare && /The time as Star is done \(assuming a position is held/.test(tx), bare); }
+
+    { // Ready for the next rank only when the position is covered too
+      const st = (por, rank = 5) => { E.viewScout(scout({ birthday: born(16.9), rank, rankDates: { [rank]: daysAgo(400) }, porStart: por, eagleMB: Object.fromEntries(E.CORE.slice(0, 9).map(([l, ns]) => [l, { name: ns[0], date: '' }])), otherMB: '8' })); return frame.contentDocument.getElementById('next-steps').textContent; };
+      const nn = frame.contentDocument.getElementById('next-note'), no = st(''), noteNo = nn.textContent, ok = st(daysAgo(390)), noteOk = nn.hidden, late = st(daysAgo(60)), star = st('', 4); E.exitView();
+      check('Life: with no position date, says one is assumed', /Ready for Life:.*Life needs those 6 months with a position of responsibility\.\*/.test(no) && /^\* Assumes you have a position/.test(noteNo) && noteOk && !/Position of responsibility:/.test(no), no);
+      check('Life: ready with 6 months as Star and in a position', /Ready for Life: 6 months as Star with a position of responsibility are done/.test(ok), ok);
+      check('Life: not ready when the position started late', !/[Rr]eady for Life/.test(late) && /Life needs 6 months as Star with a position of responsibility; done on/.test(late), late);
+      { const life = (por) => { E.viewScout(scout({ birthday: born(15.8), rank: 5, rankDates: { 5: daysAgo(90) }, porStart: por, eagleMB: {}, otherMB: '3' })); return +w.EagleExtras.schedule().ranks[6]; };
+        const assumed = life(''), since = life(daysAgo(90)), elected = E.computeFor(scout({ birthday: born(15.8), rank: 5, rankDates: { 5: daysAgo(90) }, porStart: daysAgo(5), eagleMB: {}, otherMB: '3' })).o.lifeDate, held = E.computeFor(scout({ birthday: born(15.8), rank: 5, rankDates: { 5: daysAgo(90) }, porStart: '', eagleMB: {}, otherMB: '3' })).o.lifeDate; E.exitView();
+        check('Empty position date means one is held; elected later moves Life later', assumed === since && elected - held > 60 * DAY, `${assumed - since} ${(elected - held) / DAY}`); }
+      check('Star: the same rule, 4 months', /Ready for Star:.*4 months with a position/.test(star), star); }
+
     // ---------- Summer camp ----------
     { const X2 = w.EagleExtras, data = await (await fetch('../data/eagle-requirements.json')).json(), camp = (m, r, dl) => E.campStep(r, dl || new Date(2032, 0, 1), new Date(2027, m, 10)).replace(/<[^>]+>/g, '');
       check('Summer camp badges in the app match the data', data.summerCamp.goodAtCamp.join() === E.CAMP_BADGES.join());

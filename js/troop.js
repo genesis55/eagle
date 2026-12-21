@@ -331,7 +331,7 @@
       const need = E.RULES[r + 1], done = E.addMonths(since, need.tenure);
       const badgesOk = (r + 1 === 7 ? s.toward : s.total) >= need.mb && s.eagleCount >= need.emb;
       if (r === 6 && badgesOk) project.push({ s, d: done, note: s.state.project >= 3 ? 'project done: ready for Eagle board' : done <= t ? 'Life time done' : 'Life time done ' + fmt(done) });
-      else if (done <= t && badgesOk) ready.push({ s, d: done, note: `for ${E.RANKS[r + 1]}` });
+      else if (done <= t && badgesOk) ready.push({ s, d: done, note: `for ${E.RANKS[r + 1]}${s.state.porStart ? '' : '; check the position of responsibility'}` });
       else if (done > t && done <= soon60) ending.push({ s, d: done, note: `${E.RANKS[r + 1]} time done ${fmt(done)}${badgesOk ? ', badges in' : ', still needs badges'}` });
       else if (done <= t) waiting++;
     });

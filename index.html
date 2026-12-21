@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=241" rel="stylesheet">
+  <link href="css/style.css?v=250" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -176,6 +176,7 @@
       <div class="d-flex flex-wrap align-items-center gap-2"><h2 class="h6 mb-1">What to do next</h2>
         <button type="button" class="btn btn-sm btn-outline-primary ms-auto py-0" id="print-plan-btn" title="A two-page report to print or save as PDF, for a Scoutmaster conference or the fridge">Print Eagle Scout Calculator Report</button></div>
       <ol class="mb-0 small" id="next-steps"></ol>
+      <p class="small text-body-secondary mb-0 mt-1" id="next-note" hidden></p>
     </div></div>
   </section>
 
@@ -259,7 +260,7 @@
             <div class="mt-3">
               <label class="form-label small mb-0" for="porStart">Position of responsibility held since <span class="text-body-secondary">(optional)</span></label>
               <input type="date" class="form-control form-control-sm w-date" id="porStart">
-              <div class="form-text">Star needs 4 months in a position (patrol leader, scribe, quartermaster…) as First Class; Life and Eagle need 6 months as Star and as Life. A position started after the current rank pushes the next rank's date. Leave empty if the scout has none yet.</div>
+              <div class="form-text">Star needs 4 months in a position (patrol leader, scribe, quartermaster…) as First Class; Life needs 6 months as Star with a position of responsibility, and Eagle needs 6 months as Life with a position of responsibility. <strong>Leave this empty if the scout has held a position since the current rank;</strong> the app assumes so. Fill it in when the position started later, for example a scout elected after a break: the next rank moves later too.</div>
             </div>
               </div>
             </div>
@@ -462,8 +463,8 @@
             <details class="small">
               <summary>Official rules in brief</summary>
               <ul class="mt-2 mb-1">
-                <li>Eagle takes seven ranks, 21 merit badges (13 Eagle-required), 6 months active as Life in a position of responsibility, Scout spirit, an Eagle service project and a Scoutmaster conference, all before the 18th birthday. The board of review can follow, up to 24 months after the 18th birthday.</li>
-                <li>Time in rank: 4 months as First Class before Star, 6 months as Star before Life, 6 months as Life before Eagle.</li>
+                <li>Eagle takes seven ranks, 21 merit badges (13 Eagle-required), 6 months active as Life with a position of responsibility, Scout spirit, an Eagle service project and a Scoutmaster conference, all before the 18th birthday. The board of review can follow, up to 24 months after the 18th birthday.</li>
+                <li>Time in rank: 4 months as First Class before Star, 6 months as Star before Life, 6 months as Life before Eagle, each with a position of responsibility.</li>
                 <li>Badges: Star needs 6 (4 Eagle-required), Life 11 (7 Eagle-required), Eagle 21 (13 Eagle-required).</li>
               </ul>
               Requirements summarized from Scouting America rank rules; always confirm with the current Scouts BSA Requirements book and your troop.
@@ -488,12 +489,12 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=241"></script>
-  <script src="js/troop.js?v=241"></script>
-  <script src="js/troopstats.js?v=241"></script>
-  <script src="js/camp.js?v=241"></script>
-  <script src="js/extras.js?v=241"></script>
-  <script src="js/pages.js?v=241"></script>
-  <script src="js/stats.js?v=241"></script>
+  <script src="js/app.js?v=250"></script>
+  <script src="js/troop.js?v=250"></script>
+  <script src="js/troopstats.js?v=250"></script>
+  <script src="js/camp.js?v=250"></script>
+  <script src="js/extras.js?v=250"></script>
+  <script src="js/pages.js?v=250"></script>
+  <script src="js/stats.js?v=250"></script>
 </body>
 </html>

@@ -311,6 +311,8 @@
     2: ['<strong>Work on Second Class:</strong> sign up for the next campouts and the 5-mile hike. It needs 5 troop activities, 2 of them overnight.', '<strong>Start the 4-week activity log</strong> and ask when the troop does its swim test.'],
     3: ['<strong>Work on First Class:</strong> sign up for the next campouts. It needs 10 troop activities, 3 of them overnight.', '<strong>Ask when the troop does its swimmer test</strong> and its orienteering course.'],
   };
+  // Under the steps, and marked * in them: what the dates assume when no position start date is entered
+  const posNote = (r) => (r >= 4 && r <= 6 && !parse(state.porStart) ? '* Assumes you have a position of responsibility now.' : '');
   function nextSteps(c, r) {
     const o = onTrack();
     if (!o || r >= 7) return [];
@@ -319,7 +321,8 @@
     const add = (pri, html) => out.push({ pri, html });
     const grow = growing(o);
     if (o.late) add(0, '<strong>Talk with your Scoutmaster now:</strong> even at the fastest pace the requirements are not done before the 18th birthday.');
-    // Next rank
+    // Next rank. Star, Life and Eagle each need the months in the current rank WITH a position of responsibility
+    let posSaid = false;
     if (r < 4) {
       START_STEPS[r].forEach((h) => add(3, h));
       if (!c.total) add(3, `<strong>Try a first merit badge:</strong> any rank can earn one. Ask which badges the troop's counselors offer this year. Pick something fun, or ${mbLink('First Aid')}, which Eagle needs.`);
@@ -331,10 +334,18 @@
       const mbLeft = Math.max(0, need.mb - Math.min(c.towardEagle, 21)), embLeft = Math.max(0, need.emb - (next === 7 ? c.emb : c.embRank));
       const since = rd(r), ready = since ? addMonths(since, need.tenure) : null;
       if (!since) add(2, `Add the date you earned <strong>${RANKS[r]}</strong> on Your Data: time in rank for ${RANKS[next]} counts from it.`);
-      else if (ready <= t && !mbLeft && !embLeft) add(1, `<strong>Ready for ${RANKS[next]}:</strong> ${need.tenure} months as ${RANKS[r]} are done and the badges are in. Ask for your Scoutmaster conference and board of review.`);
+      else if (ready <= t && !mbLeft && !embLeft && !parse(state.porStart)) {
+        posSaid = true;
+        add(1, `<strong>Ready for ${RANKS[next]}:</strong> the badges and the ${need.tenure} months as ${RANKS[r]} are done. ${RANKS[next]} needs those ${need.tenure} months with a position of responsibility.* Ask for your Scoutmaster conference and board of review.`);
+      } else if (ready <= t && !mbLeft && !embLeft && addMonths(new Date(Math.max(+since, +parse(state.porStart))), need.tenure) > t) { /* the position line below gives the date */ }
+      else if (ready <= t && !mbLeft && !embLeft) add(1, `<strong>Ready for ${RANKS[next]}:</strong> ${need.tenure} months as ${RANKS[r]} with a position of responsibility are done, and the badges are in. Ask for your Scoutmaster conference and board of review.`);
       else if (ready <= t) add(1, `Time as ${RANKS[r]} is done. For <strong>${RANKS[next]}</strong> you still need ${[mbLeft ? `${mbLeft} more merit badge${mbLeft > 1 ? 's' : ''}` : '', embLeft ? `${embLeft} more Eagle-required${embWhich(next)}` : ''].filter(Boolean).join(', of which ')}.`);
       else if (grow) add(3, `<strong>Work toward ${RANKS[next]}</strong> at your own pace. ${mbLeft ? `It needs ${mbLeft} more merit badge${mbLeft > 1 ? 's' : ''}${embLeft ? `, ${embLeft} of them Eagle-required${embWhich(next)}` : ''}. Any order is fine.` : 'The merit badges for it are done.'}`);
-      else add(3, `Stay active as ${RANKS[r]}: ${next === 7 ? `6 months as Life end ${fmt(ready)} (the plan: Eagle around <strong>${fmt(planGoal(o))}</strong>)` : `the ${need.tenure} months for <strong>${RANKS[next]}</strong> end ${fmt(ready)}`}${mbLeft || embLeft ? `; meanwhile earn ${[mbLeft ? `${mbLeft} more badge${mbLeft > 1 ? 's' : ''}` : '', embLeft ? `${embLeft} Eagle-required${embWhich(next)}` : ''].filter(Boolean).join(' incl. ')}` : ''}.`);
+      else { // time in rank and the position in one step; a position date entered gets its own line below
+        const star = parse(state.porStart) ? '' : '*'; posSaid = true;
+        const left = [mbLeft ? `${mbLeft} more badge${mbLeft > 1 ? 's' : ''}` : '', embLeft ? `${embLeft} Eagle-required${embWhich(next)}` : ''].filter(Boolean).join(' incl. ');
+        add(3, `<strong>Stay active as ${RANKS[r]}:</strong> ${RANKS[next]} needs ${need.tenure} months as ${RANKS[r]} with a position of responsibility.${star} The time ends ${fmt(ready)}${next === 7 ? ` (the plan: Eagle around <strong>${fmt(planGoal(o))}</strong>)` : ''}${left ? `; meanwhile earn ${left}` : ''}.${r < 6 ? ' <span class="no-print">Later, Eagle needs 6 months as Life with a position of responsibility.</span>' : ''}`);
+      }
     }
     if (r >= 4 && c.towardEagle < 21) add(2, `<strong>${SIGNUP_HEAD}</strong> ${SIGNUP_TEXT}`);
     { const camp = campStep(r, o.dl, t); if (camp) add(r < 4 ? 3.5 : 2, camp); }
@@ -352,10 +363,10 @@
     // Position of responsibility: Star, Life and Eagle each need months in one, served in the current rank
     if (r >= 4 && r <= 6) {
       const need = RULES[r + 1].tenure, ps = parse(state.porStart), since = parse(state.rankDates[r]);
-      if (!ps) add(2, `<strong>${grow ? 'Lead' : 'Position of responsibility'}:</strong> ${grow ? 'a position of responsibility is where you learn leadership. ' : ''}${RANKS[r + 1]} needs ${need} months in one as ${RANKS[r]}. Add its start date in Your Data, or ask the Scoutmaster for one.`);
+      if (!ps) { if (!posSaid) add(2, `<strong>${grow ? 'Lead' : 'Position of responsibility'}:</strong> ${grow ? 'a position of responsibility is where you learn leadership. ' : ''}${RANKS[r + 1]} needs ${need} months as ${RANKS[r]} with a position of responsibility.* None yet? Ask the Scoutmaster.${r < 6 ? ' <span class="no-print">Later, Eagle needs 6 months as Life with a position of responsibility.</span>' : ''}`); }
       else {
         const from = since && since > ps ? since : ps, end = addMonths(from, need);
-        if (end > t) add(3, `<strong>Position of responsibility:</strong> ${need} months as ${RANKS[r]} done on <strong>${fmt(end)}</strong>, if held without a break.`);
+        if (end > t) add(3, `<strong>Position of responsibility:</strong> ${RANKS[r + 1]} needs ${need} months as ${RANKS[r]} with a position of responsibility; done on <strong>${fmt(end)}</strong>, if held without a break.`);
       }
     }
     // Either/or choices still open
@@ -433,7 +444,7 @@
       ${o && r < 7 && o.status.key !== 'aged' ? `<p class="pp-line">${(() => { const p = window.EagleExtras.paceInfo(); const g = p ? p.goal : o.eagle;
           return `Plan goal: <strong>Eagle by ${fmt(g)}</strong> (age ${ageAt(g)}; ${p && p.mode === 'fast' ? 'fastest path' : p && p.mode === 'avg' ? `average Eagle age, ${NORM()}` : p && /target/.test(p.label) ? 'your target date' : 'age 16½ leaves a cushion'}) · Turns 18: <strong>${o.dl.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</strong>`; })()}<br>
         <span class="pp-small">${growing(o) ? `<strong>${GROW_HEAD}</strong> ${GROW_TEXT}` : `Fastest possible, with no breaks and a counselor ready for every badge: ${fmt(o.eagle)} · average Eagle age (${NORM()}): ${fmt(o.bm)}`}</span></p>` : ''}
-      ${steps.length ? `<h2>What to do next</h2><ol class="pp-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>` : ''}
+      ${steps.length ? `<h2>What to do next</h2><ol class="pp-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>${steps.some((h) => h.includes('.*')) ? `<div class="pp-foot-note">${posNote(r)}</div>` : ''}` : ''}
       <div class="pp-cols">
         <div><h2>Ranks</h2><table>${rankRows}</table>
           <h2>Eagle project</h2><p>${PROJECT[state.project] || 'Not started'}</p>
@@ -484,6 +495,7 @@
     const steps = nextSteps(c, r);
     $('#next-card').hidden = !steps.length;
     $('#next-steps').innerHTML = steps.map((h) => `<li>${h}</li>`).join('');
+    { const n = steps.some((h) => h.includes('.*')) ? posNote(r) : ''; $('#next-note').textContent = n; $('#next-note').hidden = !n; }
   }
 
   // Header pills: which rank's requirement is met, and the on-track velocity.
@@ -658,14 +670,14 @@
     if (r >= 7) return W2;
     if (o.status.key === 'aged') return W2;
     if (r >= 4 && r <= 6 && !rd(r)) push('warning', `No ${RANKS[r]} date entered, so the app assumes ${RANKS[r]} was earned today and counts the full ${RULES[r + 1].tenure} months from now. Add the date on Your Data for a better estimate.`, true);
-    if (r === 4) { const d = addMonths(rd(4) || t, 4); push('info', `Star needs 4 months as First Class; they end <strong>${fmt(d < t ? t : d)}</strong>.`); }
-    if (r === 5) { const d = addMonths(rd(5) || t, 6); push('info', `Life needs 6 months as Star; they end <strong>${fmt(d < t ? t : d)}</strong>.`); }
-    if (r === 6) { const d = addMonths(rd(6) || t, 6); pushSummary('info', d <= t ? `6 months as Life: done. Eagle now waits on the badges and project (fastest possible <strong>${fmt(o.eagle)}</strong>).` : `Eagle needs 6 months as Life, done <strong>${fmt(d)}</strong>; with the badges and project, the fastest possible Eagle is <strong>${fmt(o.eagle)}</strong>.`); }
+    if (r === 4) { const d = addMonths(rd(4) || t, 4); push('info', d <= t ? `Star needs 4 months as First Class with a position of responsibility. The time as First Class is done${state.porStart ? '' : ' (assuming a position is held)'}.` : `Star needs 4 months as First Class with a position of responsibility; the time ends <strong>${fmt(d)}</strong>.`); }
+    if (r === 5) { const d = addMonths(rd(5) || t, 6); push('info', d <= t ? `Life needs 6 months as Star with a position of responsibility. The time as Star is done${state.porStart ? '' : ' (assuming a position is held)'}.` : `Life needs 6 months as Star with a position of responsibility; the time ends <strong>${fmt(d)}</strong>.`); }
+    if (r === 6) { const d = addMonths(rd(6) || t, 6); pushSummary('info', d <= t ? `6 months as Life with a position of responsibility: done. Eagle now waits on the badges and project (fastest possible <strong>${fmt(o.eagle)}</strong>).` : `Eagle needs 6 months as Life with a position of responsibility, done <strong>${fmt(d)}</strong>; with the badges and project, the fastest possible Eagle is <strong>${fmt(o.eagle)}</strong>.`); }
     if (r < 6) {
       const mustLife = addMonths(o.dl, -6), normLife = addMonths(o.bm, -6);
-      if (o.lifeDate > mustLife) push('danger', `Eagle needs 6 months as Life, so Life is needed by <strong>${fmt(mustLife)}</strong> to finish by 18, but the earliest possible Life is ${fmt(o.lifeDate)}. Talk with your Scoutmaster.`);
-      else if (normLife > t && o.lifeDate <= normLife) push('warning', `Eagle needs 6 months as Life: reach Life by <strong>${fmt(normLife)}</strong> to make Eagle by the average age (earliest possible: ${fmt(o.lifeDate)}).`);
-      else push('warning', `Eagle needs 6 months as Life: reach Life by <strong>${fmt(mustLife)}</strong> at the latest to finish by 18 (earliest possible: ${fmt(o.lifeDate)}).`);
+      if (o.lifeDate > mustLife) push('danger', `Eagle needs 6 months as Life with a position of responsibility, so Life is needed by <strong>${fmt(mustLife)}</strong> to finish by 18, but the earliest possible Life is ${fmt(o.lifeDate)}. Talk with your Scoutmaster.`);
+      else if (normLife > t && o.lifeDate <= normLife) push('warning', `Eagle needs 6 months as Life with a position of responsibility: reach Life by <strong>${fmt(normLife)}</strong> to make Eagle by the average age (earliest possible: ${fmt(o.lifeDate)}).`);
+      else push('warning', `Eagle needs 6 months as Life with a position of responsibility: reach Life by <strong>${fmt(mustLife)}</strong> at the latest to finish by 18 (earliest possible: ${fmt(o.lifeDate)}).`);
     }
     const tracking = new Map(); // same advice → one line
     ['Personal Management', 'Personal Fitness', 'Family Life'].forEach((n) => {
@@ -729,7 +741,7 @@
       <p class="small mb-1">This is the <strong>fastest path</strong> the rules allow, used to see if there is enough time. It assumes a counselor is available for each badge when the scout is ready; waiting for one makes it later. The plan's own dates are on Rank Facts. Time in rank and merit badges happen at the same time, so the slower of the two sets the date.</p>
       <ol class="small mb-2">
         <li><strong>Ranks and project: ${o.rankDays} days.</strong> ${o.rankParts.map((p) => `${p.rank} ${fmt(p.date)}`).join(' → ') || 'Life earned ' + fmt(o.lifeDate)};
-          then the longer of 6 months as Life (ends ${fmt(o.lifeTenureEnd)}) and the Eagle project (${o.projDays} days, ends ${fmt(o.projectEnd)}).</li>
+          then the longer of 6 months as Life with a position of responsibility (ends ${fmt(o.lifeTenureEnd)}) and the Eagle project (${o.projDays} days, ends ${fmt(o.projectEnd)}).</li>
         <li><strong>Merit badges: ${o.badgeDays} days.</strong> ${o.missing.length} badges still needed, ${o.sum} days of work in all (see Badge time estimates), ${o.par} worked on at once
           = ${o.badgeDays} days: the longest badges first, and a new one starts when one is finished.</li>
         <li><strong>Work left = the slower of the two = ${o.work} days</strong> → requirements done ${fmt(o.ready)}. Add about ${BOARD_DAYS} days for paperwork and the board of review → fastest possible Eagle ${fmt(o.eagle)}. The board does not have to be before 18 (it can be up to 24 months after).</li>
@@ -1151,8 +1163,8 @@
       if (leftB.length) left.push(`Eagle-required (${leftB.length}): ${leftB.map(bname).join(', ')}`);
       if (elecLeft) left.push(`${elecLeft} more elective badge${elecLeft > 1 ? 's' : ''}`);
       if (r < 7 && state.project < 3) left.push(`Eagle project${state.project ? ' (' + PROJECT[state.project].toLowerCase() + ')' : ''}`);
-      if (r >= 4 && r < 7 && !state.porStart) left.push(`A position of responsibility (${RULES[r + 1].tenure} months as ${RANKS[r]})`);
-      if (r === 6) { const ee = earliestEagle(); if (ee && +ee > +t) left.push(`6 months as Life: done ${fmt(ee)}`); }
+      if (r >= 4 && r < 7 && !state.porStart) left.push(`${RULES[r + 1].tenure} months as ${RANKS[r]} with a position of responsibility`);
+      if (r === 6) { const ee = earliestEagle(); if (ee && +ee > +t) left.push(`6 months as Life with a position of responsibility: done ${fmt(ee)}`); }
       out.push(`<div class="row g-3 mt-1"><div class="col-sm-6"><h3 class="h6 mb-1 text-success">Done</h3><ul class="rc-list mb-0">${done.map((x) => `<li>${x}</li>`).join('')}</ul></div>` +
         `<div class="col-sm-6"><h3 class="h6 mb-1">Still to do</h3><ul class="rc-list mb-0">${left.length ? left.map((x) => `<li>${x}</li>`).join('') : '<li>Nothing left.</li>'}</ul></div></div>`);
     }
@@ -1169,7 +1181,7 @@
       cv.push(`<div class="big-num">${days.toLocaleString()}</div><div class="small text-body-secondary mb-2">days to the Eagle goal, <strong>${fmt(G)}</strong> (age ${ageAt(G)}) · pace: ${name}</div>`);
       cv.push(bar(`Time used, from joining${parse(state.rankDates[1]) ? '' : ' (age 11)'} to the goal`, used, 'bg-warning'));
       cv.push(bar('Eagle work done (ranks, badges, project)', overallPct(), 'bg-success'));
-      if (pace.warn) cv.push(`<p class="small text-danger mb-2">${esc(pace.warn)}</p>`);
+      if (pace.warn) cv.push(`<p class="small ${/^This is the fastest plan\. It finishes/.test(pace.warn) ? 'text-body-secondary' : 'text-danger'} mb-2">${esc(pace.warn)}</p>`);
       cv.push(`<div class="stat"><span>18th birthday (the deadline)</span><strong>${fmt(dl)} · ${moTxt(Math.ceil((dl - t) / DAY_MS))}</strong></div>`);
       cv.push('<p class="small text-body-secondary mt-2 mb-0">Change the pace or the summer break on On Track, or the target Eagle date on Your Data.</p>');
     } else if (dl && dl > t && r < 7) {
@@ -1192,8 +1204,8 @@
     1: ['Start the 30-day fitness log for Tenderfoot now.', 'Go to summer camp the first year; many camps have a program for new scouts.', 'Camp with the troop and get skills signed off as you go.'],
     2: ['Second Class needs more camping and a swimming check; plan outings.', 'Sign up for a first Eagle-required badge when one is offered, such as First Aid or a Citizenship badge.'],
     3: ['First Class needs orienteering and more outings; keep your book signed.', 'Sign up for Eagle-required badges as they are offered; 4 are needed for Star.'],
-    4: ['Star needs 4 months as First Class and a position of responsibility; ask for one now.', 'Star needs 4 Eagle-required badges: take the next ones a counselor offers.'],
-    5: ['Life needs 6 months as Star and 11 badges (7 Eagle-required).', 'Find a counselor early for Personal Management and Personal Fitness: each has about 90 days of tracking.'],
+    4: ['Star needs 4 months as First Class with a position of responsibility; ask for one now.', 'Star needs 4 Eagle-required badges: take the next ones a counselor offers.'],
+    5: ['Life needs 6 months as Star with a position of responsibility, and 11 badges (7 Eagle-required).', 'Find a counselor early for Personal Management and Personal Fitness: each has about 90 days of tracking.'],
     6: ['Start the Eagle project proposal now; it needs approval before work begins.', 'Personal Management, Personal Fitness and Family Life each need a counselor and about 90 days of tracking.', 'Line up Eagle references and keep 6 months in a position of responsibility.'],
     7: ['Congratulations, Eagle Scout! Eagle Palms reward extra badges and time after Eagle.'],
   };
@@ -1419,9 +1431,9 @@
     const por = parse(state.porStart), r = o.r;
     if (r >= 6) return por && por > o.lifeDate
       ? (por > today()
-        ? `It is set by the 6 months as Life in a position of responsibility: the position starts ${fmt(por)}, so the 6 months count from then. Starting a position sooner would move Eagle earlier.`
-        : `It is set by the 6 months as Life in a position of responsibility, counted from the position start (${fmt(por)}), not from the Life date.`)
-      : 'It is set by the 6 months as Life in a position of responsibility, assuming one is held from the Life date; a position started later moves Eagle later.';
+        ? `It is set by the 6 months as Life with a position of responsibility: the position starts ${fmt(por)}, so the 6 months count from then. Starting a position sooner would move Eagle earlier.`
+        : `It is set by the 6 months as Life with a position of responsibility, counted from the position start (${fmt(por)}), not from the Life date.`)
+      : 'It is set by the 6 months as Life with a position of responsibility, assuming one is held from the Life date; a position started later moves Eagle later.';
     return 'It is set by time in rank: Star and Life each need months in a position of responsibility, and Eagle 6 months as Life in one. Taking a position as soon as each rank allows saves time.';
   }
   const TARGET_SLACK = 0; // a target before the earliest possible Eagle is refused (one rule, one message)
@@ -1450,7 +1462,7 @@
     if (c.emb < 13 || c.towardEagle < 21) return null;
     const life = parse(state.rankDates[6]), por = parse(state.porStart), from = life && por && por > life ? por : life, left = [];
     if (r < 6) left.push(`the ${r < 5 ? 'Star and Life ranks' : 'Life rank'}`);
-    if (r < 6 || !from || addMonths(from, 6) > t || !por) left.push('6 months as Life in a position of responsibility');
+    if (r < 6 || !from || addMonths(from, 6) > t || !por) left.push('6 months as Life with a position of responsibility');
     if (state.project < 4) left.push(state.project === 3 ? 'the Eagle project report' : 'the Eagle project');
     left.push('the Scoutmaster conference and board of review');
     return { title: '✓ Congratulations! All merit badges for Eagle are done', left: `Still to do for Eagle: ${left.join('; ')}.` };

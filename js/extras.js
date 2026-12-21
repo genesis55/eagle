@@ -219,7 +219,13 @@
       // No target: age 16½. If that is too soon, the plan uses the fastest path; a new target date changes it
       const g16 = E.addMonths(bd, 198);
       if (g16 > F) { G = g16; label = `age 16½ (${E.fmt(g16)}), which leaves a cushion before 18`; }
-      else { G = F; label = 'the fastest path (age 16½ is too soon)'; warn = 'Age 16½ can no longer be met, so this is the fastest plan. Set a target Eagle date on Your Data to plan for a later date.'; }
+      else { // say it against the average Eagle age, the number families see everywhere else
+        const late = cur.bm && F > cur.bm, later = 'Set a target Eagle date on Your Data to plan for a later date.';
+        G = F; label = late ? `the fastest path (the average Eagle age, ${E.NORM()}, can no longer be met)` : 'the fastest path';
+        warn = late ? `The average Eagle age, ${E.NORM()}, can no longer be met, so this is the fastest plan. There is still time before 18. ${later}`
+          : `This is the fastest plan. It finishes by the average Eagle age, ${E.NORM()}. ${later}`;
+        if (cur.dl && F >= cur.dl) warn = warn.replace(' There is still time before 18.', '');
+      }
     }
     return { mode: 'goal', goal: G, label, warn };
   }
@@ -308,12 +314,12 @@
     });
     const late = (k) => (st.summer && s.ranks[k].getDate() === 7 && s.ranks[k].getMonth() === (st.summer === 'jul' ? 7 : 8) ? ' (after the summer break)' : '');
     Object.keys(s.ranks).forEach((k) => { if (k < 7) add(s.ranks[k], `${E.RANKS[k]}: Scoutmaster conference and board of review${late(k)}`, k <= 4 ? 'early' : 'rank'); });
-    if (o.r >= 4 && !st.porStart) add(t, `Ask for a position of responsibility: ${E.RANKS[o.r + 1]} needs ${E.RULES[o.r + 1].tenure} months in one`, 'rank');
+    if (o.r >= 4 && !st.porStart) add(t, `Hold a position of responsibility: ${E.RANKS[o.r + 1]} needs ${E.RULES[o.r + 1].tenure} months as ${E.RANKS[o.r]} with one`, 'rank');
     if (st.project < 3) {
       if (st.project < 2) add(s.projStart, E.growing(o) && o.r >= 6 ? 'Eagle project: start looking for an idea you care about' : 'Eagle project: choose the idea and write the proposal for approval', 'project');
       add(s.projEnd, 'Eagle project done; write the project report', 'project');
     }
-    if (s.lifeEnd > t) add(s.lifeEnd, '6 months as Life done', 'rank');
+    if (s.lifeEnd > t) add(s.lifeEnd, '6 months as Life with a position of responsibility done', 'rank');
     add(s.ready, 'All requirements done: Eagle application, references and Scoutmaster conference', 'rank');
     add(s.goal, `Eagle board of review (about 2 weeks after the paperwork)${late(7)}`, 'rank');
     // Summer camp, each summer before the goal: when to sign up (a date for the calendar), and the week itself
