@@ -186,6 +186,14 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       table.style.letterSpacing = '';
       check('Troop list fits tablets with Status showing', !wide.length && /Behind average/.test(fd.getElementById('t-body').textContent), wide.join(', '));
       S.forEach((s, i) => { [s.name, s.patrol, s.status, s.velVsDl, s.extra] = keep[i]; }); frame.style.width = old; hidden.forEach(([el, h]) => { el.hidden = h; }); redraw(); }
+    { // A new report: changes to a scout are forgotten, the chosen pace is kept, My Scout is untouched
+      const me = JSON.stringify(E.current().state), one = () => T.scouts().find((s) => s.name.startsWith('Sample'));
+      for (let i = 0; i < 30 && !one().key; i++) await wait(50);
+      E.viewScout({ ...one().state, key: one().key }); const was = String(E.current().state.otherMB); E.setField('otherMB', '9'); E.setField('pace', 'avg'); E.exitView();
+      E.viewScout({ ...one().state, key: one().key }); const kept = String(E.current().state.otherMB); E.exitView();
+      await T.read(new w.File([blob], 'fake.pdf', { type: 'application/pdf' })); for (let i = 0; i < 50 && T.scouts().length !== 3; i++) await wait(100);
+      E.viewScout({ ...one().state, key: one().key }); const now = E.current().state, got = [String(now.otherMB), now.pace]; E.exitView();
+      check('New report: changes forgotten, pace kept, My Scout untouched', kept === '9' && got[0] === was && got[1] === 'avg' && JSON.stringify(E.current().state) === me, JSON.stringify([was, kept, got])); }
     { // Camp stats, made-up scouts: camp week July 5 to 9, 2026
       const C = w.EagleCamp, fd = frame.contentDocument, mk = (bd, ranks, dated, partial) => ({ dated, partial, state: { birthday: bd, rankDates: ranks, eagleMB: {} } });
       const L = [mk('2014-07-08', { 1: '2026-02-01', 2: '2026-07-09' }, { Swimming: '2026-07-09', 'First Aid': '2026-07-05' }, [{ name: 'Camping', start: '2026-07-06' }, { name: 'Chess', start: '2026-01-06' }]),
