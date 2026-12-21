@@ -398,6 +398,49 @@
 
   function backToTroop() { $('#troop-banner').hidden = true; current = -1; E.exitView(); setMode(true); }
 
+  // ---------- Did the report read properly? ----------
+  // If TroopMaster changes its report, the owner needs to hear about it. The result is one of these fixed words, never
+  // anything from the file. stats.js counts it (anonymous), and a daily GitHub check reads the counts.
+  const RESULTS = {
+    ok: '',
+    'some scouts not read': 'Some scouts could not be read.',
+    'badge counts differ': 'Some merit badges may be missing: the badge lists do not match the totals printed in the report.',
+    'parts missing': 'Part of the report was not found: the advancement summary. Make the report again with every checkbox ticked.',
+    'no scouts read': 'The scouts in this report could not be read. TroopMaster may have changed its report.',
+    'not recognized': 'This does not look like a TroopMaster Individual Progress Report.',
+    'no text': 'This PDF has no text in it. It may be a scan or a photo: use the PDF downloaded from TroopMaster.',
+    'scoutbook': 'This looks like a Scoutbook report. Scoutbook Plus reports cannot be read yet; for now, use a TroopMaster Individual Progress Report.',
+    'not a pdf': 'This file is not a PDF. Use the Individual Progress Report PDF from TroopMaster.',
+    'pdf error': 'This PDF could not be opened. Download it again from TroopMaster, without a password.',
+  };
+  const MAYBE_CHANGED = ['some scouts not read', 'badge counts differ', 'parts missing', 'no scouts read', 'not recognized'];
+  // lines: the report's text; blocks: the scouts found, with .raw (parsed) and .scout (null when it could not be read)
+  function importResult(lines, blocks) {
+    if (!lines.length) return 'no text';
+    if (!blocks.length) return lines.some((l) => /scoutbook/i.test(l.s)) ? 'scoutbook' : 'not recognized';
+    const good = blocks.filter((b) => b.scout);
+    if (!good.length) return 'no scouts read';
+    if (good.length < blocks.length) return 'some scouts not read';
+    if (good.filter((b) => b.raw.total == null).length > good.length / 2) return 'parts missing';
+    if (good.some((b) => b.raw.total != null && b.raw.total !== b.raw.earned.length)) return 'badge counts differ';
+    return 'ok';
+  }
+  // For a problem report: which of OUR headings were found and how often. Only numbers, so no scout data can get in.
+  function layoutText(result, pages, lines, blocks) {
+    const n = (re) => lines.filter((l) => re.test(l.s)).length;
+    return [`Result: ${result}`, `Pages: ${pages}, lines: ${lines.length}`, `Scouts found: ${blocks.length}, read: ${blocks.filter((b) => b.scout).length}`,
+      `Report title: ${n(/Troop\s+\S+\s+Individual Progress/i)}`, ...LABELS.map((x) => `${x} ${n(new RegExp('^' + x, 'i'))}`),
+      `Next Rank: ${n(/^Next Rank:/i)}`, `Advancement Summary: ${n(/^Advancement Summary/i)}`, `Merit Badges total: ${n(/^\d+ Merit Badges/i)}`,
+      `Partial Merit Badges: ${n(/^Partial Merit Badges/i)}`, `Dates MM/DD/YY: ${n(DATE)}`, `Dates MM/DD/YYYY: ${n(/^\d{1,2}\/\d{1,2}\/\d{4}$/)}`].join('\n');
+  }
+  function problemHtml(result, layout) {
+    if (!MAYBE_CHANGED.includes(result)) return '';
+    const url = 'https://github.com/genesis55/eagle/issues/new?' + new URLSearchParams({ title: 'TroopMaster report did not import: ' + result,
+      body: `Which TroopMaster are you using (web or desktop), and when did this start?\n\n\n**Please do not attach the report or type any scout's name: this page is public.**\n\nCounts only, no scout data:\n\`\`\`\n${layout}\n\`\`\`` });
+    return `<details class="mt-2 import-problem"><summary>Report this problem</summary><p class="mb-1 mt-1">If this is a new Individual Progress Report with every checkbox ticked, TroopMaster may have changed it. <a href="${esc(url)}" target="_blank" rel="noopener">Tell us on GitHub</a> (needs a free account; you can read it before it is sent). It holds only these counts, nothing about your scouts. Never attach the report there: that page is public.</p><pre class="small mb-0">${esc(layout)}</pre></details>`;
+  }
+  const announce = (result) => document.dispatchEvent(new CustomEvent('eagle:troop-import', { detail: result }));
+
   async function handleFile(file) {
     if (!file) return;
     if (!window.pdfjsLib) { $('#ipr-status').textContent = 'The PDF reader did not load (check the internet connection).'; return; }
@@ -405,22 +448,29 @@
     await forget(); scouts = []; view = []; $('#troop-body').hidden = true;
     $('#ipr-progress-wrap').hidden = false; $('#ipr-status').textContent = 'Reading…';
     try {
+      const head = new TextDecoder('latin1').decode(await file.slice(0, 4096).arrayBuffer());
+      if (!head.includes('%PDF')) { // a spreadsheet, a web page...
+        const res = /scoutbook/i.test(head + ' ' + file.name) ? 'scoutbook' : 'not a pdf';
+        announce(res); $('#ipr-progress-wrap').hidden = true; $('#ipr-status').innerHTML = `<span class="text-danger">${RESULTS[res]}</span>`; return;
+      }
       const { lines, pages } = await readPdf(file, (p, n) => { $('#ipr-progress').style.width = Math.round(p / n * 100) + '%'; });
       const blocks = splitScouts(lines);
       const ok = [], bad = [];
-      blocks.forEach((b) => { const s = toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page); if (s) ok.push(s); else bad.push(b.page); });
+      blocks.forEach((b) => { b.raw = Object.assign(parseScout(b.lines), { printed: b.printed }); const s = b.scout = toScout(b.raw, b.page); if (s) ok.push(s); else bad.push(b.page); });
+      const result = importResult(lines, blocks), layout = layoutText(result, pages, lines, blocks);
       load(await addKeys(ok));
-      document.dispatchEvent(new Event('eagle:troop-loaded'));
+      announce(result);
       $('#ipr-status').innerHTML = `Read ${pages} pages: <strong>${ok.length} scouts</strong>.` +
         (bad.length ? ` <span class="text-danger">Could not read the scout starting on page${bad.length > 1 ? 's' : ''} ${bad.join(', ')}.</span>` : '') +
-        (!blocks.length ? ' <span class="text-danger">This does not look like an Individual Progress Report.</span>' : '');
+        (RESULTS[result] ? ` <span class="text-danger">${RESULTS[result]}</span>` : '') + problemHtml(result, layout);
       if ($('#troop-remember').checked) { await remember(); rememberedMsg(); }
       else if (ok.length) {
         $('#remember-count').textContent = `${ok.length} scout${ok.length > 1 ? 's' : ''}`;
         bootstrap.Modal.getOrCreateInstance($('#remember-modal')).show();
       }
     } catch (e) {
-      $('#ipr-status').innerHTML = `<span class="text-danger">Could not read this PDF: ${esc(e.message || e)}</span>`;
+      announce('pdf error');
+      $('#ipr-status').innerHTML = `<span class="text-danger">${RESULTS['pdf error']}</span> (${esc(e.message || e)})`;
     }
   }
 
@@ -464,5 +514,5 @@
   });
 
   // Exposed for the local fixture test only.
-  window.EagleTroop = { scouts: () => scouts, read: handleFile, parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page)) };
+  window.EagleTroop = { scouts: () => scouts, read: handleFile, results: Object.keys(RESULTS), parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page)) };
 })();

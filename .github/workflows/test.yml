@@ -10,6 +10,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: requirements.html matches its data
+        run: node tools/build-requirements.mjs && git diff --exit-code requirements.html
       - name: Serve the site
         run: python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
       - name: Run test/index.html in headless Chrome

@@ -1,0 +1,33 @@
+/* Colors follow the handbook's rank requirement pages */
+.rq-main { max-width: 860px; }
+.rq { margin-bottom: .75rem; background: #fff; border-radius: .4rem; }
+.rq > summary { display: flex; align-items: center; gap: .75rem; cursor: pointer; list-style: none; }
+.rq > summary::-webkit-details-marker { display: none; }
+.rq-bar { flex: 1; background: #133b2c; color: #fff; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; padding: .55rem .9rem; border-radius: .25rem; }
+.rq-bar::before { content: '▸'; display: inline-block; width: 1.2em; }
+.rq[open] .rq-bar::before { content: '▾'; }
+.rq > summary:focus-visible { outline: 3px solid #ec852e; outline-offset: 2px; }
+.rq-body { padding: .75rem .9rem 1rem; }
+.rq-table { width: 100%; border-collapse: collapse; margin-top: .75rem; }
+.rq-table td, .rq-table th { border: 1px solid #2b559f; padding: .4rem .6rem; vertical-align: top; }
+.rq-table thead th { background: #fff; }
+.rq-table thead .rq-check, .rq-table thead .rq-when { background: #2f6fae; color: #fff; text-align: center; vertical-align: middle; }
+.rq-check { font-size: 1.3rem; }
+.rq-when { font-size: .7rem; text-transform: uppercase; line-height: 1.2; width: 5.5rem; }
+.rq-box { width: 2.6rem; }
+.rq-table tbody th { width: 3.2rem; font-weight: 700; }
+.rq-table .alt > th, .rq-table .alt > td:not(.rq-box):not(.rq-date) { background: #dde2f1; }
+.rq-table .rq-date { background: #dfecf7; }
+.rq-table .grp > * { border-top: 4px solid #ec852e; }
+.rq-table .rq-sec th { width: auto; background: #133b2c; color: #fff; font-size: .8rem; text-transform: uppercase; border-top: 4px solid #ec852e; padding: .25rem .6rem; }
+.rq-src { font-size: .8rem; color: #555; margin: .5rem 0 0; }
+@media (max-width: 575px) { .rq-table .rq-date, .rq-table .rq-when { display: none; } }
+@media print {
+  .hero, .rq:not([open]), .rq-main > h2, .rq-main > p { display: none; }
+  .rq-table tr { break-inside: avoid; }
+  .rq * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+.rq, #ranks, #badges { scroll-margin-top: 3.75rem; } /* clear of the sticky bar */
+.rq-counselor { background: #fff; border-left: 5px solid #ec852e; border-radius: .25rem; padding: .7rem .9rem; margin-bottom: 1rem; }
+.rq-camp .rq-bar { background: #b3541e; }
+.rq-camp { margin-bottom: 1.5rem; }

@@ -1,6 +1,9 @@
 # Eagle Scout Calculator
 
-A static, no-build dashboard for planning a scout's path to Eagle: ranks, merit badges
+**A teaching and planning tool for all scouts.** Learning Scout skills, living the Scout Oath and Law, growing as
+a leader and having fun outdoors come first; speed is not the goal.
+
+A static, no-build dashboard for a scout's path from joining to Eagle: ranks, merit badges
 (with the i/j/l OR groups), a report card, a countdown to 18, and Chart.js graphs of the
 path over the years. Inputs are saved in the browser (localStorage, cookie fallback) and
 expire after 365 days; "Clear my data" removes them.

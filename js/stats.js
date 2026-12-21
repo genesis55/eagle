@@ -1,6 +1,6 @@
 /* Eagle Scout Calculator — visit counting with GoatCounter (no cookies, no personal data).
    Sends one tiny image request per page view and per tab opened. Never sends scout data:
-   only the page path, the tab name, the screen width and the referring site.
+   only the page path, the tab name, whether a troop report could be read, the screen width and the referring site.
    Off until GC_CODE is set, and only on the published site (not localhost). */
 (function () {
   'use strict';
@@ -35,5 +35,9 @@
     const b = document.querySelector(sel);
     if (b) b.addEventListener('click', () => count('mode: ' + b.textContent.trim(), b.textContent.trim(), true));
   });
-  document.addEventListener('eagle:troop-loaded', () => count('troop report read', 'troop report read', true));
+  // How a troop report import went: one of the fixed words in troop.js ("ok", "no scouts read"...), never anything from the file.
+  // tools/check-imports.mjs reads these counts and opens a GitHub issue when imports stop working.
+  document.addEventListener('eagle:troop-import', (e) => {
+    if (window.EagleTroop && window.EagleTroop.results.includes(e.detail)) count('troop import: ' + e.detail, 'troop import: ' + e.detail, true);
+  });
 })();

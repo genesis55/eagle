@@ -1,0 +1,1849 @@
+{
+  "about": "Eagle-required merit badges and ranks, summarized in our own words for Scouts. Not the official text: always follow the page linked in \"url\".",
+  "checked": "2026-12-21",
+  "sources": [
+    "https://www.scouting.org/skills/merit-badges/eagle-required/",
+    "https://www.scouting.org/wp-content/uploads/2025/12/Scouts-BSA-Rank-Requirements.pdf"
+  ],
+  "notes": [
+    "typicalDays, planMonths, goodTime and suggestions are our own planning advice, not rules.",
+    "minimumDays is the shortest time the requirements themselves force; 0 means none is set.",
+    "The rank PDF still lists 14 required badges and 7 electives. Since February 27, 2026 it is 13 and 8; Citizenship in Society counts as an elective if earned.",
+    "Any rank can work on any merit badge."
+  ],
+  "counselors": {
+    "why": "Every merit badge is earned with a merit badge counselor. Counselors are volunteers, so a badge can only be earned when one is available, and some troops offer a badge only once a year. Scouts and parents do not control that timing.",
+    "whatToDo": [
+      "Ask your Scoutmaster which badges are being offered this year, and when",
+      "When a badge you need is offered, sign up, even if it is not next on your list",
+      "If nobody in the troop offers one, ask the Scoutmaster for the council's counselor list",
+      "Watch for summer camp and merit badge days: places fill early",
+      "Talk with the counselor before you start tracking or a project, so the work counts"
+    ]
+  },
+  "summerCamp": {
+    "why": "A week at summer camp is one of the most fun parts of Scouting: swimming, boating, climbing, campfires and friends. It is also when the most counselors are in one place, so it is a great time for merit badges.",
+    "season": [
+      {
+        "when": "December to March",
+        "do": "Check sign-up. Ask which camp the troop is going to, and save a place."
+      },
+      {
+        "when": "April and May",
+        "do": "Pick badge classes early, since popular ones fill, and start any work due before camp."
+      },
+      {
+        "when": "At camp",
+        "do": "Take a few badges, and leave time for the lake, the trail and your patrol. Fun comes first."
+      },
+      {
+        "when": "After camp",
+        "do": "Finish any badge you brought home partly done, with a counselor at home."
+      }
+    ],
+    "facts": [
+      "New scouts: many camps have a first-year program for Tenderfoot, Second Class and First Class skills.",
+      "Many camps have 4 to 6 class times a day. Nobody has to fill them all.",
+      "Some badges cannot be finished at camp. Look up each badge's prerequisites and do that work first.",
+      "A badge left partly done (a \"partial\") does not expire until the 18th birthday.",
+      "Camp counts toward the Camping badge: one long trip, up to 6 of the 20 nights.",
+      "If cost is a worry, ask the Scoutmaster or council about help with camp fees."
+    ],
+    "goodAtCamp": [
+      "Swimming",
+      "First Aid",
+      "Environmental Science",
+      "Emergency Preparedness",
+      "Lifesaving"
+    ],
+    "needsWorkOutsideCamp": {
+      "Camping": "20 nights, campouts and a service project",
+      "Emergency Preparedness": "First Aid first, plus work with your family at home",
+      "Lifesaving": "Swimming first",
+      "Cooking": "meals at home and on the trail"
+    },
+    "notAtCamp": [
+      "Personal Fitness",
+      "Personal Management",
+      "Family Life"
+    ],
+    "sources": [
+      "https://filestore.scouting.org/filestore/pdf/gta-section-7.pdf",
+      "https://scoutingevent.com/Download/598174409/OR/Final_2026_Merit_Badge_Schedule.pdf",
+      "https://scoutingmontana.org/wp-content/uploads/2026/04/2026-MB-Pre-req-and-Fees-1.pdf",
+      "https://goldengatescouting.org/summer-camp/leaders-guide-mb"
+    ]
+  },
+  "ranks": [
+    {
+      "rank": "Scout",
+      "url": "https://www.scouting.org/wp-content/uploads/2025/12/Scout-Rank.pdf",
+      "minimumMonthsInPriorRank": 0,
+      "planMonths": 1,
+      "needs": [
+        "Scout Oath, Law, motto and slogan",
+        "How the troop and patrols work",
+        "Basic knots and pocketknife safety",
+        "Personal safety pamphlet and videos with a parent",
+        "Scoutmaster conference"
+      ],
+      "doThisMonth": [
+        "Learn the Oath and Law and ask a leader to sign off",
+        "Go to the next campout"
+      ],
+      "suggestedBadges": [],
+      "requirements": [
+        {
+          "n": "1a",
+          "summary": "Know the Scout Oath, Law, motto and slogan by heart, and say what they mean to you"
+        },
+        {
+          "n": "1b",
+          "summary": "Explain Scout spirit and share ways you have shown it"
+        },
+        {
+          "n": "1c",
+          "summary": "Show the Scout sign, salute and handshake, and when to use each"
+        },
+        {
+          "n": "1d",
+          "summary": "Describe the First Class badge, its parts and why it matters"
+        },
+        {
+          "n": "1e",
+          "summary": "Know the Outdoor Code by heart, list the seven Leave No Trace principles, and compare the two"
+        },
+        {
+          "n": "1f",
+          "summary": "Know the Pledge of Allegiance by heart and explain it"
+        },
+        {
+          "n": "2",
+          "summary": "Go to at least one troop meeting, then:"
+        },
+        {
+          "n": "2a",
+          "summary": "Tell how scouts lead the troop"
+        },
+        {
+          "n": "2b",
+          "summary": "Describe the four steps of advancement"
+        },
+        {
+          "n": "2c",
+          "summary": "Tell what the ranks are and how to earn them"
+        },
+        {
+          "n": "2d",
+          "summary": "Tell what merit badges are and how to earn them"
+        },
+        {
+          "n": "3a",
+          "summary": "Explain the patrol method and the kinds of patrols in your troop"
+        },
+        {
+          "n": "3b",
+          "summary": "Know your patrol's name, emblem, flag and yell, and how they build spirit"
+        },
+        {
+          "n": "4a",
+          "summary": "Tie a square knot, two half-hitches and a taut-line hitch, and say when to use each"
+        },
+        {
+          "n": "4b",
+          "summary": "Care for rope: whip and fuse the ends"
+        },
+        {
+          "n": "5",
+          "summary": "Tell how to use a pocketknife safely"
+        },
+        {
+          "n": "6a",
+          "summary": "Do the exercises in the child-protection pamphlet with your parent or guardian"
+        },
+        {
+          "n": "6b",
+          "summary": "Watch the Personal Safety Awareness videos, with your parent's permission"
+        },
+        {
+          "n": "7",
+          "summary": "Have a Scoutmaster conference"
+        }
+      ]
+    },
+    {
+      "rank": "Tenderfoot",
+      "url": "https://www.scouting.org/wp-content/uploads/2025/12/Tenderfoot-Rank.pdf",
+      "minimumMonthsInPriorRank": 0,
+      "planMonths": 4,
+      "needs": [
+        "1 night of camping",
+        "30 days of fitness practice",
+        "1 hour of service",
+        "First aid, knots and hiking basics"
+      ],
+      "doThisMonth": [
+        "Start the 30-day fitness log",
+        "Bring your handbook to the next campout"
+      ],
+      "suggestedBadges": [
+        "First Aid",
+        "Swimming",
+        "Camping"
+      ],
+      "requirements": [
+        {
+          "n": "1a",
+          "summary": "Show up ready for a campout: show your gear and how to pack and carry it",
+          "section": "Camping and outdoor ethics"
+        },
+        {
+          "n": "1b",
+          "summary": "Camp at least one night with your patrol or troop, in a tent you helped pitch",
+          "section": "Camping and outdoor ethics"
+        },
+        {
+          "n": "1c",
+          "summary": "Tell how you followed the Outdoor Code and Leave No Trace",
+          "section": "Camping and outdoor ethics"
+        },
+        {
+          "n": "2a",
+          "summary": "Help cook a meal on the campout, and say why everyone shares the work",
+          "section": "Cooking"
+        },
+        {
+          "n": "2b",
+          "summary": "Clean the cooking and eating gear safely",
+          "section": "Cooking"
+        },
+        {
+          "n": "2c",
+          "summary": "Explain why patrols eat together",
+          "section": "Cooking"
+        },
+        {
+          "n": "3a",
+          "summary": "Use a square knot for something real",
+          "section": "Tools"
+        },
+        {
+          "n": "3b",
+          "summary": "Use two half-hitches for something real",
+          "section": "Tools"
+        },
+        {
+          "n": "3c",
+          "summary": "Use a taut-line hitch for something real",
+          "section": "Tools"
+        },
+        {
+          "n": "3d",
+          "summary": "Care for, sharpen and use a knife, saw and ax, and say when to use each",
+          "section": "Tools"
+        },
+        {
+          "n": "4a",
+          "summary": "Show first aid for cuts, blisters, minor burns, bites and stings, venomous snakebite, nosebleed, frostbite, sunburn and choking",
+          "section": "First aid and nature"
+        },
+        {
+          "n": "4b",
+          "summary": "Know the poisonous plants near you and how to treat contact with them",
+          "section": "First aid and nature"
+        },
+        {
+          "n": "4c",
+          "summary": "Tell how to prevent these injuries outdoors",
+          "section": "First aid and nature"
+        },
+        {
+          "n": "4d",
+          "summary": "Put together a personal first-aid kit and explain each item",
+          "section": "First aid and nature"
+        },
+        {
+          "n": "5a",
+          "summary": "Explain the buddy system and use it on an outing",
+          "section": "Hiking"
+        },
+        {
+          "n": "5b",
+          "summary": "Tell what to do if you get lost",
+          "section": "Hiking"
+        },
+        {
+          "n": "5c",
+          "summary": "Explain safe hiking on roads and trails, by day and by night",
+          "section": "Hiking"
+        },
+        {
+          "n": "5d",
+          "summary": "Explain why to stay on trails and other durable surfaces",
+          "section": "Hiking"
+        },
+        {
+          "n": "6a",
+          "summary": "Record your best push-ups, sit-ups, sit-and-reach and 1-mile time",
+          "section": "Fitness"
+        },
+        {
+          "n": "6b",
+          "summary": "Plan how to improve each one, and track your practice for at least 30 days",
+          "section": "Fitness"
+        },
+        {
+          "n": "6c",
+          "summary": "Test again after the 30 days and show improvement",
+          "section": "Fitness"
+        },
+        {
+          "n": "7a",
+          "summary": "Display, raise, lower and fold the U.S. flag",
+          "section": "Citizenship"
+        },
+        {
+          "n": "7b",
+          "summary": "Do 1 hour of approved service, and link it to the slogan and motto",
+          "section": "Citizenship"
+        },
+        {
+          "n": "8",
+          "summary": "Describe the Teaching EDGE method and use it to teach the square knot",
+          "section": "Leadership"
+        },
+        {
+          "n": "9",
+          "summary": "Tell how you did your duty to God and lived four points of the Scout Law",
+          "section": "Scout spirit"
+        },
+        {
+          "n": "10",
+          "summary": "Have a Scoutmaster conference",
+          "section": "Scout spirit"
+        },
+        {
+          "n": "11",
+          "summary": "Pass your board of review",
+          "section": "Scout spirit"
+        }
+      ]
+    },
+    {
+      "rank": "Second Class",
+      "url": "https://www.scouting.org/wp-content/uploads/2025/12/Scouts-BSA-Rank-Requirements.pdf",
+      "minimumMonthsInPriorRank": 0,
+      "planMonths": 4,
+      "needs": [
+        "5 troop activities, 2 of them overnight",
+        "5-mile hike with map and compass",
+        "4 weeks of physical activity",
+        "Beginner swim test",
+        "2 hours of service"
+      ],
+      "doThisMonth": [
+        "Sign up for the next campouts",
+        "Start the 4-week activity log"
+      ],
+      "suggestedBadges": [
+        "First Aid",
+        "Swimming",
+        "Camping"
+      ],
+      "requirements": [
+        {
+          "n": "1a",
+          "summary": "Join 5 troop or patrol activities since joining: at least 3 outdoors, 2 of them overnight campouts",
+          "section": "Camping and outdoor ethics"
+        },
+        {
+          "n": "1b",
+          "summary": "Know the Leave No Trace principles by heart and how you follow them",
+          "section": "Camping and outdoor ethics"
+        },
+        {
+          "n": "1c",
+          "summary": "Choose a patrol campsite and explain what makes it a good one",
+          "section": "Camping and outdoor ethics"
+        },
+        {
+          "n": "2a",
+          "summary": "Explain when a fire is a good idea and when it is not",
+          "section": "Cooking and tools"
+        },
+        {
+          "n": "2b",
+          "summary": "Prepare tinder, kindling and fuel wood",
+          "section": "Cooking and tools"
+        },
+        {
+          "n": "2c",
+          "summary": "Build a low-impact fire, light it if allowed, then put it out and clean up",
+          "section": "Cooking and tools"
+        },
+        {
+          "n": "2d",
+          "summary": "Set up and light a camp stove, and explain stove safety",
+          "section": "Cooking and tools"
+        },
+        {
+          "n": "2e",
+          "summary": "Plan and cook one hot breakfast or lunch on a campout, with good nutrition and safe food handling",
+          "section": "Cooking and tools"
+        },
+        {
+          "n": "2f",
+          "summary": "Tie a sheet bend and say when to use it",
+          "section": "Cooking and tools"
+        },
+        {
+          "n": "2g",
+          "summary": "Tie a bowline and say when to use it",
+          "section": "Cooking and tools"
+        },
+        {
+          "n": "3a",
+          "summary": "Use a compass, orient a map and explain five map symbols",
+          "section": "Navigation"
+        },
+        {
+          "n": "3b",
+          "summary": "Take a 5-mile hike with map and compass (or 10 miles by bike)",
+          "section": "Navigation"
+        },
+        {
+          "n": "3c",
+          "summary": "Describe hazards on the hike and how to prevent them",
+          "section": "Navigation"
+        },
+        {
+          "n": "3d",
+          "summary": "Find directions by day and by night without a compass or device",
+          "section": "Navigation"
+        },
+        {
+          "n": "4",
+          "summary": "Find signs of at least 10 kinds of wild animals near you",
+          "section": "Nature"
+        },
+        {
+          "n": "5a",
+          "summary": "Tell how to have a safe swim",
+          "section": "Aquatics"
+        },
+        {
+          "n": "5b",
+          "summary": "Pass the beginner swim test",
+          "section": "Aquatics"
+        },
+        {
+          "n": "5c",
+          "summary": "Show reaching and throwing rescues",
+          "section": "Aquatics"
+        },
+        {
+          "n": "5d",
+          "summary": "Explain why swimming rescues come last and why to avoid contact",
+          "section": "Aquatics"
+        },
+        {
+          "n": "6a",
+          "summary": "Show first aid for: object in the eye, animal bite, puncture wounds, serious burns, shock, and heat, cold and breathing problems",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "6b",
+          "summary": "Show what to do for stopped breathing, stroke, severe bleeding and poisoning",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "6c",
+          "summary": "Tell how to prevent these injuries outdoors",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "6d",
+          "summary": "Explain what to do and what to report in an emergency at home or in the backcountry",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "6e",
+          "summary": "Tell what to do if you come upon a car accident",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "7a",
+          "summary": "Be active 30 minutes a day, 5 days a week, for 4 weeks, and keep a log",
+          "section": "Fitness"
+        },
+        {
+          "n": "7b",
+          "summary": "Share how it went and plan to stay active",
+          "section": "Fitness"
+        },
+        {
+          "n": "7c",
+          "summary": "Take part in a program on drugs, alcohol and tobacco, and discuss it with your family and a leader",
+          "section": "Fitness"
+        },
+        {
+          "n": "8a",
+          "summary": "Take part in a flag ceremony",
+          "section": "Citizenship"
+        },
+        {
+          "n": "8b",
+          "summary": "Explain how to respect the U.S. flag",
+          "section": "Citizenship"
+        },
+        {
+          "n": "8c",
+          "summary": "Plan with your parents how to earn money for something, and follow the plan",
+          "section": "Citizenship"
+        },
+        {
+          "n": "8d",
+          "summary": "Compare the price at three places or more, then decide what to do with the money",
+          "section": "Citizenship"
+        },
+        {
+          "n": "8e",
+          "summary": "Do 2 hours of approved service, and link it to the Scout Oath",
+          "section": "Citizenship"
+        },
+        {
+          "n": "9a",
+          "summary": "Explain the three R's of personal safety",
+          "section": "Personal safety"
+        },
+        {
+          "n": "9b",
+          "summary": "Describe bullying and how to respond to it",
+          "section": "Personal safety"
+        },
+        {
+          "n": "10",
+          "summary": "Tell how you did your duty to God and lived four different points of the Scout Law",
+          "section": "Scout spirit"
+        },
+        {
+          "n": "11",
+          "summary": "Have a Scoutmaster conference",
+          "section": "Scout spirit"
+        },
+        {
+          "n": "12",
+          "summary": "Pass your board of review",
+          "section": "Scout spirit"
+        }
+      ]
+    },
+    {
+      "rank": "First Class",
+      "url": "https://www.scouting.org/wp-content/uploads/2025/12/Scouts-BSA-Rank-Requirements.pdf",
+      "minimumMonthsInPriorRank": 0,
+      "planMonths": 4,
+      "needs": [
+        "10 troop activities, 3 of them overnight",
+        "Orienteering course",
+        "4 weeks of physical activity",
+        "Swimmer test",
+        "3 hours of service"
+      ],
+      "doThisMonth": [
+        "Sign up for the next campouts",
+        "Ask when the troop does its swimmer test"
+      ],
+      "suggestedBadges": [
+        "First Aid",
+        "Cooking",
+        "Camping"
+      ],
+      "requirements": [
+        {
+          "n": "1a",
+          "summary": "Join 10 troop or patrol activities since joining: at least 6 outdoors, 3 of them overnight campouts",
+          "section": "Camping and outdoor ethics"
+        },
+        {
+          "n": "1b",
+          "summary": "Explain how camping affects nature and other people, and why Leave No Trace matters",
+          "section": "Camping and outdoor ethics"
+        },
+        {
+          "n": "2a",
+          "summary": "Help plan a campout menu: a breakfast, lunch and dinner, with at least two cooked",
+          "section": "Cooking"
+        },
+        {
+          "n": "2b",
+          "summary": "Make a budget and shopping list for three or more, and get the food",
+          "section": "Cooking"
+        },
+        {
+          "n": "2c",
+          "summary": "Show the pans and gear you need",
+          "section": "Cooking"
+        },
+        {
+          "n": "2d",
+          "summary": "Handle and store food safely, and dispose of trash properly",
+          "section": "Cooking"
+        },
+        {
+          "n": "2e",
+          "summary": "Be the cook on a campout: lead your helpers through all three meals and the cleanup",
+          "section": "Cooking"
+        },
+        {
+          "n": "3a",
+          "summary": "Tell when to use lashings and when not to",
+          "section": "Tools"
+        },
+        {
+          "n": "3b",
+          "summary": "Tie a timber hitch and a clove hitch",
+          "section": "Tools"
+        },
+        {
+          "n": "3c",
+          "summary": "Tie square, shear and diagonal lashings",
+          "section": "Tools"
+        },
+        {
+          "n": "3d",
+          "summary": "Build a useful camp gadget with lashings",
+          "section": "Tools"
+        },
+        {
+          "n": "4a",
+          "summary": "Finish an orienteering course of at least 1 mile, measuring heights or widths",
+          "section": "Navigation"
+        },
+        {
+          "n": "4b",
+          "summary": "Use GPS to find where you are, plan a route and follow it",
+          "section": "Navigation"
+        },
+        {
+          "n": "5a",
+          "summary": "Find at least 10 kinds of native plants near you",
+          "section": "Nature and weather"
+        },
+        {
+          "n": "5b",
+          "summary": "Name two ways to get a forecast and why it matters",
+          "section": "Nature and weather"
+        },
+        {
+          "n": "5c",
+          "summary": "Describe three natural signs of bad weather and what to do",
+          "section": "Nature and weather"
+        },
+        {
+          "n": "5d",
+          "summary": "Describe extreme weather in your area and how to plan for it",
+          "section": "Nature and weather"
+        },
+        {
+          "n": "6a",
+          "summary": "Pass the swimmer test",
+          "section": "Aquatics"
+        },
+        {
+          "n": "6b",
+          "summary": "Tell how to have a safe trip on the water",
+          "section": "Aquatics"
+        },
+        {
+          "n": "6c",
+          "summary": "Name the parts of a boat and of a paddle or oar",
+          "section": "Aquatics"
+        },
+        {
+          "n": "6d",
+          "summary": "Show where to sit or kneel in a boat, and why",
+          "section": "Aquatics"
+        },
+        {
+          "n": "6e",
+          "summary": "Do a line rescue with a helper, about 30 feet out, as both tender and rescuer",
+          "section": "Aquatics"
+        },
+        {
+          "n": "7a",
+          "summary": "Bandage a sprained ankle, head, upper arm and collarbone",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "7b",
+          "summary": "Move someone out of a smoky room, and carry someone with a sprained ankle 25 yards, alone and with a partner",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "7c",
+          "summary": "Tell the five common signs of a heart attack and the steps of CPR",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "7d",
+          "summary": "Know the utilities in your home, their dangers and what to do",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "7e",
+          "summary": "Make a home emergency plan for fire, storm, and power or water outage",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "7f",
+          "summary": "Explain how to get safe drinking water in an emergency",
+          "section": "First aid and emergencies"
+        },
+        {
+          "n": "8a",
+          "summary": "Be active 30 minutes a day, 5 days a week, for 4 more weeks, and keep a log",
+          "section": "Fitness"
+        },
+        {
+          "n": "8b",
+          "summary": "Share how it went and set a goal to stay active",
+          "section": "Fitness"
+        },
+        {
+          "n": "9a",
+          "summary": "Talk with an approved community leader about the rights and duties of citizens",
+          "section": "Citizenship"
+        },
+        {
+          "n": "9b",
+          "summary": "Look into a local environmental issue and share it with your patrol or troop",
+          "section": "Citizenship"
+        },
+        {
+          "n": "9c",
+          "summary": "Notice your trash on one outing, cut it down on the next, and compare",
+          "section": "Citizenship"
+        },
+        {
+          "n": "9d",
+          "summary": "Do 3 hours of approved service, different from earlier projects",
+          "section": "Citizenship"
+        },
+        {
+          "n": "10",
+          "summary": "Invite someone new, or a scout who stopped coming, to join an activity",
+          "section": "Leadership"
+        },
+        {
+          "n": "11",
+          "summary": "Tell how you did your duty to God and lived four more points of the Scout Law",
+          "section": "Scout spirit"
+        },
+        {
+          "n": "12",
+          "summary": "Have a Scoutmaster conference",
+          "section": "Scout spirit"
+        },
+        {
+          "n": "13",
+          "summary": "Pass your board of review",
+          "section": "Scout spirit"
+        }
+      ]
+    },
+    {
+      "rank": "Star",
+      "url": "https://www.scouting.org/wp-content/uploads/2025/12/Star-Rank.pdf",
+      "minimumMonthsInPriorRank": 4,
+      "planMonths": 4,
+      "needs": [
+        "4 months active as First Class",
+        "4 months in a position of responsibility",
+        "6 hours of service"
+      ],
+      "doThisMonth": [
+        "Ask the Scoutmaster for a position",
+        "Pick your next Eagle-required badge"
+      ],
+      "suggestedBadges": [
+        "Citizenship in the Community",
+        "Communication",
+        "Cooking",
+        "Personal Fitness"
+      ],
+      "meritBadges": {
+        "total": 6,
+        "eagleRequired": 4
+      },
+      "requirements": [
+        {
+          "n": "1",
+          "summary": "Be active in your troop for 4 months as First Class"
+        },
+        {
+          "n": "2",
+          "summary": "Live the Scout Oath and Law, and tell how you did your duty to God"
+        },
+        {
+          "n": "3",
+          "summary": "Earn 6 merit badges, 4 of them Eagle-required"
+        },
+        {
+          "n": "4",
+          "summary": "Do 6 hours of approved service as First Class"
+        },
+        {
+          "n": "5",
+          "summary": "Serve 4 months in a position of responsibility, or lead an approved project for the troop (assistant patrol leader does not count)"
+        },
+        {
+          "n": "6a",
+          "summary": "Do the exercises in the child-protection pamphlet with your parent or guardian"
+        },
+        {
+          "n": "6b",
+          "summary": "Watch the Personal Safety Awareness videos, with your parent's permission"
+        },
+        {
+          "n": "7",
+          "summary": "Have a Scoutmaster conference"
+        },
+        {
+          "n": "8",
+          "summary": "Pass your board of review"
+        }
+      ]
+    },
+    {
+      "rank": "Life",
+      "url": "https://www.scouting.org/wp-content/uploads/2025/12/Life-Rank.pdf",
+      "minimumMonthsInPriorRank": 6,
+      "planMonths": 6,
+      "needs": [
+        "6 months active as Star",
+        "6 months in a position of responsibility",
+        "6 hours of service, 3 of them conservation"
+      ],
+      "doThisMonth": [
+        "Start one of the 90-day badges",
+        "Listen for Eagle project ideas"
+      ],
+      "suggestedBadges": [
+        "Personal Management",
+        "Family Life",
+        "Citizenship in the Nation"
+      ],
+      "meritBadges": {
+        "total": 11,
+        "eagleRequired": 7
+      },
+      "requirements": [
+        {
+          "n": "1",
+          "summary": "Be active in your troop for 6 months as Star"
+        },
+        {
+          "n": "2",
+          "summary": "Live the Scout Oath and Law, and tell how you did your duty to God"
+        },
+        {
+          "n": "3",
+          "summary": "Earn 5 more merit badges (11 in all), 3 more of them Eagle-required (7 in all)"
+        },
+        {
+          "n": "4",
+          "summary": "Do 6 hours of approved service as Star, at least 3 of them for conservation"
+        },
+        {
+          "n": "5",
+          "summary": "Serve 6 months in a position of responsibility, or lead an approved project for the troop (assistant patrol leader does not count)"
+        },
+        {
+          "n": "6",
+          "summary": "Teach another scout a set of skills with the EDGE method (choose from the list with your Scoutmaster)"
+        },
+        {
+          "n": "7",
+          "summary": "Have a Scoutmaster conference"
+        },
+        {
+          "n": "8",
+          "summary": "Pass your board of review"
+        }
+      ]
+    },
+    {
+      "rank": "Eagle",
+      "url": "https://www.scouting.org/wp-content/uploads/2025/12/Scouts-BSA-Rank-Requirements.pdf",
+      "minimumMonthsInPriorRank": 6,
+      "planMonths": 6,
+      "needs": [
+        "6 months active as Life",
+        "6 months in a position of responsibility",
+        "Eagle Scout service project"
+      ],
+      "doThisMonth": [
+        "Get the project proposal approved before any work begins",
+        "Finish the remaining required badges"
+      ],
+      "suggestedBadges": [
+        "Any required badge you still need"
+      ],
+      "meritBadges": {
+        "total": 21,
+        "eagleRequired": 13
+      },
+      "requirements": [
+        {
+          "n": "1",
+          "summary": "Be active in your troop for 6 months as Life"
+        },
+        {
+          "n": "2",
+          "summary": "Live the Scout Oath and Law, tell how they will guide your future, and list your references"
+        },
+        {
+          "n": "3",
+          "summary": "Earn 21 merit badges: the 13 required ones and 8 more"
+        },
+        {
+          "n": "4",
+          "summary": "Serve 6 months in a position of responsibility as Life (assistant patrol leader, bugler and a one-time project do not count)"
+        },
+        {
+          "n": "5",
+          "summary": "Plan and lead an Eagle service project for a group outside Scouting; get the proposal approved before you start"
+        },
+        {
+          "n": "6",
+          "summary": "Have a Scoutmaster conference, and write your statement of ambitions and life purpose"
+        },
+        {
+          "n": "7",
+          "summary": "Pass your board of review (it may be held after you turn 18)"
+        }
+      ]
+    }
+  ],
+  "meritBadges": [
+    {
+      "name": "First Aid",
+      "row": "a",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/first-aid/",
+      "typicalDays": 30,
+      "minimumDays": 0,
+      "earnFirst": [],
+      "goodTime": "Tenderfoot to First Class",
+      "findingACounselor": "Often offered at summer camp and merit badge days.",
+      "whyThisOne": "Its skills overlap with the first aid in the early ranks, and Emergency Preparedness requires it.",
+      "startToday": "Put together a personal first-aid kit.",
+      "watchOutFor": "Many topics (15 requirements). Do a few each week.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Size up an emergency, call for help, stay safe from infection, check a patient"
+        },
+        {
+          "n": 2,
+          "summary": "Know the health form; build a personal first-aid kit and inspect a group kit"
+        },
+        {
+          "n": 3,
+          "summary": "Wounds that do not bleed: burns, blisters, bites, stings, rashes, frostbite"
+        },
+        {
+          "n": 4,
+          "summary": "Bleeding wounds, including when to use a tourniquet"
+        },
+        {
+          "n": 5,
+          "summary": "Breathing problems: choking, asthma, severe allergy"
+        },
+        {
+          "n": 6,
+          "summary": "Loss of consciousness: fainting, seizure, low blood sugar, drowning, shock from electricity"
+        },
+        {
+          "n": 7,
+          "summary": "Heart attack, CPR on a trainer, and using an AED"
+        },
+        {
+          "n": 8,
+          "summary": "Muscle and bone injuries: slings, wraps and splints"
+        },
+        {
+          "n": 9,
+          "summary": "Head, neck and back injuries"
+        },
+        {
+          "n": 10,
+          "summary": "When and how to move someone, including a stretcher carry"
+        },
+        {
+          "n": 11,
+          "summary": "Heat and cold problems"
+        },
+        {
+          "n": 12,
+          "summary": "Stress and mental health: how to prepare and when to get help"
+        },
+        {
+          "n": 13,
+          "summary": "Other problems: eye, tooth, stomach, stroke"
+        },
+        {
+          "n": 14,
+          "summary": "Teach a first-aid skill to family or Scouts"
+        },
+        {
+          "n": 15,
+          "summary": "Visit or interview a medical responder, or research a career or hobby"
+        }
+      ]
+    },
+    {
+      "name": "Citizenship in the Community",
+      "row": "b",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/citizenship-in-the-community/",
+      "typicalDays": 30,
+      "minimumDays": 0,
+      "earnFirst": [],
+      "goodTime": "First Class to Star",
+      "findingACounselor": "Often taught as a troop class or at a merit badge day; it also needs a public meeting, which has its own date.",
+      "whyThisOne": "Its 8 volunteer hours show you how local groups work.",
+      "startToday": "Look up the date of the next city council or school board meeting.",
+      "watchOutFor": "Needs an in-person public meeting, an interview and 8 hours of volunteering.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Discuss what being a good citizen of your community means"
+        },
+        {
+          "n": 2,
+          "summary": "Map local services and chart your local or state government"
+        },
+        {
+          "n": 3,
+          "summary": "Attend a local government meeting and take a side on one issue"
+        },
+        {
+          "n": 4,
+          "summary": "Pick a local issue and interview someone in that branch of government"
+        },
+        {
+          "n": 5,
+          "summary": "Watch an approved movie about people helping a community"
+        },
+        {
+          "n": 6,
+          "summary": "List services paid for by taxes and why they matter"
+        },
+        {
+          "n": 7,
+          "summary": "Research charities, then volunteer 8 hours with one"
+        },
+        {
+          "n": 8,
+          "summary": "Make and give a presentation about your community"
+        }
+      ]
+    },
+    {
+      "name": "Citizenship in the Nation",
+      "row": "c",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/citizenship-in-the-nation/",
+      "typicalDays": 30,
+      "minimumDays": 0,
+      "earnFirst": [],
+      "goodTime": "First Class to Star",
+      "findingACounselor": "Often taught as a troop class or at a merit badge day.",
+      "whyThisOne": "Fits well with a school civics class or a family trip.",
+      "startToday": "Start five days in a row of national news.",
+      "watchOutFor": "Needs two activities from a list, such as visiting a historic place or a capitol.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Explain what the Constitution is and does"
+        },
+        {
+          "n": 2,
+          "summary": "List the six purposes in the Preamble"
+        },
+        {
+          "n": 3,
+          "summary": "Explain the three branches and how they check each other"
+        },
+        {
+          "n": 4,
+          "summary": "Discuss the Declaration, the Bill of Rights, the 14th Amendment and the national motto"
+        },
+        {
+          "n": 5,
+          "summary": "Follow national news five days in a row and discuss an issue"
+        },
+        {
+          "n": 6,
+          "summary": "Study an important speech"
+        },
+        {
+          "n": 7,
+          "summary": "Do two: visit a historic place, tour a capitol, tour a federal facility, study a national monument"
+        },
+        {
+          "n": 8,
+          "summary": "Name your members of Congress and write to your representative"
+        }
+      ]
+    },
+    {
+      "name": "Citizenship in the World",
+      "row": "e",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/citizenship-in-the-world/",
+      "typicalDays": 30,
+      "minimumDays": 0,
+      "earnFirst": [],
+      "goodTime": "Star to Life",
+      "findingACounselor": "Often taught as a troop class or at a merit badge day.",
+      "whyThisOne": "Mostly reading and discussion, so it works in winter or a busy sports season.",
+      "startToday": "Pick a world news story to follow.",
+      "watchOutFor": "Lots to explain. Take notes for the counselor.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Explain what being a world citizen means to you"
+        },
+        {
+          "n": 2,
+          "summary": "Compare U.S. citizenship with two other countries"
+        },
+        {
+          "n": 3,
+          "summary": "Discuss a world event, and how geography shapes one country"
+        },
+        {
+          "n": 4,
+          "summary": "Do two: international law, world trade, or the role of two world organizations"
+        },
+        {
+          "n": 5,
+          "summary": "Compare types of government and find five on a map"
+        },
+        {
+          "n": 6,
+          "summary": "Explain how countries represent each other, and passports and visas"
+        },
+        {
+          "n": 7,
+          "summary": "Do two: State Department site, foreign news, meet someone from abroad, a world Scouting event, an international event"
+        }
+      ]
+    },
+    {
+      "name": "Communication",
+      "row": "f",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/communication/",
+      "typicalDays": 30,
+      "minimumDays": 0,
+      "earnFirst": [],
+      "goodTime": "First Class to Star",
+      "findingACounselor": "Often taught as a troop class or at a merit badge day.",
+      "whyThisOne": "Running a court of honor or campfire program is also good leadership practice.",
+      "startToday": "Ask your patrol leaders' council if you can plan the next campfire or court of honor.",
+      "watchOutFor": "Needs a public meeting and a program approved by the patrol leaders' council, so ask early.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Do one: a communication log, listening journal, group story session, or list of ways to communicate"
+        },
+        {
+          "n": 2,
+          "summary": "Do one: present yourself creatively, or give a sales talk"
+        },
+        {
+          "n": 3,
+          "summary": "Write and give a five-minute speech"
+        },
+        {
+          "n": 4,
+          "summary": "Interview someone and introduce them as a guest speaker"
+        },
+        {
+          "n": 5,
+          "summary": "Attend a public meeting and report every side fairly"
+        },
+        {
+          "n": 6,
+          "summary": "Plan and teach a skill"
+        },
+        {
+          "n": 7,
+          "summary": "Do one: write to an editor, build a web page or blog, or make a newsletter or flyer"
+        },
+        {
+          "n": 8,
+          "summary": "Plan a court of honor, campfire or interfaith service, and be the host"
+        },
+        {
+          "n": 9,
+          "summary": "Research careers in communication"
+        }
+      ]
+    },
+    {
+      "name": "Cooking",
+      "row": "g",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/cooking/",
+      "typicalDays": 60,
+      "minimumDays": 5,
+      "earnFirst": [],
+      "goodTime": "First Class to Star",
+      "findingACounselor": "Takes several meals over time, so look for a counselor who can meet more than once.",
+      "whyThisOne": "Some meals can be planned around troop campouts you already attend.",
+      "startToday": "Offer to cook one dinner at home this week, and plan it with your counselor first.",
+      "watchOutFor": "Meals at home, at camp and on the trail. Get the menus discussed with your counselor before you cook.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Kitchen and camp safety, food storage and allergies"
+        },
+        {
+          "n": 2,
+          "summary": "Nutrition: food groups, labels, and five days of tracking activity"
+        },
+        {
+          "n": 3,
+          "summary": "Ten cooking methods and timing a meal"
+        },
+        {
+          "n": 4,
+          "summary": "Home: plan three days of meals; cook a breakfast, lunch, dinner and dessert"
+        },
+        {
+          "n": 5,
+          "summary": "Camp: plan and cook four meals, a snack and a dessert for your patrol"
+        },
+        {
+          "n": 6,
+          "summary": "Trail: plan a day of light meals; cook two meals and a snack"
+        },
+        {
+          "n": 7,
+          "summary": "Research a career or a hobby in cooking"
+        }
+      ]
+    },
+    {
+      "name": "Personal Fitness",
+      "row": "h",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/personal-fitness/",
+      "typicalDays": 90,
+      "minimumDays": 84,
+      "earnFirst": [],
+      "goodTime": "Any rank, when you have a steady three months",
+      "findingACounselor": "Takes about three months with one counselor. Find one before you start the 12 weeks.",
+      "whyThisOne": "You can do it alongside a sport.",
+      "startToday": "Time yourself on a one-mile run.",
+      "watchOutFor": "The 12-week program cannot be rushed. Plan it with your counselor before you begin.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Explain what being fit means: body, mind, social and spiritual"
+        },
+        {
+          "n": 2,
+          "summary": "Discuss yearly physical and dental exams"
+        },
+        {
+          "n": 3,
+          "summary": "Review your own habits: exercise, food, sleep, vaccines, avoiding harm"
+        },
+        {
+          "n": 4,
+          "summary": "Choose your fitness tests"
+        },
+        {
+          "n": 5,
+          "summary": "Take the tests and keep a three-day food log"
+        },
+        {
+          "n": 6,
+          "summary": "Plan a 12-week program"
+        },
+        {
+          "n": 7,
+          "summary": "Do the 12 weeks, retest in weeks 4 and 8 and at the end, and show improvement"
+        },
+        {
+          "n": 8,
+          "summary": "Research a career or a healthy hobby"
+        }
+      ]
+    },
+    {
+      "name": "Emergency Preparedness",
+      "row": "i",
+      "pickOneWith": [
+        "Lifesaving"
+      ],
+      "url": "https://www.scouting.org/merit-badges/emergency-preparedness/",
+      "typicalDays": 30,
+      "minimumDays": 0,
+      "earnFirst": [
+        "First Aid"
+      ],
+      "goodTime": "After First Aid",
+      "findingACounselor": "Often offered at summer camp and merit badge days.",
+      "whyThisOne": "Family plans and an emergency kit help at home too.",
+      "startToday": "Draw a fire escape plan for your home.",
+      "watchOutFor": "First Aid must be earned too. Needs a family meeting and an emergency service project.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Chart how to prevent, handle and recover from 10 kinds of emergency"
+        },
+        {
+          "n": 2,
+          "summary": "Make family plans, practice a fire escape, check a disaster kit"
+        },
+        {
+          "n": 3,
+          "summary": "Do one: inspect a home for hazards, or plan safety for five outings"
+        },
+        {
+          "n": 4,
+          "summary": "Show how to save someone from danger without risking yourself"
+        },
+        {
+          "n": 5,
+          "summary": "Signal for help by air, on land and on water"
+        },
+        {
+          "n": 6,
+          "summary": "Show two ways to carry an injured person out"
+        },
+        {
+          "n": 7,
+          "summary": "Learn how officials manage disasters and how a troop can help"
+        },
+        {
+          "n": 8,
+          "summary": "Plan a troop call-out, pack a kit, and join an emergency project"
+        },
+        {
+          "n": 9,
+          "summary": "Earn the First Aid merit badge"
+        },
+        {
+          "n": 10,
+          "summary": "Interview a professional, or research a career or hobby"
+        }
+      ]
+    },
+    {
+      "name": "Lifesaving",
+      "row": "i",
+      "pickOneWith": [
+        "Emergency Preparedness"
+      ],
+      "url": "https://www.scouting.org/merit-badges/lifesaving/",
+      "typicalDays": 30,
+      "minimumDays": 0,
+      "earnFirst": [
+        "Swimming"
+      ],
+      "goodTime": "After Swimming, often at summer camp",
+      "findingACounselor": "Usually at summer camp, or wherever there is deep water and a qualified counselor.",
+      "whyThisOne": "A good choice for strong swimmers.",
+      "startToday": "Practice swimming 400 yards without stopping.",
+      "watchOutFor": "Swimming must be earned first, and it needs deep water and a qualified counselor.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Review Safe Swim Defense"
+        },
+        {
+          "n": 2,
+          "summary": "Earn Swimming, then swim 400 yards using four strokes"
+        },
+        {
+          "n": 3,
+          "summary": "Explain drowning risks, rescue order and when not to go in"
+        },
+        {
+          "n": 4,
+          "summary": "Reaching rescues"
+        },
+        {
+          "n": 5,
+          "summary": "Throwing rescues to 25 feet"
+        },
+        {
+          "n": 6,
+          "summary": "Watch and discuss a boat rescue"
+        },
+        {
+          "n": 7,
+          "summary": "List aids for swimming rescues"
+        },
+        {
+          "n": 8,
+          "summary": "Rescue with floating aids, 30 feet out"
+        },
+        {
+          "n": 9,
+          "summary": "Remove clothes quickly and rescue with a shirt or towel"
+        },
+        {
+          "n": 10,
+          "summary": "Avoid contact with a struggling person"
+        },
+        {
+          "n": 11,
+          "summary": "Tows and carries without equipment"
+        },
+        {
+          "n": 12,
+          "summary": "Escape from holds"
+        },
+        {
+          "n": 13,
+          "summary": "Rescue an unconscious person"
+        },
+        {
+          "n": 14,
+          "summary": "Surface dives to recover a 10-pound weight"
+        },
+        {
+          "n": 15,
+          "summary": "Handle a spinal injury in water"
+        },
+        {
+          "n": 16,
+          "summary": "Rescue breathing and CPR on a trainer"
+        },
+        {
+          "n": 17,
+          "summary": "Discuss other water injuries and illnesses"
+        }
+      ]
+    },
+    {
+      "name": "Environmental Science",
+      "row": "j",
+      "pickOneWith": [
+        "Sustainability"
+      ],
+      "url": "https://www.scouting.org/merit-badges/environmental-science/",
+      "typicalDays": 45,
+      "minimumDays": 2,
+      "earnFirst": [],
+      "goodTime": "Star to Life, or at summer camp",
+      "findingACounselor": "Often offered at summer camp.",
+      "whyThisOne": "Good for Scouts who like nature and experiments.",
+      "startToday": "Choose a spot outdoors to observe for two days.",
+      "watchOutFor": "Many small research tasks and a report to your patrol or troop.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Explain environmental science in your own words"
+        },
+        {
+          "n": 2,
+          "summary": "Observe an ecosystem for two days and take notes"
+        },
+        {
+          "n": 3,
+          "summary": "Do one air pollution activity"
+        },
+        {
+          "n": 4,
+          "summary": "Do one water pollution activity"
+        },
+        {
+          "n": 5,
+          "summary": "Do one land pollution activity"
+        },
+        {
+          "n": 6,
+          "summary": "Do one endangered or recovered species project and report it"
+        },
+        {
+          "n": 7,
+          "summary": "Do one activity on saving or reusing resources"
+        },
+        {
+          "n": 8,
+          "summary": "Do one pollinator activity"
+        },
+        {
+          "n": 9,
+          "summary": "Investigate two invasive species"
+        },
+        {
+          "n": 10,
+          "summary": "Study the environmental effects of a building project"
+        },
+        {
+          "n": 11,
+          "summary": "Research three careers"
+        }
+      ]
+    },
+    {
+      "name": "Sustainability",
+      "row": "j",
+      "pickOneWith": [
+        "Environmental Science"
+      ],
+      "url": "https://www.scouting.org/merit-badges/sustainability/",
+      "typicalDays": 45,
+      "minimumDays": 0,
+      "earnFirst": [],
+      "goodTime": "Star to Life",
+      "findingACounselor": "Offered less often than some others in many troops. Ask early, or take Environmental Science instead.",
+      "whyThisOne": "Much of it happens at home with your family.",
+      "startToday": "Look over a home water or electric bill with a parent.",
+      "watchOutFor": "Some options need two weeks of records.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Explain sustainability in your own words"
+        },
+        {
+          "n": 2,
+          "summary": "Do one water activity"
+        },
+        {
+          "n": 3,
+          "summary": "Do one food activity"
+        },
+        {
+          "n": 4,
+          "summary": "Do one community activity"
+        },
+        {
+          "n": 5,
+          "summary": "Do one energy activity"
+        },
+        {
+          "n": 6,
+          "summary": "Do one activity about the things you own"
+        },
+        {
+          "n": 7,
+          "summary": "Do two: world goals, Earth systems, product life cycles, population, species, climate"
+        },
+        {
+          "n": 8,
+          "summary": "Take notes on a campout, link to the Oath and Law, and find five changes at home"
+        },
+        {
+          "n": 9,
+          "summary": "Research a career"
+        }
+      ]
+    },
+    {
+      "name": "Personal Management",
+      "row": "k",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/personal-management/",
+      "typicalDays": 90,
+      "minimumDays": 91,
+      "earnFirst": [],
+      "goodTime": "Star or later, or once you have money coming in",
+      "findingACounselor": "Takes about three months with one counselor. Find one before you start the 13 weeks.",
+      "whyThisOne": "Budgeting and planning skills also help with the Eagle project.",
+      "startToday": "Write down what you earn and spend this week.",
+      "watchOutFor": "The 13 weeks of budget records cannot be rushed.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Plan how your family could save and shop for a big purchase"
+        },
+        {
+          "n": 2,
+          "summary": "Make a budget and track it for 13 weeks"
+        },
+        {
+          "n": 3,
+          "summary": "Discuss five ideas about money and spending"
+        },
+        {
+          "n": 4,
+          "summary": "Explain saving, investing, risk, interest and retirement"
+        },
+        {
+          "n": 5,
+          "summary": "Explain common investments"
+        },
+        {
+          "n": 6,
+          "summary": "Explain common insurance"
+        },
+        {
+          "n": 7,
+          "summary": "Explain loans, cards, credit reports and debt"
+        },
+        {
+          "n": 8,
+          "summary": "Make a to-do list and follow a one-week schedule"
+        },
+        {
+          "n": 9,
+          "summary": "Write a plan for a project (on paper only)"
+        },
+        {
+          "n": 10,
+          "summary": "Explore a career and what it costs to get there"
+        }
+      ]
+    },
+    {
+      "name": "Swimming",
+      "row": "l",
+      "pickOneWith": [
+        "Hiking",
+        "Cycling"
+      ],
+      "url": "https://www.scouting.org/merit-badges/swimming/",
+      "typicalDays": 30,
+      "minimumDays": 0,
+      "earnFirst": [],
+      "goodTime": "Any rank; summer camp is best",
+      "findingACounselor": "Usually at summer camp, or wherever there is deep water and a qualified counselor.",
+      "whyThisOne": "Helps with the swim tests for Second Class and First Class, and opens up Lifesaving.",
+      "startToday": "Ask when the troop does its next swim test.",
+      "watchOutFor": "You must pass the swimmer test before most of it.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Discuss water safety and swimming health problems"
+        },
+        {
+          "n": 2,
+          "summary": "Pass the swimmer test"
+        },
+        {
+          "n": 3,
+          "summary": "Show five strokes with good form"
+        },
+        {
+          "n": 4,
+          "summary": "Swim 150 yards using the five strokes"
+        },
+        {
+          "n": 5,
+          "summary": "Reaching, throwing and line rescues"
+        },
+        {
+          "n": 6,
+          "summary": "Floating, survival floating and life jacket positions"
+        },
+        {
+          "n": 7,
+          "summary": "Surface dives and swimming underwater"
+        },
+        {
+          "n": 8,
+          "summary": "Show standing and long shallow dives"
+        },
+        {
+          "n": 9,
+          "summary": "Explain why swimming is good exercise"
+        }
+      ]
+    },
+    {
+      "name": "Hiking",
+      "row": "l",
+      "pickOneWith": [
+        "Swimming",
+        "Cycling"
+      ],
+      "url": "https://www.scouting.org/merit-badges/hiking/",
+      "typicalDays": 60,
+      "minimumDays": 5,
+      "earnFirst": [],
+      "goodTime": "First Class or later",
+      "findingACounselor": "Takes several hikes, so plan the dates with your counselor.",
+      "whyThisOne": "No pool or bike needed.",
+      "startToday": "Plan a first 10-mile hike with your troop or family.",
+      "watchOutFor": "Five long hikes on different days, with a plan approved before each one.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Hiking hazards and first aid"
+        },
+        {
+          "n": 2,
+          "summary": "Good hiking habits, Leave No Trace and the Outdoor Code"
+        },
+        {
+          "n": 3,
+          "summary": "Make a plan to get in shape"
+        },
+        {
+          "n": 4,
+          "summary": "Take four 10-mile hikes and one 20-mile hike"
+        },
+        {
+          "n": 5,
+          "summary": "Write a short report on each hike"
+        }
+      ]
+    },
+    {
+      "name": "Cycling",
+      "row": "l",
+      "pickOneWith": [
+        "Swimming",
+        "Hiking"
+      ],
+      "url": "https://www.scouting.org/merit-badges/cycling/",
+      "typicalDays": 60,
+      "minimumDays": 0,
+      "earnFirst": [],
+      "goodTime": "First Class or later",
+      "findingACounselor": "Takes several rides, so plan the dates with your counselor.",
+      "whyThisOne": "Best if you already ride and have a good bike.",
+      "startToday": "Check your bike and helmet for safety.",
+      "watchOutFor": "Needs six rides, then a long one: 50 miles on road or 22 miles on trail.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Cycling hazards and first aid"
+        },
+        {
+          "n": 2,
+          "summary": "Bike laws and riding in traffic"
+        },
+        {
+          "n": 3,
+          "summary": "Right clothing, helmet and bike safety rules"
+        },
+        {
+          "n": 4,
+          "summary": "Clean, adjust and repair a bike, including a flat"
+        },
+        {
+          "n": 5,
+          "summary": "Show basic bike handling"
+        },
+        {
+          "n": 6,
+          "summary": "Choose road or trail: a skills test, six rides and one long ride"
+        }
+      ]
+    },
+    {
+      "name": "Camping",
+      "row": "m",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/camping/",
+      "typicalDays": 60,
+      "minimumDays": 20,
+      "earnFirst": [],
+      "goodTime": "Start counting nights from your first campout",
+      "findingACounselor": "The nights take the longest. Find a counselor early, and keep your log until then.",
+      "whyThisOne": "Every troop campout counts toward it.",
+      "startToday": "Start a list of your camping nights, with dates and places.",
+      "watchOutFor": "20 nights. Only one long trip of up to 6 nights counts in full; other long trips count 2 nights each.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Camping hazards, weather and first aid"
+        },
+        {
+          "n": 2,
+          "summary": "Explain Leave No Trace and the Outdoor Code and make a plan to use them"
+        },
+        {
+          "n": 3,
+          "summary": "Plan an overnight trek using a map and compass or GPS"
+        },
+        {
+          "n": 4,
+          "summary": "Make a duty roster and help a patrol or Webelos group prepare"
+        },
+        {
+          "n": 5,
+          "summary": "Clothing, footwear, gear care and the Scout Basic Essentials"
+        },
+        {
+          "n": 6,
+          "summary": "Tents, safe water, packs, sleeping bags and picking a site"
+        },
+        {
+          "n": 7,
+          "summary": "Make a gear list and pack for a campout"
+        },
+        {
+          "n": 8,
+          "summary": "Stove safety, a camp menu, and cooking meals for your patrol"
+        },
+        {
+          "n": 9,
+          "summary": "Camp 20 nights, do two adventures from a list, and do a conservation project"
+        },
+        {
+          "n": 10,
+          "summary": "Discuss what the badge taught you"
+        }
+      ]
+    },
+    {
+      "name": "Family Life",
+      "row": "n",
+      "pickOneWith": [],
+      "url": "https://www.scouting.org/merit-badges/family-life/",
+      "typicalDays": 90,
+      "minimumDays": 90,
+      "earnFirst": [],
+      "goodTime": "Any rank, when home life is steady",
+      "findingACounselor": "Takes about three months with one counselor. Find one before you start the 90 days.",
+      "whyThisOne": "Chores you already do can count once you start the record.",
+      "startToday": "List at least five regular chores and start the 90-day record.",
+      "watchOutFor": "90 days of chore records. Get your own project approved by a parent and your counselor first.",
+      "requirements": [
+        {
+          "n": 1,
+          "summary": "Outline what a family is and why it matters"
+        },
+        {
+          "n": 2,
+          "summary": "List why you matter to your family"
+        },
+        {
+          "n": 3,
+          "summary": "Do at least five chores for 90 days and keep a record"
+        },
+        {
+          "n": 4,
+          "summary": "Do a home project of your own"
+        },
+        {
+          "n": 5,
+          "summary": "Lead a project with your family"
+        },
+        {
+          "n": 6,
+          "summary": "Plan and hold family meetings on seven topics"
+        },
+        {
+          "n": 7,
+          "summary": "Discuss what makes a good parent"
+        }
+      ]
+    }
+  ],
+  "ranksPage": "https://www.scouting.org/programs/scouts-bsa/advancement-and-awards/"
+}

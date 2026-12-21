@@ -48,6 +48,12 @@
     check('Life with every badge and project done: Ahead', o.status.key === 'ahead', o.status.key);
 
     o = run({ birthday: born(16.9), rank: 6, rankDates: { 1: daysAgo(1800), 6: daysAgo(100) }, eagleMB: all13(), otherMB: '8', project: 1 });
+    { const g = (y, r, x) => { const st = scout(Object.assign({ birthday: born(y), rank: r }, x)); w.Eagle.viewScout(st); const out = { on: w.Eagle.growing(w.Eagle.current().o), text: ['ontrack', 'report', 'next-steps', 'next-rank-card'].map((id) => (frame.contentDocument.getElementById(id) || {}).textContent || '').join(' '), kpi: frame.contentDocument.getElementById('kpi-vel-name').textContent }; return out; };
+      const a = g(12, 1), b = g(15.7, 5), d = g(12, 5, { pace: 'fast' });
+      check('Under 15½: skills and fun first, no velocity tile, no "Behind", no start-by year', a.on && a.kpi === 'Time to 18' && /have fun outdoors/.test(a.text) && !/Behind typical|by 20\d\d|Earliest date/.test(a.text), JSON.stringify(a).slice(0, 400));
+      check('From 15½, or on the Fastest pace, the dates and velocity show', !b.on && b.kpi === 'Velocity needed' && !d.on, `${b.on} ${b.kpi} ${d.on}`);
+check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.test(frame.contentDocument.getElementById('help-roles').textContent)));
+      w.Eagle.exitView(); }
     check('Near the average age: velocity measured to 18', o.vsDl === true && isFinite(o.velocity) && o.velocity < 5, `${o.vsDl} ${o.velocity}`);
 
     o = run({ birthday: born(17.6), rank: 4, rankDates: { 4: daysAgo(30) } });
@@ -193,6 +199,129 @@
     check('Troop view shows Email it and Text it, with the parent reminder', !frame.contentDocument.getElementById('email-link').hidden && /parent or guardian/.test(frame.contentDocument.getElementById('transfer-note').textContent));
     frame.contentDocument.getElementById('tb-back').click(); await wait(200);
 
+
+    // ---------- Imports that fail are noticed ----------
+    { const got = [], st = () => frame.contentDocument.getElementById('ipr-status'), D = frame.contentDocument; D.addEventListener('eagle:troop-import', (e) => got.push(e.detail));
+      const real = w.pdfjsLib, header = ['12/18/2026', 'Troop 99 Individual Progress'];
+      const one = (o) => header.concat([o.name || 'Name:', 'Zebra, Quill', 'Rank:', 'Star', 'Date:', '02/01/25', o.dob || 'Date of Birth:', '11/02/11', 'Next Rank: Life', ...(o.sum || ['Advancement Summary', '2 Merit Badges', 'Archery, Chess'])]);
+      const load = async (lines) => { // a made-up PDF holding just this text
+        w.pdfjsLib = { getDocument: () => ({ promise: Promise.resolve({ numPages: 1, getPage: async () => ({ getTextContent: async () => ({ items: lines.map((s, i) => ({ str: s, width: 10, transform: [1, 0, 0, 1, 0, 900 - i * 10] })) }) }) }) }) };
+        try { await T.read(new w.File(['%PDF-1.4'], 'x.pdf')); } finally { w.pdfjsLib = real; }
+        return got[got.length - 1] + (st().querySelector('.import-problem') ? '+report' : ''); };
+      const r = [await load(one({})), await load(one({ dob: 'Birth Date:' })), await load(one({}).concat(one({ dob: 'Birth Date:' }))), await load(one({ sum: ['Advancement Summary', '5 Merit Badges', 'Archery, Chess'] })), await load(one({ sum: [] })), await load(['Troop 99 Scout Progress', 'Name:', 'Zebra, Quill'])];
+      const leak = /Zebra|Quill|11\/02\/11/.test(st().innerHTML);
+      const r2 = [await load(['Scoutbook Plus', 'Something']), await load([])];
+      await T.read(new w.File(['a,b'], 'x.csv')); r2.push(got[got.length - 1]); await T.read(new w.File(['%PDF-1.4 broken'], 'x.pdf')); r2.push(got[got.length - 1]);
+      check('A changed TroopMaster report is noticed', r.join() === 'ok,no scouts read+report,some scouts not read+report,badge counts differ+report,parts missing+report,not recognized+report', r.join());
+      check('Other files get their own message', r2.join() === 'scoutbook,no text,not a pdf,pdf error', r2.join());
+      check('The problem report holds no scout data', !leak);
+      await T.read(new w.File([blob], 'fake.pdf', { type: 'application/pdf' }));
+      check('The fake TroopMaster report still imports with nothing missing', got[got.length - 1] === 'ok', got[got.length - 1]);
+      const tool = await (await fetch('../tools/check-imports.mjs')).text();
+      check('The daily check knows every import result', T.results.every((k) => tool.includes(`'${k}':`)), T.results.filter((k) => !tool.includes(`'${k}':`)).join()); }
+
+    // ---------- One set of dates on every screen ----------
+    { const X2 = w.EagleExtras, fd = frame.contentDocument, bad = [], ym = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const cases = [];
+      [10.9, 11.4, 12.5, 14, 15.6, 16.5, 17.3].forEach((age, i) => [0, 1, 3, 4, 5, 6].forEach((rank, j) => ['goal', 'avg', 'fast'].forEach((pace, q) => {
+        if ((i + j + q) % 2) return;
+        cases.push({ birthday: born(age), rank, pace, rankDates: rank && j % 2 ? { [rank]: daysAgo(40 + 60 * i) } : {}, otherMB: String((i * j) % 9), eagleMB: Object.fromEntries(E.CORE.slice(0, rank * 2 - (i % 3)).map(([l, ns]) => [l, { name: ns[0], date: '' }])), summer: ['', 'jul', 'julaug'][(i + q) % 3], project: rank === 6 ? i % 4 : 0 });
+      })));
+      [...fd.querySelectorAll('button')].find((b) => b.textContent.trim() === 'My Scout').click(); await wait(200);
+      E.viewScout(scout(cases[0])); [...fd.querySelectorAll('[data-bs-toggle="pill"]')].find((b) => /Path Graph/.test(b.textContent)).click(); await wait(600); // the graphs draw only while shown
+      for (const cs of cases) {
+        E.viewScout(scout(cs)); await wait(0); const cur = E.current(), id = JSON.stringify([cs.birthday, cs.rank, cs.pace, cs.summer]); if (cur.o.status.key === 'aged') continue;
+        const s = X2.schedule(), say = (m) => bad.push(m + ' ' + id), ks = Object.keys(s.ranks).map(Number);
+        // rules: in order, time in rank, never before the fastest path, 6 and 11 badges in time
+        ks.forEach((k) => { const p = s.ranks[k - 1] || (k - 1 === cs.rank && E.parse(cur.state.rankDates[k - 1])); if (p && s.ranks[k] < E.addMonths(p, E.RULES[k].tenure)) say(`rank ${k} too soon after ${k - 1}`); });
+        if (+s.goal < +cur.o.eagle - DAY) say('goal before the fastest possible');
+        if (!cs.summer && cs.pace === 'fast' && !(cur.o.late) && Math.abs(s.goal - cur.o.eagle) > 3 * DAY) say(`fast plan is not the fastest date ${ym(s.goal)} ${ym(cur.o.eagle)}`);
+        [[5, 6], [6, 11]].forEach(([k, n]) => { if (s.ranks[k] && cur.c.total + s.badges.filter((b) => +b.end <= +s.ranks[k] + 2 * DAY).length < n) say(`fewer than ${n} badges by rank ${k}`); });
+        s.badges.forEach((b) => { if ((b.end - b.start) / DAY < b.days * 0.95) say(`${b.name} squeezed to ${Math.round((b.end - b.start) / DAY)} of ${b.days} days`); });
+        // screens: rank row in Rank Facts, both graphs, the plan and calendar, the printout, the goal
+        const facts = [...fd.querySelectorAll('#facts-table tr')].map((x) => x.textContent), rungs = [...fd.querySelectorAll('#rank-ladder .rung')].map((x) => x.textContent);
+        const has = (txt, d) => txt.includes(E.fmt(d)) || txt.includes('around ' + ym(d));
+        w.dispatchEvent(new w.Event('beforeprint')); // draws the charts and the printout
+        const line = w.Chart.getChart(fd.getElementById('rankChart')).data.datasets.find((x) => /plan/.test(x.label)).data, ev = X2.events();
+        const mbl = (w.Chart.getChart(fd.getElementById('mbChart')).data.datasets.find((x) => /plan/.test(x.label)) || { data: [] }).data;
+        const paper = [...fd.querySelectorAll('#print-plan .pp-cols tr')].map((x) => x.textContent);
+        ks.forEach((k) => { const d = s.ranks[k], nm = E.RANKS[k];
+          if (!has(facts[k - 1], d)) say(`Rank Facts ${nm}`); if (!has(rungs[k - 1], d)) say(`ladder ${nm}`);
+          if (+(line.find((p) => p.y === k) || {}).x !== +d) say(`graph ${nm}`);
+          const e = ev.find((q) => q.text.startsWith(k === 7 ? 'Eagle board' : nm + ':')); if (!e || +e.d !== +d) say(`plan ${nm}`);
+          if (!has(paper[k - 1] || '', d)) say(`print ${nm}: ${paper[k - 1]}`); });
+        if (mbl.length && +mbl[mbl.length - 1].x !== +s.goal) say('badge graph end');
+        if (+X2.paceInfo().goal !== +s.goal) say('goal');
+        // the same scout sent to another device gets the same dates
+        const there = X2.clean(JSON.parse(JSON.stringify(cur.state))); E.viewScout(there); const s2 = X2.schedule();
+        if (ks.some((k) => +s2.ranks[k] !== +s.ranks[k])) say('different after a link');
+      }
+      { const all = Object.fromEntries(E.CORE.map(([l, ns]) => [l, { name: ns[0], date: '' }])), mb = () => w.Chart.getChart(fd.getElementById('mbChart')), left = () => fd.getElementById('mb-left').textContent;
+        E.viewScout(scout({ birthday: born(17), rank: 6, rankDates: { 6: daysAgo(400) }, porStart: daysAgo(390), eagleMB: all, otherMB: '11', project: 0 }));
+        const p = w.Chart.getChart(fd.getElementById('progressChart')), txt = p.options.plugins.barText.texts;
+        check('Badges done: the graph says so, and says what is left', /Congratulations.*merit badges/.test(mb().options.plugins.title.text) && /the Eagle project;/.test(left()) && !/6 months/.test(left()) && !mb().data.datasets.some((x) => /plan/.test(x.label)), left());
+        check('Progress bars say done or not in words', txt[2] === '✓ 21 of 21' && txt[4] === '✓ Done' && txt[5] === 'Not started', [...txt].join());
+        E.viewScout(scout({ birthday: born(17), rank: 6, eagleMB: all, otherMB: '7' })); check('20 of 21 badges is not called done', !mb().options.plugins.title.display); }
+      E.exitView();
+      check(`One set of dates: ${cases.length} scouts agree on every screen and follow the rules`, cases.length > 50 && !bad.length, `${bad.length}: ${bad.slice(0, 12).join(' | ')}`); }
+
+    // ---------- Requirements page ----------
+    { const doc = new DOMParser().parseFromString(await (await fetch('../requirements.html')).text(), 'text/html');
+      const want = E.BADGES.flatMap(([, ns]) => ns).concat(E.RANKS.slice(1)).map((n) => n.toLowerCase().replace(/[^a-z]+/g, '-'));
+      const miss = want.filter((id) => !doc.getElementById(id) || !doc.querySelector(`[id="${id}"] .rq-table tbody tr`));
+      check('Every rank and Eagle-required badge has its requirements on the site', want.length === 24 && !miss.length, `${want.length} ${miss}`); }
+
+    { const cmp = (y) => { E.viewScout(scout({ birthday: born(y), rank: 4 })); return frame.contentDocument.getElementById('ot-compare').hidden; };
+      const got = [cmp(12), cmp(16.5)]; E.exitView();
+      check('Younger scouts are not compared with the average Eagle age', got[0] === true && got[1] === false, got.join()); }
+    // ---------- Badges depend on counselors ----------
+    { const d = frame.contentDocument, X2 = w.EagleExtras, no = [];
+      [[12, 1, 0], [13, 5, 3], [15, 4, 2], [16.5, 4, 1], [17, 6, 4]].forEach(([y, rank, other]) => { E.viewScout(scout({ birthday: born(y), rank, otherMB: String(other) }));
+        const steps = d.getElementById('next-steps').textContent, plan = X2.planNote() + X2.planHtml();
+        if (!/counselor/i.test(steps)) no.push(`steps ${y}`); if (!/counselor/.test(plan) || !/Sign up and start/.test(plan)) no.push(`plan ${y}`); });
+      E.exitView();
+      const data = await (await fetch('../data/eagle-requirements.json')).json();
+      check('Steps and plan say badges wait on counselors, at every stage', !no.length, no.join());
+      check('Every badge in the data says how to find a counselor', data.counselors.whatToDo.length > 3 && data.meritBadges.every((b) => b.findingACounselor)); }
+
+    // ---------- Summer camp ----------
+    { const X2 = w.EagleExtras, data = await (await fetch('../data/eagle-requirements.json')).json(), camp = (m, r, dl) => E.campStep(r, dl || new Date(2032, 0, 1), new Date(2027, m, 10)).replace(/<[^>]+>/g, '');
+      check('Summer camp badges in the app match the data', data.summerCamp.goodAtCamp.join() === E.CAMP_BADGES.join());
+      E.viewScout(scout({ birthday: born(12), rank: 1, eagleMB: {}, otherMB: '0' }));
+      const a = [11, 2, 6, 9, 4].map((m) => camp(m, 1));
+      check('Summer camp advice follows the season', /2028.*check sign-up now/.test(a[0]) && /2027.*check sign-up now/.test(a[1]) && /2027.*not signed up yet/.test(a[4]) && /fun/.test(a[2]) && /2028.*finish any badge/.test(a[3]), a.join(' | '));
+      check('New scouts: first-year program, Swimming and First Aid', /first-year program.*Swimming or First Aid/.test(a[1]) && /Summer camp/.test(frame.contentDocument.getElementById('next-steps').textContent), a[1]);
+      E.viewScout(scout({ birthday: born(14), rank: 5, eagleMB: { [E.BADGES.find((b) => b[1].includes('First Aid'))[0]]: { name: 'First Aid', date: '' }, [E.BADGES.find((b) => b[1].includes('Swimming'))[0]]: { name: 'Swimming', date: '' } } }));
+      const b = camp(2, 5); check('Badges already earned are not suggested for camp', !/Swimming|First Aid/.test(b) && /Emergency Preparedness/.test(b), b);
+      check('No camp advice for a summer after 18', camp(2, 5, new Date(2027, 5, 1)) === '');
+      check('Camp sign-up reminders fall in December to March', (() => { const s = X2.events().filter((e) => e.kind === 'camp'); return s.every((e) => [11, 0, 1, 2].includes(e.d.getMonth()) && e.d > E.today()); })());
+      check('The plan has summer camp in it', X2.events().some((e) => e.kind === 'campweek') && /Summer camp/.test(X2.planHtml()));
+      E.exitView(); }
+
+    // ---------- Our own pages open on top of the calculator ----------
+    { const d = frame.contentDocument, view = () => d.getElementById('page-view'), until = async (f) => { for (let i = 0; i < 60 && !f(); i++) await wait(50); return f(); };
+      E.viewScout(scout({ birthday: born(13), rank: 5 })); await wait(50);
+      const own = [...d.querySelectorAll('a[href]')].filter((a) => /^(requirements|how|como-funciona|privacy)\.html/.test(a.getAttribute('href')));
+      check('Links to our own pages never open a new tab', own.length > 5 && own.every((a) => !a.target), own.filter((a) => a.target).map((a) => a.outerHTML)[0]);
+      const life = own.find((a) => a.getAttribute('href') === 'requirements.html#life'); life.click();
+      const inner = () => view() && view().firstChild.contentDocument;
+      const opened = await until(() => { const x = inner() && inner().getElementById('life'); return x && x.open; });
+      check('The Life link opens the Life summary inside the calculator', !!opened && w.location.pathname.endsWith('/') | /index/.test(w.location.pathname));
+      await until(() => inner().readyState === 'complete'); await wait(200);
+      { const y = inner().getElementById('life').getBoundingClientRect().top; check('...and goes straight to it, below the Back bar', y > 30 && y < 140, y); }
+      const link = () => { const x = inner(); return x && x.readyState === 'complete' && x.querySelector('.backbar a[href="./"]'); };
+      await until(link); await wait(100); if (link()) link().click();
+      await until(() => !view()); await wait(200);
+      check('Back returns to the same scout, nothing reloaded', !view() && E.current().viewing && +E.current().state.rank === 5);
+      life.click(); await until(link); w.history.back();
+      check('The browser Back button closes it too', !!(await until(() => !view())) && E.current().viewing);
+      E.exitView();
+      const pages = await Promise.all(['requirements', 'how', 'como-funciona', 'privacy'].map(async (p) => /<nav class="backbar"[^>]*><div class="container"><a class="back" href="\.\/">/.test(await (await fetch(`../${p}.html`)).text())));
+      check('No link in the code opens our own pages in a new tab', !/href="\$\{(mbUrl|MB_ALL_URL)[^>]*_blank/.test(await (await fetch('../js/app.js')).text()));
+      const srcs = await Promise.all(['requirements.html', 'how.html', 'como-funciona.html', 'privacy.html', 'index.html', 'js/app.js', 'js/troop.js', 'js/extras.js'].map(async (p) => (await fetch('../' + p)).text()));
+      const ext = srcs.flatMap((t) => t.match(/<a [^>]*href="https?:[^>]*>/g) || []), stay = ext.filter((t) => !/target="_blank"/.test(t));
+      check('Official and other outside links open in their own tab', ext.length > 24 && !stay.length, `${ext.length} ${stay[0] || ''}`);
+      check('Every page has the Back bar at the top', pages.every(Boolean), pages.join()); }
 
     // ---------- Privacy: nothing loaded from other sites ----------
     const outside = w.performance.getEntriesByType('resource').filter((e) => !e.name.startsWith(w.location.origin));

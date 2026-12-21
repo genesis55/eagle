@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy &amp; Terms – Eagle Scout Calculator</title>
-  <meta name="description" content="How the Eagle Scout Calculator handles data: everything stays in your browser, no accounts, cookies or ads. Plus terms of use: an independent planning tool, not affiliated with Scouting America.">
+  <meta name="description" content="How the Eagle Scout Calculator handles data: everything stays in your browser, no accounts, cookies or ads. Plus terms of use: an independent teaching and planning tool, not affiliated with Scouting America.">
   <link rel="canonical" href="https://genesis55.github.io/eagle/privacy.html">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
@@ -13,13 +13,13 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=158" rel="stylesheet">
+  <link href="css/style.css?v=224" rel="stylesheet">
 </head>
 <body>
+  <nav class="backbar" aria-label="Page"><div class="container"><a class="back" href="./">← Back to the calculator</a></div></nav>
   <header class="hero text-white">
     <div class="container py-3 py-md-4">
-      <a href="./" class="small text-white opacity-75">← Back to the calculator</a>
-      <h1 class="h3 mb-1 mt-2 d-flex align-items-center gap-2"><img src="img/logo.svg" class="site-logo sm" width="40" height="40" alt="">Privacy &amp; Terms</h1>
+      <h1 class="h3 mb-1 d-flex align-items-center gap-2"><img src="img/logo.svg" class="site-logo sm" width="40" height="40" alt="">Privacy &amp; Terms</h1>
       <p class="mb-0 small opacity-75">Plain language, one page. Last updated December 18, 2026.</p>
     </div>
   </header>
@@ -31,8 +31,8 @@
         <li><strong>Your scout's data never leaves your browser.</strong> There is no server that receives it, no account, and nobody else can see it, including the site's owner.</li>
         <li><strong>No cookies, no ads, no sign-in,</strong> and nothing is sold or shared.</li>
         <li>If you <strong>share a scout by link or file</strong>, whoever gets it can see that scout's details. Leaders: send it only to the scout's parent or guardian.</li>
-        <li>Only an <strong>anonymous visit count</strong> is sent (which page or tab was opened), so we know the site is used.</li>
-        <li>This is an <strong>independent planning tool</strong>, not an official Scouting America site. Dates and statuses are estimates; your troop and council have the final word.</li>
+        <li>Only an <strong>anonymous visit count</strong> is sent (which page or tab was opened, and whether a troop report could be read), so we know the site is used and working.</li>
+        <li>This is an <strong>independent teaching and planning tool</strong>, not an official Scouting America site. Dates and statuses are estimates; your troop and council have the final word.</li>
       </ul>
     </div></div>
 
@@ -86,6 +86,7 @@
       <p>To know how much the site is used, each page view and each tab opened sends one tiny request to <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>, a privacy-friendly, cookie-free counter. It sends only:</p>
       <ul>
         <li>the page or tab name (for example "tab: On Track"),</li>
+        <li>after a troop report is loaded, one fixed phrase saying whether it could be read (for example "ok" or "no scouts read"), so we find out if the report format changes,</li>
         <li>the screen width,</li>
         <li>the site you came from, if any (for example google.com).</li>
       </ul>

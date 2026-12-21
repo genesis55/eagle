@@ -1,5 +1,6 @@
 {
   "name": "Eagle Scout Calculator",
+  "description": "A teaching and planning tool for all scouts",
   "short_name": "Eagle Calc",
   "start_url": "./",
   "display": "standalone",

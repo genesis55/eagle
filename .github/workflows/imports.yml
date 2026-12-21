@@ -1,0 +1,38 @@
+name: Check troop report imports
+# Once a day: did any troop report fail to import? If so, opens an issue (or adds a comment to the open one). Counts only, no scout data.
+# Needs the repository secret GOATCOUNTER_TOKEN: a GoatCounter API key that can only read statistics.
+on:
+  schedule:
+    - cron: '43 12 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - id: check
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: |
+          SINCE=$(gh run list --workflow imports.yml --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty')
+          code=0; SINCE="$SINCE" REPORT_FILE=report.md node tools/check-imports.mjs || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          test "$code" -le 1
+      - name: Open the issue, or comment on the open one
+        if: steps.check.outputs.code == '1'
+        env:
+          TITLE: Troop reports are failing to import
+        run: |
+          n=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file report.md; else gh issue create --title "$TITLE" --body-file report.md; fi

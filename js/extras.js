@@ -198,12 +198,11 @@
   // ---------- Pace: aim the plan at a goal, not at the minimum ----------
   // Goal = the scout's target Eagle date if set; otherwise age 16½ (a cushion before 18);
   // if 16½ can no longer be reached, about 4 months before the 18th birthday. "Fastest" keeps the minimum path.
-  function paceInfo(cur) {
-    cur = cur || E.current();
+  function rawPace(cur) {
     const o = cur.o, st = cur.state, t = E.today();
     if (!o || o.r >= 7) return null;
     const F = o.eagle, bd = E.parse(st.birthday), tg = E.parse(st.targetEagle);
-    const fast = { factor: 1, goal: F, label: 'the fastest path the rules allow, with no breaks', warn: '' };
+    const fast = { goal: F, label: 'the fastest path the rules allow, with no breaks', warn: '' };
     const pace = st.pace || 'goal';
     if (pace === 'fast') return Object.assign(fast, { mode: 'fast' });
     let G, label, warn = '';
@@ -211,7 +210,7 @@
       const A = o.bm; // date at the average Eagle age
       if (A && A > F) { G = A; label = `the average Eagle age (${E.fmt(A)})`; }
       else { G = F; label = 'the fastest path (the average Eagle age is too soon)'; warn = `The average Eagle age${A ? ` (${E.fmt(A)})` : ''} is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan.`; }
-      return { mode: 'avg', factor: Math.max(1, (G - t) / Math.max(DAY, F - t)), goal: G, label, warn };
+      return { mode: 'avg', goal: G, label, warn };
     }
     if (tg && tg > t) {
       if (tg >= F) { G = tg; label = `your target Eagle date, ${E.fmt(tg)}`; }
@@ -222,8 +221,74 @@
       if (g16 > F) { G = g16; label = `age 16½ (${E.fmt(g16)}), which leaves a cushion before 18`; }
       else { G = F; label = 'the fastest path (age 16½ is too soon)'; warn = 'Age 16½ can no longer be met, so this is the fastest plan. Set a target Eagle date on Your Data to plan for a later date.'; }
     }
-    const factor = Math.max(1, (G - t) / Math.max(DAY, F - t));
-    return { mode: 'goal', factor, goal: G, label, warn };
+    return { mode: 'goal', goal: G, label, warn };
+  }
+  // The pace with the Eagle date the plan really reaches (a summer break can move the board of review)
+  function paceInfo(cur) {
+    cur = cur || E.current();
+    const p = rawPace(cur), s = p && cur.o.status.key !== 'aged' ? schedule(cur) : null;
+    return s ? Object.assign(p, { goal: s.goal }) : p;
+  }
+
+  /* The one schedule. Rank Facts, both graphs, the month-by-month plan, the Report Card, the printout and the calendar
+     all read their dates here; no screen works out its own. It is never saved: it follows from what the family entered.
+     - Tenderfoot to First Class: about 4 months each.
+     - Star, Life and Eagle: typical spacing (9, 12 and 18 months), stretched or squeezed to end on the goal,
+       never earlier than the rules allow, and always leaving time for the ranks after.
+     - Badges: paced so 6 are done by Star, 11 by Life and all by the paperwork. */
+  function schedule(cur) {
+    cur = cur || E.current();
+    const o = cur.o, st = cur.state, t = E.today();
+    if (!o || o.r >= 7 || o.status.key === 'aged') return null;
+    const p = rawPace(cur), r = o.r, R = E.RULES, ranks = {}, BOARD = 14 * DAY;
+    const brk = st.summer === 'jul' ? [6] : st.summer === 'julaug' ? [6, 7] : [];
+    const board = (d) => (brk.includes(d.getMonth()) ? new Date(d.getFullYear(), brk[brk.length - 1] + 1, 7) : d); // no boards of review in the summer break
+    const max = (...d) => new Date(Math.max(...d.map(Number))), min = (...d) => new Date(Math.min(...d.map(Number)));
+    const first = {}; o.rankParts.forEach((q) => { first[E.RANKS.indexOf(q.rank)] = q.date; });
+    for (let k = r + 1; k <= 4; k++) ranks[k] = board(first[k]);
+    const from = r < 4 ? ranks[4] : max(E.parse(st.rankDates[r]) || t, E.addMonths(t, -R[r + 1].typical)); // held a long time: count from no further back than typical
+    const G = p.goal, lo = Math.max(r, 4) + 1;
+    let total = 0; for (let k = lo; k <= 7; k++) total += R[k].typical;
+    const latest = {}; // latest date that still leaves time for the ranks (and the project) after it
+    if (lo <= 6) { latest[6] = min(E.addMonths(new Date(+G - BOARD), -R[7].tenure), new Date(+G - BOARD - o.projDays * DAY)); latest[5] = E.addMonths(latest[6], -R[6].tenure); }
+    let sum = 0, prev = null;
+    for (let k = lo; k <= 6; k++) {
+      sum += R[k].typical;
+      let d = min(max(new Date(+from + (G - from) * sum / total), first[k]), latest[k]);
+      d = max(d, first[k], prev ? E.addMonths(prev, R[k].tenure) : first[k]);
+      ranks[k] = prev = board(d);
+    }
+    const life = r >= 6 ? null : ranks[6], lifeEnd = r >= 6 ? o.lifeTenureEnd : E.addMonths(life, R[7].tenure);
+    const projStart = life || t, need = max(lifeEnd, new Date(+projStart + o.projDays * DAY));
+    const eagle = max(G, new Date(+need + BOARD)), ready = new Date(+eagle - BOARD);
+    ranks[7] = board(eagle);
+    const projEnd = min(ready, new Date(+projStart + Math.max(o.projDays * DAY, (ready - projStart) * 0.8)));
+    // Badges: worked on a few at once, then spread so each rank's badges are in by its date
+    const core = E.orderedCore(st), rankOf = (m) => { const b = m.name.replace(' (or other)', ''), i = core.findIndex(([, ns]) => ns.includes(b)); return i < 0 ? 99 : i; };
+    const gates = []; if (r < 5) gates.push([R[5], ranks[5]]); if (r < 6) gates.push([R[6], ranks[6]]);
+    const lay = (list) => {
+      const slots = Array(o.par).fill(+t), b = list.map((m) => { const i = slots.indexOf(Math.min(...slots)), start = slots[i]; slots[i] = start + m.days * DAY; return { m, start, end: slots[i] }; });
+      const ends = [...b].sort((a, c) => a.end - c.end), at = gates.map(([rule]) => { let n = cur.c.total, e = cur.c.embRank; if (n >= rule.mb && e >= rule.emb) return +t; for (const q of ends) { n++; if (q.m.name !== 'Elective') e++; if (n >= rule.mb && e >= rule.emb) return q.end; } return +t; });
+      const last = Math.max(+t, ...slots);
+      return { b, at, last, over: Math.max(last - ready, ...at.map((d, i) => d - gates[i][1])) };
+    };
+    const long = [...o.missing].sort((a, b) => b.days - a.days), typical = [...o.missing].sort((a, b) => rankOf(a) - rankOf(b));
+    // When time is tight: the quickest badges each rank needs, then the long ones
+    const short = [...long].reverse(), quick = []; let n = cur.c.total, e = cur.c.embRank;
+    gates.forEach(([rule]) => {
+      while (e < rule.emb) { const i = short.findIndex((m) => m.name !== 'Elective'); if (i < 0) break; quick.push(...short.splice(i, 1)); n++; e++; }
+      while (n < rule.mb && short.length) { const [m] = short.splice(0, 1); quick.push(m); n++; if (m.name !== 'Elective') e++; }
+    });
+    quick.push(...short.reverse());
+    const tries = (p.mode === 'fast' ? [long, typical, quick] : [typical, long, quick]).map(lay);
+    const L = tries.find((q) => q.over <= DAY) || tries.sort((a, b) => a.over - b.over)[0];
+    // Stretch between the gates; working back from the end, no badge ever gets less time than it needs
+    const pts = [[L.last, +ready]];
+    for (let i = gates.length - 1; i >= 0; i--) pts.unshift([L.at[i], Math.max(L.at[i], Math.min(+gates[i][1], pts[0][1] - (pts[0][0] - L.at[i])))]);
+    pts.unshift([+t, +t]);
+    const warp = (v) => { for (let i = 1; i < pts.length; i++) { const [a, A] = pts[i - 1], [b, B] = pts[i]; if (v <= b && b > a) return new Date(A + (v - a) * (B - A) / (b - a)); } return new Date(pts[pts.length - 1][1]); };
+    const badges = L.b.map((q) => ({ name: q.m.name, days: q.m.days, start: warp(q.start), end: warp(q.end) }));
+    return { ranks, goal: ranks[7], fastest: o.eagle, ready, lifeEnd, projStart, projEnd, badges };
   }
 
   // ---------- Plan: dated steps toward the goal ----------
@@ -233,60 +298,57 @@
     const t = E.today(), ev = [];
     const at = (d) => new Date(Math.max(+d, +t));
     const add = (d, text, kind) => ev.push({ d: at(d), text, kind: kind || 'step' });
-    // Badges: longest first, a fixed number at once (Badges worked on at once)
-    const slots = Array(o.par).fill(+t);
-    // Typical order (as listed), unless that would finish the badges too late for the goal: then the longest go first
-    const p0 = paceInfo(cur);
-    const core = E.orderedCore(st), rankOf = (m) => { const b = m.name.replace(' (or other)', ''), i = core.findIndex(([, ns]) => ns.includes(b)); return i < 0 ? 99 : i; };
-    const span = (list) => { const sl = Array(o.par).fill(0); list.forEach((m) => { const k = sl.indexOf(Math.min(...sl)); sl[k] += m.days; }); return Math.max(0, ...sl); };
-    const longest = [...o.missing].sort((a, b) => b.days - a.days), typical = [...o.missing].sort((a, b) => rankOf(a) - rankOf(b));
-    const roomDays = p0 ? (p0.goal - t) / DAY / Math.max(1, p0.factor) : 0; // badge days that still fit before the goal, before stretching
-    const order = p0 && p0.mode !== 'fast' && span(typical) <= Math.max(span(longest), roomDays * 0.8) ? typical : longest;
-    order.forEach((m) => {
-      const i = slots.indexOf(Math.min(...slots)), start = slots[i], end = start + m.days * DAY;
-      slots[i] = end;
+    const s = schedule(cur);
+    s.badges.forEach((m) => {
       // Pick-one groups: name every choice, e.g. "Swimming, Hiking or Cycling (pick one)"
       const base = m.name.replace(' (or other)', ''), grp = E.CORE.find(([, ns]) => ns.length > 1 && ns.includes(base));
       const n = m.name === 'Elective' ? 'an elective badge' : grp ? grp[1].slice(0, -1).join(', ') + ' or ' + grp[1][grp[1].length - 1] + ' (pick one)' : base;
-      add(new Date(start), `Start ${n}${m.days >= 90 ? ' (about 90 days of tracking)' : ''}`, 'badge');
-      add(new Date(end), `Finish ${n}`, 'badge');
+      add(m.start, `Start ${n}${m.days >= 90 ? ' (about 90 days of tracking)' : ''}`, 'badge');
+      add(m.end, `Finish ${n}`, 'badge');
     });
-    // Tenderfoot to First Class: kept at the quick pace (most troops aim for First Class in the first year); only later steps stretch to the goal
-    o.rankParts.forEach((p) => add(p.date, `${p.rank}: Scoutmaster conference and board of review`, ['Tenderfoot', 'Second Class', 'First Class'].includes(p.rank) ? 'early' : 'rank'));
+    const late = (k) => (st.summer && s.ranks[k].getDate() === 7 && s.ranks[k].getMonth() === (st.summer === 'jul' ? 7 : 8) ? ' (after the summer break)' : '');
+    Object.keys(s.ranks).forEach((k) => { if (k < 7) add(s.ranks[k], `${E.RANKS[k]}: Scoutmaster conference and board of review${late(k)}`, k <= 4 ? 'early' : 'rank'); });
     if (o.r >= 4 && !st.porStart) add(t, `Ask for a position of responsibility: ${E.RANKS[o.r + 1]} needs ${E.RULES[o.r + 1].tenure} months in one`, 'rank');
     if (st.project < 3) {
-      const ps = o.r >= 6 ? t : o.lifeDate;
-      if (st.project < 2) add(ps, 'Eagle project: choose the idea and write the proposal for approval', 'project');
-      add(o.projectEnd, 'Eagle project done; write the project report', 'project');
+      if (st.project < 2) add(s.projStart, E.growing(o) && o.r >= 6 ? 'Eagle project: start looking for an idea you care about' : 'Eagle project: choose the idea and write the proposal for approval', 'project');
+      add(s.projEnd, 'Eagle project done; write the project report', 'project');
     }
-    if (o.lifeTenureEnd > t) add(o.lifeTenureEnd, '6 months as Life done', 'rank');
-    add(o.ready, 'All requirements done: Eagle application, references and Scoutmaster conference', 'rank');
-    add(o.eagle, 'Eagle board of review (about 2 weeks after the paperwork)', 'rank');
-    // Spread the work evenly out to the goal: every step moves later by the same proportion, never earlier
-    const p = paceInfo(cur);
-    if (p && p.factor > 1) ev.forEach((e) => { if (['badge', 'rank', 'project'].includes(e.kind) && !e.text.startsWith('Ask for')) e.d = new Date(+t + (e.d - t) * p.factor); });
-    // Summer break (this scout's troop): no Scoutmaster conferences or boards of review then; they move to the first weeks after
-    const brk = st.summer === 'jul' ? [6] : st.summer === 'julaug' ? [6, 7] : [];
-    if (brk.length) ev.forEach((e) => {
-      if (!/board of review/.test(e.text) || !brk.includes(e.d.getMonth())) return;
-      e.d = new Date(e.d.getFullYear(), brk[brk.length - 1] + 1, 7); e.text += ' (after the summer break)';
-    });
-    if (cur.bm && cur.bm > t) add(cur.bm, `Average Eagle age (${E.NORM()})`, 'goal');
+    if (s.lifeEnd > t) add(s.lifeEnd, '6 months as Life done', 'rank');
+    add(s.ready, 'All requirements done: Eagle application, references and Scoutmaster conference', 'rank');
+    add(s.goal, `Eagle board of review (about 2 weeks after the paperwork)${late(7)}`, 'rank');
+    // Summer camp, each summer before the goal: when to sign up (a date for the calendar), and the week itself
+    for (let y = E.campYear(t), first = y; new Date(y, 6, 1) < Math.min(s.ready, cur.dl); y++) {
+      const picks = y === first ? E.campPicks(o.r) : [], open = new Date(y - 1, 11, 1), next = new Date(t.getFullYear(), t.getMonth() + 1, 1);
+      const sign = open > t ? open : next; // sign-up runs December to March; already open: remind at the next month
+      if (sign < new Date(y, 3, 1)) add(sign, `Summer camp ${y}: check sign-up (December to March)`, 'camp');
+      if (new Date(y, 6, 1) > t) add(new Date(y, 6, 1), `Summer camp (June to August)${picks.length ? ': good for ' + picks.join(', ') : ''}`, 'campweek');
+    }
+    if (cur.bm && cur.bm > t && !E.growing(cur.o)) add(cur.bm, `Average Eagle age (${E.NORM()})`, 'goal');
     const lastDay = new Date(+cur.dl - DAY);
     add(lastDay, 'Last day to finish everything except the board of review (the day before the 18th birthday)', 'deadline');
     return ev.sort((a, b) => a.d - b.d || (a.kind === 'deadline') - (b.kind === 'deadline'));
   }
 
+  // The plan on paper must fit one page: no sign-up reminders, and camp goes under a summer month that is already listed
+  function paperEvents() {
+    const ev = (events() || []).filter((e) => e.kind !== 'camp');
+    ev.filter((e) => e.kind === 'campweek').forEach((c) => {
+      const y = c.d.getFullYear(), m = [6, 5, 7].find((k) => ev.some((e) => e !== c && e.d.getFullYear() === y && e.d.getMonth() === k));
+      if (m !== undefined && m !== 6) c.d = new Date(y, m, 1);
+    });
+    return ev.sort((a, b) => a.d - b.d);
+  }
   // Shown above the plan and on the printout
   function planNote() {
     const p = paceInfo(); if (!p) return '';
-    return `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong> Missed a date? That's normal: update Your Data and the plan resets from today.</p>`;
+    const some = E.current().c.towardEagle < 21 ? ' <strong>Badge months are a guide:</strong> a badge can start only when a counselor offers it. If one you need is offered sooner, take it.' : '';
+    return `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong>${E.growing(E.current().o) ? ' A guide, not a deadline: update Your Data any time and the plan resets from today.' : " Missed a date? That's normal: update Your Data and the plan resets from today."}${some}</p>`;
   }
   // The menu shows what the plan really uses: a choice that can no longer be met (its date is earlier than
   // the fastest possible Eagle) is greyed out as "too late", and the plan then runs on Fastest.
   function syncPace(sel, cur) {
     const F = cur.o && cur.o.eagle;
-    const reachable = (m) => { const p = paceInfo(Object.assign({}, cur, { state: Object.assign({}, cur.state, { pace: m }) })); return p && p.goal > F; };
+    const reachable = (m) => { const p = rawPace(Object.assign({}, cur, { state: Object.assign({}, cur.state, { pace: m }) })); return p && p.goal > F; };
     const names = { goal: 'My goal (target date, or age 16½)', avg: `Average Eagle age (${E.NORM ? E.NORM() : '17.2'})`, fast: 'Fastest possible' };
     let any = false;
     ['goal', 'avg'].forEach((m) => { const opt = sel.querySelector(`option[value=${m}]`), ok = reachable(m); any = any || ok; opt.disabled = !ok; opt.textContent = names[m] + (ok ? '' : ': too late'); });
@@ -307,6 +369,17 @@
   function planHtml(ev) {
     ev = ev || events();
     if (!ev) return '';
+    // Under 15½: the next 12 months in detail, then only the milestones. A month list years ahead helps nobody.
+    let later = '';
+    if (E.growing(E.current().o)) {
+      const end = E.addMonths(E.today(), 12), far = ev.filter((e) => e.d > end), badges = far.filter((e) => e.text.startsWith('Finish ')).length;
+      ev = ev.filter((e) => e.d <= end);
+      const my = (d) => d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const li = far.filter((e) => ['early', 'rank', 'deadline'].includes(e.kind) && /^(Tenderfoot|Second|First|Star|Life|Eagle|Last day)/.test(e.text))
+        .map((e) => (e.kind === 'deadline' ? `Everything but the board of review is done before 18 (${my(e.d)})` : `<strong>${esc(e.text.split(/:| board/)[0])}</strong>: around ${my(e.d)}`));
+      if (badges) li.unshift(`${badges} more merit badges, a few at a time`);
+      if (li.length) later = `<div class="plan-month"><h3>Later, at your own pace</h3><ul class="small">${li.map((t) => `<li>${t}</li>`).join('')}</ul></div>`;
+    }
     const months = new Map();
     ev.forEach((e) => {
       const k = e.d.getFullYear() * 12 + e.d.getMonth();
@@ -325,32 +398,32 @@
         if (el) rest.push(el === 1 ? 'an elective badge' : `${el} elective badges`);
         return rest.join('; ');
       };
-      if (starts.length) li.push(`<strong>Start:</strong> ${names(starts, 6)}`);
+      if (starts.length) li.push(`<strong>Sign up and start:</strong> ${names(starts, 6)}`);
       if (ends.length) li.push(`<strong>Finish:</strong> ${names(ends, 7)}`);
       // A small rank badge where a rank is reached, to spot each rank's date at a glance
       const rankIcon = (t) => { const m = /^(Tenderfoot|Second Class|First Class|Star|Life): Scoutmaster|^(Eagle) board of review/.exec(t); const n = m && (m[1] || m[2]); return n ? `<img class="plan-rank" src="img/ranks/${n.toLowerCase().replace(' ', '-')}.svg" width="18" height="18" alt="">` : ''; };
-      rest.forEach((e) => li.push(`${rankIcon(e.text)}${e.kind === 'deadline' ? '<strong class="text-danger">' : (e.kind === 'rank' || e.kind === 'early') ? '<strong>' : ''}${esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' || e.kind === 'early' ? '</strong>' : ''} <span class="text-body-secondary${e.kind === 'deadline' ? ' no-print' : ''}">(${E.fmt(e.d)})</span>`));
+      rest.forEach((e) => li.push(`${rankIcon(e.text)}${e.kind === 'deadline' ? '<strong class="text-danger">' : (e.kind === 'rank' || e.kind === 'early') ? '<strong>' : ''}${e.kind === 'camp' || e.kind === 'campweek' ? '<span class="plan-camp">⛺ ' + esc(e.text) + '</span>' : esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' || e.kind === 'early' ? '</strong>' : ''} ${e.kind === 'camp' || e.kind === 'campweek' ? '' : `<span class="text-body-secondary${e.kind === 'deadline' ? ' no-print' : ''}">(${E.fmt(e.d)})</span>`}`));
       const label = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       return `<div class="plan-month${items.some((e) => e.kind === 'deadline') ? ' deadline' : ''}"><h3>${label}</h3><ul class="small">${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
-    }).join('');
+    }).join('') + later;
   }
 
   // ---------- Calendar file (.ics), all-day events ----------
   function ics() {
-    const ev = events();
-    if (!ev) return;
+    const ev = (events() || []).filter((e) => e.kind !== 'campweek'); // the troop knows the real camp dates
+    if (!ev.length) return;
     const d8 = (d) => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
     const icsEsc = (s) => s.replace(/[\\;,]/g, (c) => '\\' + c);
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Eagle Scout Calculator//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Eagle plan'];
     // Say which pace the dates follow (goal date or fastest), as the plan on the page does
     const p = paceInfo();
-    const desc = `From the Eagle Scout Calculator plan (an estimate), paced toward ${p ? p.label : 'the fastest path'}.`;
+    const desc = `From the Eagle Scout Calculator plan (an estimate), paced toward ${p ? p.label : 'the fastest path'}.`, ask = ' Merit badges depend on counselors, who are volunteers: ask early when this one is offered, and sign up then.';
     ev.forEach((e, i) => {
       const next = new Date(+e.d + DAY);
       lines.push('BEGIN:VEVENT', `UID:eagle-${stamp}-${i}@eaglescoutcalculator`, `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${d8(e.d)}`, `DTEND;VALUE=DATE:${d8(next)}`, `SUMMARY:${icsEsc('Eagle: ' + e.text)}`,
-        `DESCRIPTION:${icsEsc(desc)}`, 'END:VEVENT');
+        `DESCRIPTION:${icsEsc(desc + (e.kind === 'badge' && e.text.startsWith('Start ') ? ask : ''))}`, 'END:VEVENT');
     });
     lines.push('END:VCALENDAR');
     download('eagle-plan.ics', lines.join('\r\n'), 'text/calendar');
@@ -365,5 +438,5 @@
   });
   document.addEventListener('eagle:render', renderPlan);
   document.addEventListener('eagle:render', updateTransferCard);
-  window.EagleExtras = { clean, events, openLink, toB64, planHtml, familyMessage, paceInfo, planNote, setPace: (m) => E.setField('pace', m) };
+  window.EagleExtras = { clean, events, paperEvents, openLink, toB64, planHtml, familyMessage, paceInfo, schedule, planNote, setPace: (m) => E.setField('pace', m) };
 })();

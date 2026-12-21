@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How it works – Eagle Scout Calculator</title>
-  <meta name="description" content="How to use the Eagle Scout Calculator: enter your scout in two minutes, then read what is left for Eagle, the earliest Eagle date and a month-by-month plan.">
+  <meta name="description" content="How to use the Eagle Scout Calculator, a teaching and planning tool for all scouts: enter your scout in two minutes, then read what to learn and do next, what is left for Eagle and a month-by-month plan.">
   <link rel="canonical" href="https://genesis55.github.io/eagle/how.html">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
@@ -13,19 +13,21 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=199" rel="stylesheet">
+  <link href="css/style.css?v=224" rel="stylesheet">
 </head>
 <body>
+  <nav class="backbar" aria-label="Page"><div class="container"><a class="back" href="./">← Back to the calculator</a></div></nav>
   <header class="hero text-white">
     <div class="container py-3 py-md-4">
-      <a href="./" class="small text-white opacity-75">← Back to the calculator</a>
-      <h1 class="h3 mb-1 mt-2 d-flex align-items-center gap-2"><img src="img/logo.svg" class="site-logo sm" width="40" height="40" alt="">How it works</h1>
+      <h1 class="h3 mb-1 d-flex align-items-center gap-2"><img src="img/logo.svg" class="site-logo sm" width="40" height="40" alt="">How it works</h1>
       <p class="mb-0 small opacity-75">Two minutes to set up. Everything stays in your browser.</p>
     </div>
   </header>
   <main class="container my-4 legal">
     <details class="card mb-3 how-sec" open><summary class="card-body h5 mb-0">What it does</summary><div class="card-body pt-0">
-      <p>The calculator answers three questions for a Scouts BSA scout: <strong>what is left for Eagle</strong>, <strong>the earliest date Eagle is possible</strong>, and <strong>whether there is enough time before the 18th birthday</strong>. It follows the 2026 rules: 21 merit badges (13 Eagle-required), time in rank, a position of responsibility and the Eagle project.</p>
+      <p>This is a <strong>teaching and planning tool for all scouts</strong> in Scouts BSA, whether or not Eagle is the goal yet, and for the parents and leaders who help them. It answers three questions: <strong>what to learn and do next</strong>, <strong>what is left for Eagle</strong>, and <strong>whether there is enough time before the 18th birthday</strong>. It follows the 2026 rules: 21 merit badges (13 Eagle-required), time in rank, a position of responsibility and the Eagle project.</p>
+      <p><strong>Younger scouts: there is no rush.</strong> Leading a troop, for example as Senior Patrol Leader, takes maturity that comes with age and practice. The early years are for camping, learning skills, helping a patrol and having fun, so the plan gives them time to grow into those jobs.</p>
+      <p class="mb-0"><strong>From about age 15½</strong>, when the time left starts to matter, it also shows the fastest date Eagle is possible. That is a check on time, not a target. It shows sooner if time is really short, or if you pick the Fastest pace.</p>
     </div></details>
     <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">1. Enter your scout (about 2 minutes)</summary><div class="card-body pt-0">
       <ol class="mb-0">
@@ -40,7 +42,7 @@
       <ul class="mb-0">
         <li><strong>What to do next</strong> (top of every tab): the few most useful steps, most urgent first.</li>
         <li><strong>Report Card:</strong> where the scout stands, in plain sentences. <strong>Print Eagle Scout Calculator Report</strong> makes a two-page report: the summary on page 1 and the plan on page 2. The QR code on page 1 opens the calculator; it does not hold the scout's data.</li>
-        <li><strong>On Track:</strong> the status and the earliest Eagle date, then the <strong>month-by-month plan</strong>: which badges to start and finish each month, and when each rank's Scoutmaster conference and board of review should happen (marked with the rank's badge). A button adds the key dates to your calendar. <strong>Estimate settings</strong> (badge times, badges worked on at once, average Eagle age) are folded below the plan; most people never need them.</li>
+        <li><strong>On Track:</strong> the status and the Eagle goal, then the <strong>month-by-month plan</strong>: which badges to start and finish each month, and when each rank's Scoutmaster conference and board of review should happen (marked with the rank's badge). A button adds the key dates to your calendar. <strong>Estimate settings</strong> (badge times, badges worked on at once, average Eagle age) are folded below the plan; most people never need them.</li>
         <li><strong>Path Graph:</strong> ranks and badges over time compared with a typical scout.</li>
         <li><strong>Rank Facts:</strong> what the next rank needs, the rank timeline and the official rules in brief.</li>
       </ul>
@@ -48,12 +50,23 @@
     <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">3. Set the plan for this scout</summary><div class="card-body pt-0">
       <ul class="mb-0">
         <li><strong>Pace:</strong> <em>My goal</em> (the target Eagle date, or age 16½), <em>Average Eagle age</em> (17.2), or <em>Fastest possible</em>. A pace that can no longer be met is greyed out and the plan uses Fastest; set a new target Eagle date to plan for a later date.</li>
-        <li><strong>Fastest is not always best.</strong> The fastest date is only the minimum the rules allow. Eagle is meant to show solid leadership: leading the patrol, teaching younger scouts and running a real project. That comes with maturity, and rushing through at a young age often leaves less of it. For younger scouts the calculator leads with the plan's goal and shows the fastest date only from about age 15½, when time is tight, or on the Fastest pace.</li>
+        <li><strong>Speed is not the goal.</strong> The goal is to learn Scout skills, live the Scout Oath and Law, grow as a leader and have fun outdoors. Eagle comes from doing those well. Until about age 15½ the calculator leaves out the velocity score, "behind" labels and earliest dates, and suggests what to learn and do next. It shows them from 15½ on, sooner if time is really short, or if you pick the Fastest pace. The fastest date is a realistic minimum: the waiting times the rules set, with about 4 months per early rank.</li>
+        <li><strong>One set of dates:</strong> Rank Facts, both graphs, the month-by-month plan, the Report Card, the printed report and the calendar all show the same planned dates. The graphs and the plan aim for 6 badges by Star, 11 by Life and 21 by Eagle. The fastest possible date, when shown, is in small print. Planned dates are worked out fresh from Your Data each time, so a link or saved file carries what you entered plus your pace, summer break and badge order, and the other device shows the same dates that day. One exception: if you changed the average Eagle age from 17.2, set it on the other device too.</li>
         <li><strong>Summer break:</strong> None, July, or July and August. If the troop holds no boards of review then, those dates move to early in the next month. Time in rank, positions and merit badges keep counting through the summer.</li>
         <li><strong>Badge order:</strong> the ↑ ↓ order on Your Data. On the Fastest pace, or when time is short, the long tracking badges start first so nothing runs late.</li>
-        <li>Tenderfoot to First Class are planned at a quick pace, since most troops aim for First Class in the first year. Later ranks spread out to the goal.</li>
+        <li>Tenderfoot, Second Class and First Class are planned at <strong>about 4 months each</strong>, on every pace, Fastest included. The rules set no waiting time for them, but they need campouts (2 nights for Second Class, 3 for First Class) and practiced skills, and most troops camp about once a month. That puts First Class about a year after joining, the goal many troops use. Later ranks spread out to the goal.</li>
       </ul>
       <p class="mb-0 mt-2">These settings are saved with the scout and travel in saved files and links.</p>
+    </div></details>
+    <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">Merit badges depend on counselors</summary><div class="card-body pt-0">
+      <p>Every merit badge is earned with a <strong>merit badge counselor</strong>. Counselors are volunteers, and some troops offer a badge only once a year. Scouts and parents do not control that timing, so it affects every date in the calculator.</p>
+      <ul class="mb-0">
+        <li><strong>Sign up when it is offered.</strong> A big part of Scouting is taking a badge when it comes around, even if it is not next on your list. Any order counts.</li>
+        <li><strong>Go to summer camp.</strong> It is one of the most fun weeks in Scouting, and the time when the most counselors are in one place. Check sign-up from December to March, before the summer, and pick classes early. Take a few badges and leave time for the lake. New scouts: many camps have a first-year program. A badge left partly done stays good until the 18th birthday. <a href="requirements.html#summer-camp">More about summer camp</a>.</li>
+        <li><strong>Ask early.</strong> Ask the Scoutmaster what will be offered this year, and for the council's counselor list if nobody in the troop offers a badge. Merit badge days are good chances too.</li>
+        <li><strong>Tell the plan.</strong> The calculator does not know when counselors are available. Move a badge up with ↑ when you hear a date.</li>
+        <li><strong>Read the fastest date with care.</strong> It assumes a counselor is ready for every badge. Waiting for one makes it later, and that is normal.</li>
+      </ul>
     </div></details>
     <details class="card mb-3 how-sec"><summary class="card-body h5 mb-0">How the dates are worked out</summary><div class="card-body pt-0">
       <p>Ranks and merit badges happen at the same time, so the slower of the two sets the date. The calculator assumes no breaks: badges keep moving and each rank comes as soon as its minimum time allows. Everything except the board of review must be done <strong>before the 18th birthday</strong>; the board can follow up to 24 months later.</p>
