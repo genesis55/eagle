@@ -291,17 +291,18 @@
   // The camp still ahead (or going on now): June to August
   const campYear = (t) => t.getFullYear() + (t.getMonth() > 7 ? 1 : 0);
   function campPicks(r) { // badges still needed that many camps offer; Emergency Preparedness needs First Aid first, Lifesaving needs Swimming
-    const slot = (n) => BADGES.find(([, ns]) => ns.includes(n))[0], got = (n) => (state.eagleMB[slot(n)] || {}).name === n;
+    const slot = (n) => BADGES.find(([, ns]) => ns.includes(n))[0], got = (n) => (state.eagleMB[slot(n)] || {}).name === n || (state.electives || []).includes(n);
     const needs = { 'Emergency Preparedness': 'First Aid', Lifesaving: 'Swimming' };
-    return CAMP_BADGES.filter((n) => !state.eagleMB[slot(n)] && (!needs[n] || got(needs[n]))).slice(0, r < 4 ? 2 : 3);
+    // Swimming is worth taking even when Hiking or Cycling already fills its place: it still counts as an elective
+    return CAMP_BADGES.filter((n) => (n === 'Swimming' ? !got(n) : !state.eagleMB[slot(n)]) && (!needs[n] || got(needs[n]))).slice(0, r < 4 ? 2 : 3);
   }
   function campStep(r, dl, t = today()) {
     const m = t.getMonth(), y = campYear(t);
     if (dl && dl <= new Date(y, 6, 1)) return ''; // turns 18 before that summer
     const when = m === 11 || m < 3 ? 'check sign-up now. December to March is the time to ask which camp the troop is going to and save a place.' : m < 5 ? 'not signed up yet? Ask the Scoutmaster now. Then pick badge classes and start any work due before camp.'
       : m < 8 ? 'go for the fun, and leave time for the lake and the trail. Bring home the paperwork for any badge partly done.' : 'finish any badge you started at camp, and save the dates for next summer.';
-    const picks = m > 7 && m < 11 ? [] : campPicks(r), or = picks.map(mbLink);
-    return `<strong><a href="${CAMP_LINK}">Summer camp</a> ${y}:</strong> ${when}${r < 4 && !(m > 7 && m < 11) ? ' Many camps have a first-year program for early rank skills.' : ''}${or.length ? ` Good badge${or.length > 1 ? 's' : ''} to ask for: ${or.length > 1 ? or.slice(0, -1).join(', ') + ' or ' + or[or.length - 1] : or[0]}.` : ''}`;
+    const picks = m > 7 && m < 11 ? [] : campPicks(r), swim = picks[0] === 'Swimming', or = picks.slice(swim ? 1 : 0).map(mbLink);
+    return `<strong><a href="${CAMP_LINK}">Summer camp</a> ${y}:</strong> ${when}${r < 4 && !(m > 7 && m < 11) ? ' Many camps have a first-year program for early rank skills.' : ''}${swim ? ` <strong>Take ${mbLink('Swimming')} first</strong> and get it out of the way; Lifesaving needs it too.` : ''}${or.length ? ` ${swim ? 'Also good:' : `Good badge${or.length > 1 ? 's' : ''} to ask for:`} ${or.length > 1 ? or.slice(0, -1).join(', ') + ' or ' + or[or.length - 1] : or[0]}.` : ''}`;
   }
   // What a scout below First Class can do this month, by current rank.
   const START_STEPS = {
@@ -1531,20 +1532,26 @@
     const otherDates = [];
     for (let i = 1; i <= n; i++) otherDates.push(new Date(+start + (t - start) * i / (n + 1)));
     const all = embDates.concat(otherDates).sort((a, b) => a - b);
-    const step = (arr) => [{ x: +xmin, y: 0 }].concat(arr.map((d, i) => ({ x: +d, y: i + 1 }))).concat(arr.length ? [{ x: +t, y: arr.length }] : []);
+    const step = (arr) => [{ x: +xmin, y: 0 }].concat(arr.map((d, i) => ({ x: Math.max(+xmin, +d), y: i + 1 }))).concat(arr.length ? [{ x: +t, y: arr.length }] : []);
     const hline = (y) => [{ x: +xmin, y }, { x: +xmax, y }];
     // The same badges, in the same months, as the month-by-month plan
-    const projMB = c.towardEagle < 21 && r < 7 ? [{ x: +t, y: c.total }].concat(sched ? sched.badges.map((b) => +b.end).sort((a, b) => a - b).map((x, i) => ({ x, y: c.total + i + 1 })) : [], [{ x: planEagle, y: Math.max(21, c.total) }]) : [];
+    // Badges are only ever added. Extra electives don't stand in for Eagle-required ones, so the end is today's total plus what Eagle still needs.
+    const planUp = (from, to, ends) => [{ x: +t, y: from }].concat(ends.map((b) => +b.end).sort((a, b) => a - b).map((x, k) => ({ x, y: from + k + 1 })), [{ x: +planEagle, y: Math.max(to, from + ends.length) }]);
+    const needMB = c.towardEagle < 21 && r < 7, planBadges = sched ? sched.badges : [];
+    const projMB = needMB ? planUp(c.total, c.total + 21 - c.towardEagle, planBadges) : [];
+    const projEmb = needMB && c.emb < 13 ? planUp(c.emb, 13, planBadges.filter((b) => b.name !== 'Elective')) : [];
 
     const mbDone = badgesDone(c, r, t);
-    $('#mb-left').textContent = mbDone ? mbDone.left : 'Badges so far (undated ones are estimated) and the plan to 21: 13 Eagle-required plus 8 more.';
+    $('#mb-left').textContent = mbDone ? mbDone.left : c.total >= 21 && needMB ? `${c.total} badges earned. Eagle still needs ${21 - c.towardEagle} more${c.emb < 13 ? `: all 13 Eagle-required ones count, and ${c.emb} are done` : ''}. The dashed lines show the plan.`
+      : 'Badges so far (undated ones are estimated) and, dashed, the plan to 21: 13 Eagle-required plus 8 more.';
     upsert('mbChart', {
       type: 'line',
       data: {
         datasets: [
           { label: 'All badges earned', data: step(all), stepped: true, borderColor: '#12355b', backgroundColor: '#12355b', borderWidth: 2.5, pointRadius: 0 },
           { label: 'Eagle-required', data: step(embDates), stepped: true, borderColor: '#d4a017', backgroundColor: '#d4a017', borderWidth: 2, pointRadius: 0 },
-          ...(projMB.length ? [{ label: planLabel, data: projMB, borderColor: planCol, backgroundColor: planCol, borderDash: [6, 4], pointRadius: 2 }] : []), // no plan line once the badges are done
+          ...(projMB.length ? [{ label: planLabel, data: projMB, stepped: !!sched, borderColor: planCol, backgroundColor: planCol, borderDash: [6, 4], pointRadius: 2 }] : []), // no plan line once the badges are done
+          ...(projEmb.length ? [{ label: 'Eagle-required (plan)', data: projEmb, stepped: !!sched, borderColor: '#d4a017', backgroundColor: '#d4a017', borderWidth: 2, borderDash: [6, 4], pointRadius: 2 }] : []),
         ],
       },
       options: {
@@ -1555,10 +1562,12 @@
           vlines: { lines: vlines() },
           title: { display: !!mbDone, text: mbDone ? mbDone.title : '', color: '#146c43', font: { size: 16, weight: 'bold' }, padding: { top: 2, bottom: 6 } },
           hlines: { lines: [{ y: 6, label: 'Star: 6' }, { y: 11, label: 'Life: 11' }, { y: 21, label: 'Eagle: 21', strong: true }] },
+          legend: { labels: { filter: (l) => l.text !== 'Eagle-required (plan)' } }, // same gold as Eagle-required; dashed says plan
           // today's counts, written at the Today line
           nowLabels: { points: [
             { x: +t, y: all.length, text: `${all.length} badges`, color: '#12355b' },
             { x: +t, y: embDates.length, text: `${embDates.length} Eagle-required`, color: '#9a7300' },
+            ...[[projMB, '#146c43'], [projEmb, '#9a7300']].filter(([p]) => p.length).map(([p, color]) => ({ x: p[p.length - 1].x, y: p[p.length - 1].y, text: String(p[p.length - 1].y), color })), // where the plan ends
           ] },
           // one line per series (the step lines have two points at today)
           tooltip: { filter: (it, i, arr) => arr.findIndex((o) => o.datasetIndex === it.datasetIndex) === i },

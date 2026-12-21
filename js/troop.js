@@ -296,7 +296,7 @@
     $$('#t-head [data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el, { trigger: 'hover focus', container: 'body' }));
     $('#t-body').innerHTML = view.slice(page * size, page * size + size).map((s, j) => {
       const idx = page * size + j, stale = daysAgo(s.last) >= 90;
-      return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
+      return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a><div class="t-patrol">${esc(s.patrol)}</div></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
         <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
         <td title="${s.total} earned">${s.toward}/21${s.extra ? `<div class="small text-success">+${s.extra} extra</div>` : ''}</td><td>${s.eagleCount}/13</td><td>${s.inactive ? '–' : s.eagleVel != null ? E.velTxt(s.eagleVel) + (s.velVsDl ? ' vs 18' : '') : 'past 18'}</td>
         <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
