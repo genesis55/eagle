@@ -180,9 +180,46 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       S.forEach((s) => { s.name = 'Longlastname de la Example, Christopher'; s.patrol = 'TroopGuides'; s.status = { ...s.status, label: 'Behind average age, OK for 18' }; s.velVsDl = true; s.extra = 11; });
       const redraw = () => fd.getElementById('t-size').dispatchEvent(new w.Event('input')), hidden = ['troop-view', 'troop-body'].map((id) => [fd.getElementById(id), fd.getElementById(id).hidden]);
       hidden.forEach(([el]) => { el.hidden = false; }); redraw(); const wide = [];
-      for (const px of [600, 744, 768, 820, 1024, 1180, 1366]) { frame.style.width = px + 'px'; await wait(50); const over = box.scrollWidth - box.clientWidth; if (over > 0 || !box.clientWidth) wide.push(`${px}: ${over}`); }
+      const table = fd.querySelector('.roster');
+      for (const [px, gap] of [600, 744, 768, 820, 1024, 1180, 1366].flatMap((p) => [[p, ''], [p, '.03em']])) { frame.style.width = px + 'px'; table.style.letterSpacing = gap; // also with wider lettering, as on other systems
+        await wait(50); const over = box.scrollWidth - box.clientWidth; if (over > 0 || !box.clientWidth) wide.push(`${px}${gap}: ${over}`); }
+      table.style.letterSpacing = '';
       check('Troop list fits tablets with Status showing', !wide.length && /Behind average/.test(fd.getElementById('t-body').textContent), wide.join(', '));
       S.forEach((s, i) => { [s.name, s.patrol, s.status, s.velVsDl, s.extra] = keep[i]; }); frame.style.width = old; hidden.forEach(([el, h]) => { el.hidden = h; }); redraw(); }
+    { // Camp stats, made-up scouts: camp week July 5 to 9, 2026
+      const C = w.EagleCamp, fd = frame.contentDocument, mk = (bd, ranks, dated, partial) => ({ dated, partial, state: { birthday: bd, rankDates: ranks, eagleMB: {} } });
+      const L = [mk('2014-07-08', { 1: '2026-02-01', 2: '2026-07-09' }, { Swimming: '2026-07-09', 'First Aid': '2026-07-05' }, [{ name: 'Camping', start: '2026-07-06' }, { name: 'Chess', start: '2026-01-06' }]),
+        mk('2013-01-01', { 1: '2025-02-01', 4: '2026-01-01' }, { Swimming: '2026-07-09', Cooking: '2026-08-20' }), mk('2010-01-01', { 5: '2026-01-01' }, { Lifesaving: '2026-07-09', Swimming: '2026-07-08', Communication: '2026-03-01' })];
+      const a = C.stats(L, { by: 'age', year: '', when: 'camp' }), r = C.stats(L, { by: 'rank', year: '2026', when: 'camp' }), b = C.stats(L, { by: 'both', year: '', when: 'summer' });
+      check('Camp stats: finds the camp week and leaves out other dates', a.items.length === 5 && a.weeks[2026].from.getDate() === 5 && a.weeks[2026].to.getDate() === 9 && a.scouts === 3 && a.order[0] === 'Swimming', a.items.length);
+      check('Camp stats: age on the day, birthday during camp included', a.rows.Swimming.n[12] === 1 && a.rows['First Aid'].n[11] === 1 && a.rows.Swimming.n[13] === 1 && a.rows.Swimming.n[16] === 1, JSON.stringify(a.rows));
+      check('Camp stats: rank going into that day', r.rows.Swimming.n[1] === 1 && r.rows.Swimming.n[4] === 1 && r.rows.Lifesaving.n[5] === 1, JSON.stringify(r.rows));
+      check('Camp stats: age and rank together, all summer', b.items.length === 6 && b.rows[13].n[4] === 2 && b.rows[12].n[1] === 1, JSON.stringify(b.rows));
+      check('Camp stats: badges started at camp and still open', a.open.Camping === 1 && !a.open.Chess, JSON.stringify(a.open));
+      C.render(L); C.show('camp'); const tb = fd.querySelector('.camp-tbl');
+      check('Camp stats page shows the table', tb && tb.tBodies[0].rows.length === 3 && fd.getElementById('t-list').hidden && /5 badges/.test(fd.getElementById('camp-body').textContent));
+      check('Camp stats cells are shaded, darkest readable', w.getComputedStyle(tb.querySelector('td.p5')).backgroundColor === 'rgb(31, 95, 160)' && w.getComputedStyle(tb.querySelector('td.p5')).color === 'rgb(255, 255, 255)' && !tb.querySelector('[style]'));
+      L.forEach((s, i) => { s.display = ['Ann Fake', 'Bo Fake', 'Cy <b>Fake'][i]; }); C.render(L); const cb = fd.getElementById('camp-body'), cell = fd.querySelector('.camp-tbl tbody .tot');
+      check('Camp stats: names on the number, not in the text', cell.dataset.names === 'Ann Fake (2026)\nBo Fake (2026)\nCy <b>Fake (2026)' && /Ann Fake/.test(cb.querySelector('.open-mb').dataset.names) && !/Fake/.test(cb.textContent), cell.dataset.names);
+      const tipOn = w.bootstrap.Tooltip.getInstance(cell); tipOn.show(); await wait(250); const shown = fd.querySelector('.names-tip');
+      check('Names show in the tooltip as plain text', shown && /Bo Fake/.test(shown.textContent) && !shown.querySelector('b'), shown && shown.textContent); C.render(L); await wait(250);
+      check('The tooltip goes away when the page changes', !fd.querySelector('.names-tip'));
+      C.show('list'); C.render(S);
+      { // Troop stats, made-up scouts
+        const TS = w.EagleTroopStats, tm = (age, rank, rd, mb, el, partial, patrol) => ({ age, patrol, total: mb.length + el.length, partial, turns18: age >= 18 ? new Date(2020, 0, 1) : new Date(2040, 0, 1), state: { rank, rankDates: rd, birthday: born(age), electives: el, eagleMB: Object.fromEntries(mb.map((n) => [E.BADGES.find((x) => x[1].includes(n))[0], { name: n }])) } });
+        const M = [tm(12, 2, { 1: '2025-01-01', 2: '2025-05-01' }, ['Swimming'], ['Archery'], [{ name: 'Cooking*', pct: 80 }], 'Hawks'), tm(13, 2, { 1: '2025-01-01', 2: '2025-07-01' }, [], ['Archery'], [{ name: 'Chess', pct: 10 }], 'Hawks'),
+          tm(15, 4, { 1: '2024-01-01', 2: '2024-09-01', 4: '2026-06-01' }, ['Swimming'], [], [], ''), tm(18, 7, { 7: '2026-01-01' }, [], [], [], 'Hawks')];
+        const q = TS.stats(M, new Date(2026, 11, 21));
+        check('Troop stats: counts, badges and ranks', q.now.length === 3 && q.badges === 4 && q.lastYear === 2 && q.moved === 1 && q.eagles === 1 && q.byRank[2] === 2 && q.variety === 2, JSON.stringify([q.now.length, q.badges, q.lastYear, q.moved, q.eagles]));
+        check('Troop stats: middle months between ranks, and none from too few scouts', Math.round(q.pace[0].months) === 6 && q.pace[1].months === null, JSON.stringify(q.pace));
+        check('Troop stats: badges needed, almost done, patrols', q.need.length === 12 && !q.need.some(([n]) => /Swimming/.test(n)) && q.close.join() === 'Cooking,1' && q.patrols.map((p) => p[0]).join() === 'Hawks,Unassigned', JSON.stringify([q.need.length, q.close]));
+        const tb2 = fd.getElementById('troop-body'), tv = fd.getElementById('troop-view'), was = [tb2.hidden, tv.hidden]; tb2.hidden = tv.hidden = false;
+        fd.getElementById('tv-stats').click(); const bad = fd.getElementById('ts-body');
+        check('Troop stats page draws its graphs, without names', Object.keys(TS.charts).length >= 4 && fd.querySelectorAll('.ts-step').length === 8 && !S.some((s) => bad.textContent.includes(s.display) || bad.textContent.includes(s.name)) && !/NaN|undefined/.test(bad.textContent) && S.some((s) => [...bad.querySelectorAll('.ts-step')].some((x) => (x.dataset.names || '').includes(s.display))), Object.keys(TS.charts).join());
+        fd.getElementById('tv-list').click(); [tb2.hidden, tv.hidden] = was; }
+      const el = T.parseLines(['12/18/2026', 'Troop 99 Individual Progress', 'Name:', 'Test, Lee', 'Rank:', 'Star', 'Date:', '02/01/25', 'Date of Birth:', '11/02/11', 'Next Rank: Life', 'Requirements Complete:', 'Swimming*', '07/05/24', 'Kayaking', '07/05/24', 'Advancement Summary', '2 Merit Badges (*Eagle Required)', 'Swimming*, Kayaking 12/18/2026'])[0];
+      check('Elective badge dates are read too', el && el.dated.Kayaking === '2024-07-05' && el.dated.Swimming === '2024-07-05', JSON.stringify(el && el.dated));
+      check('Report dates reach the camp stats', S.some((s) => Object.keys(s.dated || {}).length > 1), JSON.stringify(S.map((s) => Object.keys(s.dated || {}).length))); }
     const pl = (pos, left) => w.EagleTroop.parseLines(['12/18/2026', 'Troop 99 Individual Progress', 'Name:', 'Test, Pat', 'Rank:', 'First Class', 'Date:', '02/01/25', 'Date of Birth:', '11/02/12', 'Position:', pos, 'Next Rank: Eagle', 'Requirements Remaining:'].concat(left == null ? [] : [`Position of Responsibility (${left} days remaining)`], ['Advancement Summary', '0 Merit Badges (*Eagle Required)']))[0];
     let ps = pl('Scribe', 60);
     check('Position start estimated from days remaining (60 of 120 served: Oct 19, 2026)', ps && ps.state.porStart === '2026-10-19', ps && ps.state.porStart);
@@ -304,10 +341,12 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       E.viewScout(scout({ birthday: born(12), rank: 1, eagleMB: {}, otherMB: '0' }));
       const a = [11, 2, 6, 9, 4].map((m) => camp(m, 1));
       check('Summer camp advice follows the season', /2028.*check sign-up now/.test(a[0]) && /2027.*check sign-up now/.test(a[1]) && /2027.*not signed up yet/.test(a[4]) && /fun/.test(a[2]) && /2028.*finish any badge/.test(a[3]), a.join(' | '));
-      check('New scouts: first-year program, Swimming and First Aid', /first-year program.*Take Swimming first.*Also good: First Aid/.test(a[1]) && /Summer camp/.test(frame.contentDocument.getElementById('next-steps').textContent), a[1]);
+      check('New scouts: first-year program, Swimming and First Aid', /first-year program.*Swimming is a good first badge there.*Also good: First Aid/.test(a[1]) && /Summer camp/.test(frame.contentDocument.getElementById('next-steps').textContent), a[1]);
       const swimSlot = E.BADGES.find((b) => b[1].includes('Swimming'))[0];
       E.viewScout(scout({ birthday: born(12), rank: 1, eagleMB: { [swimSlot]: { name: 'Cycling', date: '' } } }));
-      check('Camp still says Swimming first when Cycling fills its place', /Take Swimming first/.test(camp(2, 1)), camp(2, 1));
+      E.viewScout(scout({ birthday: born(15), rank: 4, eagleMB: {} })); check('Swimming at camp is suggested to newer scouts only', !/Swimming/.test(camp(2, 4)), camp(2, 4));
+      E.viewScout(scout({ birthday: born(12), rank: 1, eagleMB: { [swimSlot]: { name: 'Cycling', date: '' } } }));
+      check('Camp does not push Swimming when Cycling fills its place', !/Swimming/.test(camp(2, 1)) && /First Aid/.test(camp(2, 1)), camp(2, 1));
       E.viewScout(scout({ birthday: born(14), rank: 5, eagleMB: { [E.BADGES.find((b) => b[1].includes('First Aid'))[0]]: { name: 'First Aid', date: '' }, [E.BADGES.find((b) => b[1].includes('Swimming'))[0]]: { name: 'Swimming', date: '' } } }));
       const b = camp(2, 5); check('Badges already earned are not suggested for camp', !/Swimming|First Aid/.test(b) && /Emergency Preparedness/.test(b), b);
       check('No camp advice for a summer after 18', camp(2, 5, new Date(2027, 5, 1)) === '');

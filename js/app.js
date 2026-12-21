@@ -293,8 +293,8 @@
   function campPicks(r) { // badges still needed that many camps offer; Emergency Preparedness needs First Aid first, Lifesaving needs Swimming
     const slot = (n) => BADGES.find(([, ns]) => ns.includes(n))[0], got = (n) => (state.eagleMB[slot(n)] || {}).name === n || (state.electives || []).includes(n);
     const needs = { 'Emergency Preparedness': 'First Aid', Lifesaving: 'Swimming' };
-    // Swimming is worth taking even when Hiking or Cycling already fills its place: it still counts as an elective
-    return CAMP_BADGES.filter((n) => (n === 'Swimming' ? !got(n) : !state.eagleMB[slot(n)]) && (!needs[n] || got(needs[n]))).slice(0, r < 4 ? 2 : 3);
+    // Swimming is suggested to newer scouts only, and not when Hiking or Cycling already fills its place
+    return CAMP_BADGES.filter((n) => (n !== 'Swimming' || r < 4) && !state.eagleMB[slot(n)] && !got(n) && (!needs[n] || got(needs[n]))).slice(0, r < 4 ? 2 : 3);
   }
   function campStep(r, dl, t = today()) {
     const m = t.getMonth(), y = campYear(t);
@@ -302,7 +302,7 @@
     const when = m === 11 || m < 3 ? 'check sign-up now. December to March is the time to ask which camp the troop is going to and save a place.' : m < 5 ? 'not signed up yet? Ask the Scoutmaster now. Then pick badge classes and start any work due before camp.'
       : m < 8 ? 'go for the fun, and leave time for the lake and the trail. Bring home the paperwork for any badge partly done.' : 'finish any badge you started at camp, and save the dates for next summer.';
     const picks = m > 7 && m < 11 ? [] : campPicks(r), swim = picks[0] === 'Swimming', or = picks.slice(swim ? 1 : 0).map(mbLink);
-    return `<strong><a href="${CAMP_LINK}">Summer camp</a> ${y}:</strong> ${when}${r < 4 && !(m > 7 && m < 11) ? ' Many camps have a first-year program for early rank skills.' : ''}${swim ? ` <strong>Take ${mbLink('Swimming')} first</strong> and get it out of the way; Lifesaving needs it too.` : ''}${or.length ? ` ${swim ? 'Also good:' : `Good badge${or.length > 1 ? 's' : ''} to ask for:`} ${or.length > 1 ? or.slice(0, -1).join(', ') + ' or ' + or[or.length - 1] : or[0]}.` : ''}`;
+    return `<strong><a href="${CAMP_LINK}">Summer camp</a> ${y}:</strong> ${when}${r < 4 && !(m > 7 && m < 11) ? ' Many camps have a first-year program for early rank skills.' : ''}${swim ? ` ${mbLink('Swimming')} is a good first badge there: the pool or lake and the staff are ready to go.` : ''}${or.length ? ` ${swim ? 'Also good:' : `Good badge${or.length > 1 ? 's' : ''} to ask for:`} ${or.length > 1 ? or.slice(0, -1).join(', ') + ' or ' + or[or.length - 1] : or[0]}.` : ''}`;
   }
   // What a scout below First Class can do this month, by current rank.
   const START_STEPS = {
@@ -1362,7 +1362,7 @@
   // Progress bars: a pale track to 100%, and the amount in words (inside a long bar, beside a short one)
   const barTextPlugin = {
     id: 'barText',
-    beforeDatasetsDraw(chart, _a, o) { if (!o || !o.texts) return; const { ctx, chartArea: a } = chart;
+    beforeDatasetsDraw(chart, _a, o) { if (!o || !o.texts || o.plain) return; const { ctx, chartArea: a } = chart;
       ctx.save(); ctx.fillStyle = '#e9ecef'; chart.getDatasetMeta(0).data.forEach((b) => ctx.fillRect(a.left, b.y - b.height / 2, a.right - a.left, b.height)); ctx.restore(); },
     afterDatasetsDraw(chart, _a, o) { if (!o || !o.texts) return; const { ctx, chartArea: a } = chart;
       ctx.save(); ctx.font = '600 12px system-ui, sans-serif'; ctx.textBaseline = 'middle';
@@ -1626,7 +1626,7 @@
   }
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {
-    RANKS, BADGES, CORE, RULES, migrate, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt, growing, campYear, campPicks, CAMP_BADGES, campStep,
+    RANKS, IMAGES, BADGES, CORE, RULES, migrate, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt, growing, campYear, campPicks, CAMP_BADGES, campStep,
     computeFor(s) {
       const own = state;
       state = Object.assign(blank(), migrate(JSON.parse(JSON.stringify(s))), { weights: own.weights, parallel: own.parallel });

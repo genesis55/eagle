@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=234" rel="stylesheet">
+  <link href="css/style.css?v=241" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -65,6 +65,22 @@
   <!-- TROOP MODE -->
   <div id="troop-view" class="container my-3" hidden>
     <div id="troop-body" class="mb-3" hidden>
+      <div class="btn-group mb-3" role="group" aria-label="Troop pages">
+        <button type="button" class="btn btn-sm btn-outline-primary active" id="tv-list" aria-pressed="true">Scouts</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="tv-stats" aria-pressed="false">Troop stats</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="tv-camp" aria-pressed="false">Camp stats</button>
+      </div>
+      <div id="t-stats" hidden><h2 class="h5">Troop stats</h2><div id="ts-body"></div></div>
+      <div id="t-camp" class="card" hidden><div class="card-body">
+        <h2 class="h5">Badges earned at summer camp</h2>
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3"><label class="form-label small mb-0" for="camp-by">Show</label><select class="form-select form-select-sm" id="camp-by"><option value="age">Badges by age</option><option value="rank">Badges by rank</option><option value="both">Age and rank together</option></select></div>
+          <div class="col-6 col-md-3"><label class="form-label small mb-0" for="camp-year">Summer</label><select class="form-select form-select-sm" id="camp-year"></select></div>
+          <div class="col-12 col-md-4"><label class="form-label small mb-0" for="camp-when">Dates</label><select class="form-select form-select-sm" id="camp-when"><option value="camp">Camp week only (best guess)</option><option value="summer">All of June to August</option></select></div>
+        </div>
+        <div id="camp-body"></div>
+      </div></div>
+      <div id="t-list">
       <div class="card mb-3"><div class="card-body" id="troop-summary"></div></div>
       <div class="card"><div class="card-body">
         <div class="row g-2 mb-2 align-items-end">
@@ -85,6 +101,7 @@
           <nav class="ms-auto"><ul class="pagination pagination-sm mb-0" id="t-pages"></ul></nav>
         </div>
       </div></div>
+      </div>
     </div>
     <div class="card mb-3"><div class="card-body">
       <h2 class="h5">Troop roster from a TroopMaster report</h2>
@@ -471,10 +488,12 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=234"></script>
-  <script src="js/troop.js?v=234"></script>
-  <script src="js/extras.js?v=234"></script>
-  <script src="js/pages.js?v=234"></script>
-  <script src="js/stats.js?v=234"></script>
+  <script src="js/app.js?v=241"></script>
+  <script src="js/troop.js?v=241"></script>
+  <script src="js/troopstats.js?v=241"></script>
+  <script src="js/camp.js?v=241"></script>
+  <script src="js/extras.js?v=241"></script>
+  <script src="js/pages.js?v=241"></script>
+  <script src="js/stats.js?v=241"></script>
 </body>
 </html>

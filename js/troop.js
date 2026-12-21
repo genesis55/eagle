@@ -71,7 +71,7 @@
   }
 
   function parseScout(L) {
-    const out = { fields: {}, rankDates: {}, reqDates: {}, earned: [], partial: [], dates: [], projectDone: false };
+    const out = { fields: {}, rankDates: {}, reqDates: {}, lineDates: {}, earned: [], partial: [], dates: [], projectDone: false };
     let i = 0;
     // Header label/value pairs (stop at Next Rank or the summary)
     for (; i < L.length; i++) {
@@ -100,6 +100,7 @@
         out.dates.push(d);
         if (/^Eagle Project$/i.test(s)) out.projectDone = true;
         const k = norm(s);
+        out.lineDates[k] = d; // electives too: matched to the earned list later
         if (BADGE_KEY[k]) out.reqDates[k] = d;
       }
     }
@@ -193,6 +194,8 @@
       patrol: f['Patrol:'] || '', position: f['Position:'] || '', age: +f['Age:'] || null,
       grade: estGrade(dob), dob, total, eagleCount: filled,
       last, partial: raw.partial.map((x) => ({ name: x.name, pct: x.pct, start: x.start ? E.iso(x.start) : '', last: x.last ? E.iso(x.last) : '' })),
+      // every earned badge the report gives a date for, electives included (for Camp stats)
+      dated: Object.fromEntries(raw.earned.map((b) => b.replace(/\s+\d{1,2}\/\d{1,2}\/\d{2,4}.*$/, '')).map((b) => [(BADGE_KEY[norm(b)] || {}).name || b.replace(/[*#]+/g, '').trim(), raw.lineDates[norm(b)]]).filter(([, d]) => d).map(([n, d]) => [n, E.iso(d)])),
       state,
     };
   }
@@ -366,6 +369,7 @@
     scouts = list.map(analyse);
     $('#troop-body').hidden = !scouts.length;
     page = 0; renderSummary(); applyFilters();
+    document.dispatchEvent(new CustomEvent('eagle:troop-loaded', { detail: scouts }));
   }
 
   document.addEventListener('eagle:norm', () => { if (scouts.length) { scouts.forEach(analyse); renderSummary(); applyFilters(); } });

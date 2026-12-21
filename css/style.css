@@ -353,4 +353,30 @@ html.page-open, html.page-open body { overflow: hidden; }
 @media (min-width: 701px) and (max-width: 991.98px) { /* upright: the patrol goes under the name, the estimated grade is left out */
   .roster th[data-k="patrol"], .roster td[data-label="Patrol"], .roster th[data-k="grade"], .roster td[data-label="Grade"] { display: none; }
   .roster .t-patrol { display: block; color: #6c757d; font-size: .75rem; }
+  .roster td, .roster th .text-nowrap { white-space: normal !important; } /* wider lettering wraps instead of pushing Status off */
 }
+/* Camp stats: one blue, darker = more */
+.camp-tbl { width: auto; min-width: 60%; }
+.camp-tbl th[scope="row"] { font-weight: 600; white-space: nowrap; }
+.camp-tbl td, .camp-tbl thead th:not(:first-child) { text-align: center; }
+.camp-tbl tbody td { min-width: 3rem; border: 2px solid #fff; color: #212529; }
+.camp-tbl tbody td.p1 { background: #deebf7; } .camp-tbl tbody td.p2 { background: #b8d3ec; } .camp-tbl tbody td.p3 { background: #85b1dc; }
+.camp-tbl tbody td.p4 { background: #3f7fbf; color: #fff; font-weight: 600; } .camp-tbl tbody td.p5 { background: #1f5fa0; color: #fff; font-weight: 600; }
+.camp-tbl tbody td.zero { color: #adb5bd; }
+.camp-tbl .tot { font-weight: 700; }
+@media (max-width: 991.98px) { .camp-tbl { font-size: .8rem; } .camp-tbl tbody td { min-width: 2.1rem; } .camp-tbl th[scope="row"] { white-space: normal; } .camp-tbl th, .camp-tbl td { padding-left: .15rem; padding-right: .15rem; } }
+/* Troop stats */
+.ts-tile { background: #fff; border-radius: .6rem; padding: .7rem .8rem; height: 100%; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.ts-big { font-size: 1.8rem; font-weight: 700; line-height: 1.1; color: var(--eagle-navy); }
+.ts-lab { font-size: .85rem; font-weight: 600; } .ts-sub { font-size: .78rem; color: #6c757d; }
+.ts-chart { position: relative; height: 240px; }
+.ts-trail { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .4rem; text-align: center; }
+.ts-step { display: flex; flex-direction: column; align-items: center; }
+.ts-col { height: 110px; width: 60%; max-width: 3.5rem; display: flex; align-items: flex-end; order: 1; }
+.ts-n { font-weight: 700; font-size: 1.1rem; order: 0; } .ts-step img, .ts-noimg { width: 40px; height: 40px; margin-top: .35rem; order: 2; } .ts-name { font-size: .78rem; line-height: 1.15; order: 3; }
+.ts-fill { width: 100%; background: #1f5fa0; border-radius: .3rem .3rem 0 0; min-height: 2px; }
+.ts-fill.v1 { height: 10%; } .ts-fill.v2 { height: 20%; } .ts-fill.v3 { height: 30%; } .ts-fill.v4 { height: 40%; } .ts-fill.v5 { height: 50%; } .ts-fill.v6 { height: 60%; } .ts-fill.v7 { height: 70%; } .ts-fill.v8 { height: 80%; } .ts-fill.v9 { height: 90%; } .ts-fill.v10 { height: 100%; }
+@media (max-width: 575px) { .ts-step img, .ts-noimg { width: 26px; height: 26px; } .ts-name { font-size: .62rem; } .ts-trail { gap: .15rem; } }
+/* Names behind a number */
+.names-tip .tooltip-inner { white-space: pre-line; text-align: left; max-width: 20rem; }
+[data-names] { cursor: help; } .open-mb { border-bottom: 1px dotted #6c757d; }
