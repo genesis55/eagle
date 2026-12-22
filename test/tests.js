@@ -333,6 +333,12 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       check('Scout key: settings saved under the old key move to the new one', moved[k1.key] && moved[k1.key].pace === 'avg' && !moved[plain]);
       if (before === null) w.localStorage.removeItem(P); else w.localStorage.setItem(P, before);
     }
+    { // Life tips and next steps follow the Eagle project stage
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument, got = {};
+      for (const p of [0, 2, 3]) { E.replaceState(Object.assign(E.current().state, { birthday: born(16.5), rank: 6, rankDates: { 6: iso(new Date(Date.now() - 60 * DAY)) }, project: p })); await wait(50);
+        got[p] = D.getElementById('rank-tips').textContent + ' | ' + D.getElementById('next-steps').textContent; }
+      check('Project stage: tips and next steps follow it', /Start the Eagle project proposal/.test(got[0]) && !/Start the Eagle project proposal/.test(got[2]) && /Carry out the approved project/.test(got[2]) && /Eagle project report/.test(got[3]), JSON.stringify(got).slice(0, 300));
+      E.replaceState(was); await wait(50); }
     // ---------- Imports that fail are noticed ----------
     { const got = [], st = () => frame.contentDocument.getElementById('ipr-status'), D = frame.contentDocument; D.addEventListener('eagle:troop-import', (e) => got.push(e.detail));
       const real = w.pdfjsLib, header = ['12/18/2026', 'Troop 99 Individual Progress'];

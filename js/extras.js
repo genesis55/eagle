@@ -325,6 +325,7 @@
     }
     if (s.lifeEnd > t) add(s.lifeEnd, '6 months as Life with a position of responsibility done', 'rank');
     add(s.ready, 'All requirements done: Eagle application, references and Scoutmaster conference', 'rank');
+    ev[ev.length - 1].after = 'Eagle completion age: ' + E.ageAt(s.ready).replace(/(\d+)y(?:(\d+)m)?/, (x, y, m) => y + ' yr' + (m ? ' ' + m + ' mo' : ''));
     add(s.goal, `Eagle board of review (about 2 weeks after the paperwork)${late(7)}`, 'rank');
     // Summer camp, each summer before the goal: when to sign up (a date for the calendar), and the week itself
     for (let y = E.campYear(t), first = y; new Date(y, 6, 1) < Math.min(s.ready, cur.dl); y++) {
@@ -419,7 +420,7 @@
       if (ends.length) li.push(`<strong>Finish:</strong> ${names(ends, 7)}`);
       // A small rank badge where a rank is reached, to spot each rank's date at a glance
       const rankIcon = (t) => { const m = /^(Tenderfoot|Second Class|First Class|Star|Life): Scoutmaster|^(Eagle) board of review/.exec(t); const n = m && (m[1] || m[2]); return n ? `<img class="plan-rank" src="img/ranks/${n.toLowerCase().replace(' ', '-')}.svg" width="18" height="18" alt="">` : ''; };
-      rest.forEach((e) => li.push(`${rankIcon(e.text)}${e.kind === 'deadline' ? '<strong class="text-danger">' : (e.kind === 'rank' || e.kind === 'early') ? '<strong>' : ''}${e.kind === 'camp' || e.kind === 'campweek' ? '<span class="plan-camp">⛺ ' + esc(e.text) + '</span>' : esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' || e.kind === 'early' ? '</strong>' : ''} ${e.kind === 'camp' || e.kind === 'campweek' ? '' : `<span class="text-body-secondary${e.kind === 'deadline' ? ' no-print' : ''}">(${E.fmt(e.d)})</span>`}`));
+      rest.forEach((e) => li.push(`${rankIcon(e.text)}${e.kind === 'deadline' ? '<strong class="text-danger">' : (e.kind === 'rank' || e.kind === 'early') ? '<strong>' : ''}${e.kind === 'camp' || e.kind === 'campweek' ? '<span class="plan-camp">⛺ ' + esc(e.text) + '</span>' : esc(e.text)}${e.kind === 'deadline' || e.kind === 'rank' || e.kind === 'early' ? '</strong>' : ''} ${e.kind === 'camp' || e.kind === 'campweek' ? '' : `<span class="text-body-secondary${e.kind === 'deadline' ? ' no-print' : ''}">(${E.fmt(e.d)})</span>`}${e.after ? ` <span class="plan-age"><img class="plan-age-ico" src="img/ranks/eagle.svg" alt="">${esc(e.after)}</span>` : ''}`));
       const label = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       return `<div class="plan-month${items.some((e) => e.kind === 'deadline') ? ' deadline' : ''}"><h3>${label}</h3><ul class="small">${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
     }).join('') + later;

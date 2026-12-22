@@ -382,9 +382,11 @@
     // Eagle project
     if (r >= 5 && state.project < 2) {
       const adv = startAdvice(o, PROJECT_DAYS[state.project]), by = adv.level === 'ok' ? adv.when : t;
-      if (grow) add(5, '<strong>Eagle project:</strong> keep an eye out for something your community needs and you care about. There is time to grow into leading it.');
+      if (grow && +state.project === 0) add(5, '<strong>Eagle project:</strong> keep an eye out for something your community needs and you care about. There is time to grow into leading it.');
       else add(by <= t ? 1 : 3, `${state.project === 0 ? 'Choose an Eagle project idea' : 'Get the Eagle project proposal approved'}${by <= t ? ' now' : by > addMonths(t, 12) ? ' when you are ready; there is plenty of time' : ` by ${fmt(by)}`}.${r === 5 ? ' You can plan it as Star; the project itself is done as Life.' : ''}`);
     }
+    else if (r >= 6 && +state.project === 2) add(2, '<strong>Eagle project:</strong> the proposal is approved, so carry it out with your team. Keep notes, photos and hours for the report.');
+    else if (r >= 6 && +state.project === 3) add(1, '<strong>Eagle project report:</strong> write it up and get it signed by the benefiting organization, your Scoutmaster and the troop committee.');
     const elec = Math.max(0, 8 - c.other);
     if (elec && r >= 4) add(6, `Earn ${elec} more elective badge${elec > 1 ? 's' : ''} (any badges not on the Eagle-required list).`);
     return out.sort((a, b) => a.pri - b.pri).slice(0, r >= 5 ? 6 : 5).map((x) => x.html);
@@ -1285,6 +1287,19 @@
     7: ['Congratulations, Eagle Scout! Eagle Palms reward extra badges and time after Eagle.'],
   };
 
+  // Life tips follow the Eagle project stage, so a scout with an approved proposal is not told to start one
+  const PROJECT_TIP = [
+    'Start the Eagle project proposal now; it needs approval before work begins.',
+    'Write up the proposal for your project idea and get it approved; work starts only after approval.',
+    'Carry out the approved project with your team; keep notes, photos and hours for the report.',
+    'Write the project report and get it signed by the benefiting organization, your Scoutmaster and the troop committee.',
+    'Project report signed off: next, the Eagle application, references and the Scoutmaster conference.',
+  ];
+  function lifeTips(r, o) {
+    if (r !== 6) return TIPS[r];
+    if (growing(o) && +state.project === 0) return ['Teach the skills you know to newer scouts.', 'Lead well in your position; that is what Life is for.', 'Watch for a project your community needs and you care about.'];
+    return [PROJECT_TIP[+state.project] || PROJECT_TIP[0]].concat(TIPS[6].slice(1));
+  }
   function renderFacts(r, c) {
     const t = today(), bd = parse(state.birthday), rd = (k) => parse(state.rankDates[k]);
     const o = onTrack();
@@ -1359,7 +1374,7 @@
     }).join('');
 
     // Tips
-    $('#rank-tips').innerHTML = ((r === 6 && growing(o) ? ['Teach the skills you know to newer scouts.', 'Lead well in your position; that is what Life is for.', 'Watch for a project your community needs and you care about.'] : TIPS[r]) || []).map((x) => `<li>${x}</li>`).join('');
+    $('#rank-tips').innerHTML = (lifeTips(r, o) || []).map((x) => `<li>${x}</li>`).join('');
 
     renderWhatIf();
   }
@@ -1730,7 +1745,7 @@
   }
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {
-    goalAge: () => avgAge, setGoalAge, movePrefs,
+    goalAge: () => avgAge, setGoalAge, movePrefs, ageAt,
     RANKS, IMAGES, BADGES, CORE, RULES, migrate, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt, growing, campYear, campPicks, CAMP_BADGES, campStep,
     computeFor(s) {
       const own = state;

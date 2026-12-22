@@ -434,3 +434,7 @@ body.simple-view #next-steps { font-size: 1rem; }
 .bd-link { text-decoration: none; border: 1px solid #f0ad00 !important; color: #0b3d91 !important; }
 .bd-link:hover { background: #fff3cd !important; }
 @media (prefers-reduced-motion: reduce) { .bd-arrow, .bd-flash { animation: none !important; } }
+/* Eagle completion age in the monthly plan: a small gold pill with the Eagle medal */
+.plan-age { display: inline-flex; align-items: center; gap: .3rem; margin-left: .3rem; padding: .05rem .55rem .05rem .2rem; border-radius: 999px; background: #fff6d6; border: 1px solid #e9c46a; color: #7a5200; font-weight: 700; font-size: .9em; white-space: nowrap; }
+.plan-age-ico { width: 1.25em; height: 1.25em; }
+@media print { .plan-age { background: none; } }
