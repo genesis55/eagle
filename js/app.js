@@ -281,7 +281,7 @@
 
   // Our own requirements page (made from data/eagle-requirements.json), opened in a new tab so troop data here stays open.
   const MB_ALL_URL = 'requirements.html#badges';
-  const mbUrl = (n) => 'requirements.html#' + n.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+  const mbUrl = (n) => 'requirements.html#' + String(n || '').toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
   const mbLink = (n) => `<a href="${mbUrl(n)}">${n}</a>`;
   // After "N more Eagle-required": which ones, linked. For Eagle the exact badges (up to 5); otherwise the list page.
   function embWhich(next) {

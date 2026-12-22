@@ -316,9 +316,11 @@
     });
     const late = (k) => (st.summer && s.ranks[k].getDate() === 7 && s.ranks[k].getMonth() === (st.summer === 'jul' ? 7 : 8) ? ' (after the summer break)' : '');
     Object.keys(s.ranks).forEach((k) => { if (k < 7) add(s.ranks[k], `${E.RANKS[k]}: Scoutmaster conference and board of review${late(k)}`, k <= 4 ? 'early' : 'rank'); });
-    if (o.r >= 4 && !st.porStart) add(t, `Hold a position of responsibility: ${E.RANKS[o.r + 1]} needs ${E.RULES[o.r + 1].tenure} months as ${E.RANKS[o.r]} with one`, 'rank');
+    if (o.r >= 4 && !st.porStart) add(t, `Hold a position of responsibility: ${E.RANKS[o.r + 1]} needs ${E.RULES[o.r + 1].tenure} months in one while a ${E.RANKS[o.r]} Scout`, 'rank');
+    if (+st.project === 3) add(t, 'Eagle project: write the project report and get it signed by the benefiting organization, your Scoutmaster and the troop committee', 'project');
     if (st.project < 3) {
-      if (st.project < 2) add(s.projStart, E.growing(o) && o.r >= 6 ? 'Eagle project: start looking for an idea you care about' : 'Eagle project: choose the idea and write the proposal for approval', 'project');
+      if (st.project < 2) add(s.projStart, +st.project === 1 ? 'Eagle project: write the proposal for your idea and get it approved' : E.growing(o) && o.r >= 6 ? 'Eagle project: start looking for an idea you care about' : 'Eagle project: choose the idea and write the proposal for approval', 'project');
+      if (+st.project === 2) add(t, 'Eagle project: carry it out with your team, and keep notes and photos for the report', 'project');
       add(s.projEnd, 'Eagle project done; write the project report', 'project');
     }
     if (s.lifeEnd > t) add(s.lifeEnd, '6 months as Life with a position of responsibility done', 'rank');
