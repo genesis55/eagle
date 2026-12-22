@@ -463,7 +463,7 @@
         ${(() => { const img = chartImage('rankChart', 960, 165); return img ? `<h2>Ranks over time</h2><img class="pp-chart" width="960" height="165" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
         <h2>Month-by-month plan</h2>${window.EagleExtras.planNote()}${(() => { const h = window.EagleExtras.planHtml(window.EagleExtras.paperEvents()); return `<div class="pp-plan-months${h.split('class="plan-month').length > 13 ? ' long' : ''}">${h}</div>`; })()}
         <p class="pp-goal">My target Eagle date: <span class="pp-blank sm"></span> &nbsp; Checked with my Scoutmaster on: <span class="pp-blank sm"></span></p>
-        <div class="pp-pagefoot"><span>Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator</span><span class="pp-foot-note"><strong>Disclaimer.</strong> An estimate, not an official advancement record. Counselors, camps and board dates will move these dates; the unit and council decide. Independent tool, not affiliated with Scouting America.</span></div></section>` : ''}`;
+        <div class="pp-pagefoot pp-foot-one"><span><strong>Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator.</strong> An estimate, not an official advancement record. Counselors, camps and board dates will move these dates; the unit and council decide. Independent tool, not affiliated with Scouting America.</span></div></section>` : ''}`;
   }
 
   function renderSteps(c, r) {
