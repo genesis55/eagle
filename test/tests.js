@@ -314,6 +314,17 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       check('Other software: a roster with one Name column and no BSA ID still matches the Scoutbook advancement file', other.scouts.length === 1 && oq.state.rank === 5 && oq.state.birthday === '2011-07-15', other.scouts.length + ' ' + (oq && oq.state.rank));
       check('Scoutbook: a CSV that is not Scoutbook is not recognized', T.readScoutbook(['a,b\n1,2']).result === 'not a pdf');
     }
+    { // Scout keys: keyed with this device's secret, not a plain hash; old settings move to the new key
+      const T = w.EagleTroop, hex = (b) => [...new Uint8Array(b).slice(0, 12)].map((x) => x.toString(16).padStart(2, '0')).join('');
+      const plain = hex(await w.crypto.subtle.digest('SHA-256', new w.TextEncoder().encode('eagle-scout-calculator:123456789')));
+      const P = 'eagleScoutCalculator.scoutPrefs', before = w.localStorage.getItem(P);
+      w.localStorage.setItem(P, JSON.stringify({ [plain]: { t: Date.now(), pace: 'avg' } }));
+      const [k1] = await T.addKeys([{ idRaw: '123456789' }]), [k2] = await T.addKeys([{ idRaw: '123456789' }]);
+      const moved = JSON.parse(w.localStorage.getItem(P));
+      check('Scout key: uses the device secret (not the plain hash), stays the same, and never keeps the ID', k1.key && k1.key !== plain && k1.key === k2.key && !('idRaw' in k1) && /^[0-9a-f]{64}$/.test(w.localStorage.getItem('eagleScoutCalculator.deviceSecret')), `${k1.key} ${plain}`);
+      check('Scout key: settings saved under the old key move to the new one', moved[k1.key] && moved[k1.key].pace === 'avg' && !moved[plain]);
+      if (before === null) w.localStorage.removeItem(P); else w.localStorage.setItem(P, before);
+    }
     // ---------- Imports that fail are noticed ----------
     { const got = [], st = () => frame.contentDocument.getElementById('ipr-status'), D = frame.contentDocument; D.addEventListener('eagle:troop-import', (e) => got.push(e.detail));
       const real = w.pdfjsLib, header = ['12/18/2026', 'Troop 99 Individual Progress'];

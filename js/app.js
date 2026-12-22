@@ -116,6 +116,13 @@
     if (!p.t || Date.now() - p.t > YEAR_MS) { delete all[key]; try { localStorage.setItem(PREFS_KEY, JSON.stringify(all)); } catch (e) { /* full */ } return null; }
     return p;
   }
+  // A scout's key changed (a new way of making keys): carry their remembered settings over
+  function movePrefs(from, to) {
+    if (!useLS || !from || !to || from === to) return;
+    const all = readPrefs(); if (!all[from]) return;
+    if (!all[to]) all[to] = all[from];
+    delete all[from]; try { localStorage.setItem(PREFS_KEY, JSON.stringify(all)); } catch (e) { /* full */ }
+  }
   function keepPrefs(key, s) {
     if (!useLS || !key) return;
     const all = readPrefs(), p = { t: Date.now() }; PREF_KEYS.forEach((k) => { p[k] = s[k]; });
@@ -1702,7 +1709,7 @@
   }
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {
-    goalAge: () => avgAge, setGoalAge,
+    goalAge: () => avgAge, setGoalAge, movePrefs,
     RANKS, IMAGES, BADGES, CORE, RULES, migrate, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt, growing, campYear, campPicks, CAMP_BADGES, campStep,
     computeFor(s) {
       const own = state;

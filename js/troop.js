@@ -361,12 +361,28 @@
   }
 
   // A key for each scout from a SHA-256 hash of the BSA ID (name and birthday if none), to remember settings
+  // Each scout's key: HMAC-SHA-256 of the BSA ID (or name + birthday) with a random secret made once on this device
+  // and kept only here. The ID is never stored, and without this device's secret a key cannot be matched to an ID
+  // by trying every possible ID. Settings saved under the older plain-hash key are moved to the new key.
+  const SECRET_KEY = 'eagleScoutCalculator.deviceSecret';
+  function deviceSecret() {
+    let hex = ''; try { hex = localStorage.getItem(SECRET_KEY) || ''; } catch (e) { /* no storage */ }
+    if (!/^[0-9a-f]{64}$/.test(hex)) {
+      hex = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      try { localStorage.setItem(SECRET_KEY, hex); } catch (e) { /* this visit only */ }
+    }
+    return Uint8Array.from(hex.match(/../g), (h) => parseInt(h, 16));
+  }
+  const toHex = (buf) => [...new Uint8Array(buf).slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
   async function addKeys(list) {
+    if (!crypto.subtle) { list.forEach((s) => { delete s.idRaw; }); return list; }
+    const hk = await crypto.subtle.importKey('raw', deviceSecret(), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     for (const s of list) {
       const raw = s.idRaw; delete s.idRaw;
-      if (s.key || !raw || !crypto.subtle) continue;
-      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('eagle-scout-calculator:' + raw)));
-      s.key = [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      if (s.key || !raw) continue;
+      const data = new TextEncoder().encode('eagle-scout-calculator:' + raw);
+      s.key = toHex(await crypto.subtle.sign('HMAC', hk, data));
+      E.movePrefs(toHex(await crypto.subtle.digest('SHA-256', data)), s.key); // the older key, if any settings sit there
     }
     return list;
   }
@@ -610,5 +626,5 @@
   });
 
   // Exposed for the local fixture test only.
-  window.EagleTroop = { scouts: () => scouts, read: handleFile, parseCsv, readScoutbook: (texts) => readScoutbook(texts.map(parseCsv)), results: Object.keys(RESULTS), parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page)) };
+  window.EagleTroop = { scouts: () => scouts, read: handleFile, addKeys, parseCsv, readScoutbook: (texts) => readScoutbook(texts.map(parseCsv)), results: Object.keys(RESULTS), parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page)) };
 })();
