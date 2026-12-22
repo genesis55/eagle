@@ -10,7 +10,7 @@ const MEANS = {
   'ok': '', 'no scouts read': 'the title is there but no scout could be read: **the report has probably changed**',
   'some scouts not read': 'some scouts could not be read', 'badge counts differ': 'the badge lists do not match the printed totals: the badge section may have changed',
   'parts missing': 'no advancement summary: a checkbox left off, or the report has changed',
-  'not recognized': 'not recognized as this report: the wrong file, or **a new title**', 'scoutbook': 'a Scoutbook report (not supported yet)',
+  'not recognized': 'not recognized as this report: the wrong file, or **a new title**', 'scoutbook': 'a Scoutbook file, but not the Advancement + roster CSV pair (often the roster is missing)',
   'no text': 'a scan or photo', 'not a pdf': 'not a PDF', 'pdf error': 'the PDF would not open',
 };
 const hour = (d) => new Date(Math.floor(d / HOUR) * HOUR).toISOString();

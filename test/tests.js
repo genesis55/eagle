@@ -274,6 +274,18 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     frame.contentDocument.getElementById('tb-back').click(); await wait(200);
 
 
+    { // Scoutbook (draft): Advancement + roster CSVs, made-up scouts
+      const T = w.EagleTroop, adv = await fetch('fake-scoutbook-advancement.csv').then((r) => r.text()), ros = await fetch('fake-scoutbook-roster.csv').then((r) => r.text());
+      const only = T.readScoutbook([adv]);
+      check('Scoutbook: the Advancement file alone asks for the roster too', only.result === 'scoutbook' && !only.scouts.length && /roster/.test(only.note), only.result);
+      const sb = T.readScoutbook([ros, adv]), q = sb.scouts.find((x) => x.name === 'Zebra, Quill'), rb = sb.scouts.find((x) => x.name === 'Yarrow, Rob');
+      check('Scoutbook: 2 scouts read; the one with no birthday is reported', sb.scouts.length === 2 && sb.result === 'some scouts not read' && /1 scout has no birthday/.test(sb.note), `${sb.scouts.length} ${sb.result}`);
+      check('Scoutbook: Star rank and its date, 4 Eagle-required and 2 electives', q && q.state.rank === 5 && q.state.rankDates[5] === '2025-03-15' && q.eagleCount === 4 && q.state.electives.join() === 'Archery,Chess' && q.total === 6, q && JSON.stringify([q.state.rank, q.state.rankDates[5], q.eagleCount, q.state.electives, q.total]));
+      check('Scoutbook: birthday, patrol, nickname, and last activity from a requirement', q && q.state.birthday === '2011-07-15' && q.patrol === 'Fox' && rb && rb.display === 'Rob Yarrow' && q.state.lastActivity === '2025-10-01', q && `${q.state.birthday} ${q.patrol} ${rb && rb.display} ${q.state.lastActivity}`);
+      check('Scoutbook: both pick-one badges: the first fills the Eagle row, the other is an elective', rb && rb.state.eagleMB.j && rb.state.eagleMB.j.name === 'Environmental Science' && rb.state.electives.join() === 'Sustainability', rb && JSON.stringify(rb.state.eagleMB));
+      check('Scoutbook: no emails or phones kept, and the BSA ID only goes to the hashed key', !/@|555-/.test(JSON.stringify(sb.scouts)) && !/900000/.test(JSON.stringify(sb.scouts.map(({ idRaw, ...x }) => x))));
+      check('Scoutbook: a CSV that is not Scoutbook is not recognized', T.readScoutbook(['a,b\n1,2']).result === 'not a pdf');
+    }
     // ---------- Imports that fail are noticed ----------
     { const got = [], st = () => frame.contentDocument.getElementById('ipr-status'), D = frame.contentDocument; D.addEventListener('eagle:troop-import', (e) => got.push(e.detail));
       const real = w.pdfjsLib, header = ['12/18/2026', 'Troop 99 Individual Progress'];

@@ -154,7 +154,7 @@
   }
   function toScout(raw, page) {
     const f = raw.fields;
-    const dob = toDate(f['Date of Birth:'] || '');
+    const dob = raw.dob || toDate(f['Date of Birth:'] || '');
     const name = (f['Name:'] || '').trim();
     if (!name || !dob) return null;
     const rankName = (f['Rank:'] || '').toLowerCase();
@@ -408,6 +408,82 @@
 
   function backToTroop() { $('#troop-banner').hidden = true; current = -1; E.exitView(); setMode(true); }
 
+  // ---------- Scoutbook (draft): the Advancement CSV plus the roster CSV ----------
+  // Built from the column names people describe (BSA Member ID, First Name, Last Name, Advancement Type, Advancement,
+  // Date Completed...). Columns are found by their header, never by position. Emails, phones and addresses are never read;
+  // the BSA ID is only hashed into a key, like the TroopMaster import.
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    text = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+      if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    const nonEmpty = rows.filter((r) => r.some((c) => c.trim()));
+    if (!nonEmpty.length) return { head: [], rows: [] };
+    const head = nonEmpty[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, ' '));
+    return { head, rows: nonEmpty.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()]))) };
+  }
+  const col = (o, ...names) => { for (const n of names) if (o[n]) return o[n]; return ''; };
+  const anyDate = (v) => {
+    v = String(v || '').trim(); let m;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v))) return new Date(+m[1], m[2] - 1, +m[3]);
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(v))) return new Date(+m[3], m[1] - 1, +m[2]);
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/.exec(v))) return toDate(`${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`);
+    return null;
+  };
+  const isAdvancement = (t) => t.head.includes('advancement type') && t.head.includes('advancement');
+  const isRoster = (t) => !isAdvancement(t) && ['dob', 'date of birth', 'birthdate', 'birth date'].some((h) => t.head.includes(h));
+  const idOf = (o) => col(o, 'bsa member id', 'bsa id', 'memberid', 'member id') || `${col(o, 'first name')}|${col(o, 'last name')}`.toLowerCase();
+  const rankOf = (n) => RANK_NAMES[String(n).toLowerCase().replace(/\s*(rank|scout)$/, '').trim()] || RANK_NAMES[String(n).toLowerCase().trim()] || 0;
+  // tables: parsed CSVs. Returns { scouts, result, note } with result one of the RESULTS words.
+  function readScoutbook(tables) {
+    const adv = tables.find(isAdvancement), roster = tables.find(isRoster);
+    if (!adv) return { scouts: [], result: 'not a pdf', note: 'This CSV is not a Scoutbook Advancement export. In Scoutbook Plus, use Reports, then Quick Export, then Advancement.' };
+    if (!roster) return { scouts: [], result: 'scoutbook', note: 'This is the Scoutbook Advancement file. Add the roster export too (it has the birthdays): choose both files at once.' };
+    const people = {};
+    roster.rows.forEach((o) => { const id = idOf(o); if (!id || id === '|') return; people[id] = { o, dob: anyDate(col(o, 'dob', 'date of birth', 'birthdate', 'birth date')) }; });
+    const raws = {};
+    adv.rows.forEach((o) => {
+      const id = idOf(o), p = people[id]; if (!p) return;
+      const d = anyDate(col(o, 'date completed', 'datecompleted', 'awarded date', 'date awarded')); if (!d) return;
+      const raw = raws[id] || (raws[id] = { fields: {}, rankDates: {}, reqDates: {}, lineDates: {}, earned: [], partial: [], dates: [], projectDone: false, total: null, porDaysLeft: null });
+      const type = col(o, 'advancement type').toLowerCase(), name = col(o, 'advancement').replace(/\s*\(v\.?\s*\d+\)\s*$/i, '').trim();
+      raw.dates.push(d);
+      if (type === 'rank') { const k = rankOf(name); if (k && (!raw.rankDates[k] || d < raw.rankDates[k])) raw.rankDates[k] = d; }
+      else if (type === 'merit badge') {
+        if (!raw.earned.some((b) => norm(b) === norm(name))) raw.earned.push(name);
+        raw.lineDates[norm(name)] = d; if (BADGE_KEY[norm(name)]) raw.reqDates[norm(name)] = d;
+      } else if (type === 'rank requirement' && /^eagle/i.test(name) && /\b5\b/.test(col(o, 'requirement', 'advancement'))) raw.projectDone = true;
+    });
+    const out = []; let missingDob = 0;
+    Object.entries(people).forEach(([id, p]) => {
+      if (!p.dob) { missingDob++; return; }
+      const raw = raws[id] || { fields: {}, rankDates: {}, reqDates: {}, lineDates: {}, earned: [], partial: [], dates: [], projectDone: false, total: null, porDaysLeft: null };
+      const o = p.o, first = col(o, 'nickname') || col(o, 'first name'), last = col(o, 'last name');
+      raw.dob = p.dob; raw.idRaw = /\d/.test(id) ? id : '';
+      raw.fields = { 'Name:': last ? `${last}, ${first}` : first, 'Patrol:': col(o, 'patrol name', 'patrol') };
+      const sc = toScout(raw, 1); if (sc) out.push(sc);
+    });
+    const result = !out.length ? 'no scouts read' : missingDob ? 'some scouts not read' : 'ok';
+    return { scouts: out, result, note: missingDob ? `${missingDob} scout${missingDob > 1 ? 's have' : ' has'} no birthday in the roster and could not be read.` : '' };
+  }
+  async function handleCsv(files) {
+    const tables = await Promise.all(files.map(async (f) => parseCsv(await f.text())));
+    const { scouts: ok, result, note } = readScoutbook(tables);
+    load(await addKeys(ok));
+    announce(result);
+    $('#ipr-progress-wrap').hidden = true;
+    $('#ipr-status').innerHTML = (ok.length ? `Read the Scoutbook files (beta): <strong>${ok.length} scouts</strong>. Scoutbook import is in beta: check a few scouts against Scoutbook, and tell us on GitHub if something looks wrong.` : '') +
+      (note ? ` <span class="text-danger">${esc(note)}</span>` : '');
+    return ok;
+  }
+
   // ---------- Did the report read properly? ----------
   // If TroopMaster changes its report, the owner needs to hear about it. The result is one of these fixed words, never
   // anything from the file. stats.js counts it (anonymous), and a daily GitHub check reads the counts.
@@ -419,7 +495,7 @@
     'no scouts read': 'The scouts in this report could not be read. TroopMaster may have changed its report.',
     'not recognized': 'This does not look like a TroopMaster Individual Progress Report.',
     'no text': 'This PDF has no text in it. It may be a scan or a photo: use the PDF downloaded from TroopMaster.',
-    'scoutbook': 'This looks like a Scoutbook report. Scoutbook Plus reports cannot be read yet; for now, use a TroopMaster Individual Progress Report.',
+    'scoutbook': 'This looks like a Scoutbook report, but not the Advancement and roster CSV exports this page reads.',
     'not a pdf': 'This file is not a PDF. Use the Individual Progress Report PDF from TroopMaster.',
     'pdf error': 'This PDF could not be opened. Download it again from TroopMaster, without a password.',
   };
@@ -451,8 +527,12 @@
   }
   const announce = (result) => document.dispatchEvent(new CustomEvent('eagle:troop-import', { detail: result }));
 
-  async function handleFile(file) {
+  async function handleFile(input) {
+    const files = [...(input instanceof FileList || Array.isArray(input) ? input : input ? [input] : [])];
+    const file = files[0];
     if (!file) return;
+    const csv = files.every((f) => /\.csv$/i.test(f.name) || /csv/.test(f.type));
+    if (csv) { await forget(); scouts = []; view = []; $('#troop-body').hidden = true; try { const ok = await handleCsv(files); if ($('#troop-remember').checked && ok.length) { await remember(); rememberedMsg(); } } catch (e) { announce('pdf error'); $('#ipr-status').innerHTML = `<span class="text-danger">This file could not be read.</span> (${esc(e.message || e)})`; } return; }
     if (!window.pdfjsLib) { $('#ipr-status').textContent = 'The PDF reader did not load (check the internet connection).'; return; }
     // Each upload is fresh: drop the previous troop from memory and from this device first.
     await forget(); scouts = []; view = []; $('#troop-body').hidden = true;
@@ -487,11 +567,11 @@
   document.addEventListener('DOMContentLoaded', async () => {
     $('#mode-troop').onclick = () => { if (current >= 0) backToTroop(); else setMode(true); };
     $('#mode-me').onclick = showMe;
-    $('#ipr-file').onchange = (e) => handleFile(e.target.files[0]);
+    $('#ipr-file').onchange = (e) => handleFile(e.target.files);
     const drop = $('#drop');
     ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-    drop.addEventListener('drop', (e) => handleFile(e.dataTransfer.files[0]));
+    drop.addEventListener('drop', (e) => handleFile(e.dataTransfer.files));
     $('#troop-remember').onchange = async (e) => {
       if (e.target.checked && scouts.length) { await remember(); rememberedMsg(); }
       else if (!e.target.checked) { await forget(); if (scouts.length) $('#ipr-status').textContent = `${scouts.length} scouts in memory only: forgotten when this tab closes.`; }
@@ -525,5 +605,5 @@
   });
 
   // Exposed for the local fixture test only.
-  window.EagleTroop = { scouts: () => scouts, read: handleFile, results: Object.keys(RESULTS), parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page)) };
+  window.EagleTroop = { scouts: () => scouts, read: handleFile, parseCsv, readScoutbook: (texts) => readScoutbook(texts.map(parseCsv)), results: Object.keys(RESULTS), parseLines: (lines) => splitScouts(lines.map((s) => ({ s, page: 1 }))).map((b) => toScout(Object.assign(parseScout(b.lines), { printed: b.printed }), b.page)) };
 })();
