@@ -266,12 +266,16 @@
     eagleCount: 'Eagle-required badges done, out of the 13 needed. Citizenship in Society, if earned, counts as an elective. An either/or group (like Emergency Prep or Lifesaving) counts once.',
     eagleVel: () => `How much of the time left the work left needs. 0.5 means the work fills half the time left: room for breaks. Over 1.0 means it no longer fits. Measured to the goal age (${E.NORM()}), or to the 18th birthday ("vs 18") once that age is less than 6 months away or past. Lower is better.`,
     last: 'Latest dated entry in the report (rank, badge or requirement). Red if 90+ days ago. Eagle project work has no dates, and the report may be out of date if TroopMaster is not kept current.',
-    eagleDate: 'The earliest Eagle date if the scout works with no breaks: badges keep moving and each rank comes as soon as its minimum time allows. The same date as on that scout\'s On Track tab.',
+    eagleDate: 'The earliest Eagle date if the scout works with no breaks: badges keep moving and each rank comes as soon as its minimum time allows. The same date as on that scout\'s On Track tab. The line under it is the spare time before the 18th birthday (red under 6 months).',
     status: 'Ahead / On track / Behind the goal age: compared with the goal age. Behind typical pace: rank is below where a typical scout this age is. At risk: may not finish by 18. No recent activity: no dated entries for 12+ months. Aged out: 18 or older.',
   };
   const tip = (k) => { const t = typeof TIPS[k] === 'function' ? TIPS[k]() : TIPS[k]; return t ? `<button type="button" class="info-tip" data-bs-toggle="tooltip" aria-label="About this column" data-bs-title="${esc(t)}">i</button>` : ''; };
   const sortVal = (s, k) => (k === 'rank' ? s.state.rank : k === 'status' ? ['risk', 'slow', 'behind', 'inactive', 'on', 'ahead', 'done', 'aged', 'none'].indexOf(s.status.key)
-    : k === 'last' || k === 'eagleDate' ? (s[k] ? +s[k] : 0) : s[k] == null ? -1 : s[k]);
+    : k === 'spare' ? spareMonths(s) : k === 'last' || k === 'eagleDate' ? (s[k] ? +s[k] : 0) : s[k] == null ? -1 : s[k]);
+  // Months between the earliest Eagle date and the 18th birthday: the smaller, the closer to the deadline.
+  // Eagles, aged-out and inactive scouts sort last; a scout with no possible date sorts first.
+  const spareMonths = (s) => (s.state.rank >= 7 || s.status.key === 'aged' || s.inactive ? 1e6 : !s.eagleDate ? -1e6
+    : Math.floor((s.turns18 - s.eagleDate) / (30.44 * 864e5)));
 
   function setMode(troop) {
     $('#troop-view').hidden = !troop;
@@ -302,7 +306,7 @@
       return `<tr data-i="${idx}" class="${s.inactive ? 'row-inactive' : ''}"><td><a href="#" class="link-primary">${esc(s.name)}</a><div class="t-patrol">${esc(s.patrol)}</div></td><td>${esc(s.patrol)}</td><td>${s.age ?? '–'}</td><td>${s.grade ?? '–'}</td>
         <td>${E.RANKS[s.state.rank]}<div class="text-body-secondary">${s.state.rankDates[s.state.rank] ? fmt(E.parse(s.state.rankDates[s.state.rank])) : ''}</div></td>
         <td title="${s.total} earned">${s.toward}/21${s.extra ? `<div class="small text-success">+${s.extra} extra</div>` : ''}</td><td>${s.eagleCount}/13</td><td>${s.inactive ? '–' : s.eagleVel != null ? E.velTxt(s.eagleVel) + (s.velVsDl ? ' vs 18' : '') : 'past 18'}</td>
-        <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}</td>
+        <td class="${stale ? 'text-danger' : ''}">${fmt(s.last)}</td><td>${s.state.rank >= 7 ? 'Earned' : s.inactive ? '–' : fmt(s.eagleDate)}${spareHtml(s)}</td>
         <td><span class="badge text-bg-${s.status.cls}">${s.status.label}</span></td></tr>`;
     }).join('') || `<tr><td colspan="${COLS.length}" class="text-body-secondary">No scouts match.</td></tr>`;
     document.querySelectorAll('#t-body tr[data-i]').forEach((tr) => [...tr.cells].forEach((td, i) => { td.dataset.label = COLS[i][1].replace('*', ''); }));
@@ -312,6 +316,8 @@
     for (let p = 0; p < pages; p++) if (pages <= 7 || Math.abs(p - page) <= 2 || p === 0 || p === pages - 1) h += btn(p, p + 1, false, p === page);
     $('#t-pages').innerHTML = h + btn(page + 1, '›', page >= pages - 1);
   }
+  const spareHtml = (s) => { const m = spareMonths(s); if (Math.abs(m) >= 1e6) return '';
+    return `<div class="small ${m < 6 ? 'text-danger' : 'text-body-secondary'}">${m < 0 ? 'after 18' : m === 0 ? 'right at 18' : m + ' mo before 18'}</div>`; };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function renderSummary() {
@@ -500,6 +506,7 @@
       $('#ipr-status').textContent = 'Troop data cleared from memory and this device.'; $('#ipr-progress-wrap').hidden = true; $('#ipr-file').value = '';
     };
     ['#t-search', '#t-status', '#t-rank', '#t-inactive', '#t-aged', '#t-size'].forEach((s) => $(s).addEventListener('input', () => { page = 0; applyFilters(); }));
+    $('#t-deadline').onclick = () => { sortKey = 'spare'; sortDir = 1; page = 0; applyFilters(); };
     $('#t-head').onclick = (e) => { if (e.target.closest('.info-tip')) return; const k = e.target.closest('th')?.dataset.k; if (!k) return; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; applyFilters(); };
     $('#troop-summary').onclick = (e) => {
       const a = e.target.closest('.up-open'); if (!a) return; e.preventDefault();

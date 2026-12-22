@@ -48,7 +48,7 @@ body { background: #f4f6f9; }
 .rank-icon.big { width: 40px; height: 40px; }
 img.off { filter: grayscale(1); opacity: .35; }
 .rank-ladder { display: flex; gap: .5rem; overflow-x: auto; justify-content: space-between; }
-.rung { flex: 1 0 4.5rem; text-align: center; padding: .4rem .2rem; border-radius: .5rem; }
+.rung { flex: 1 0 4.5rem; text-align: center; padding: .5rem .7rem; border-radius: .5rem; }
 .rung.current { background: #e7f0fb; outline: 2px solid var(--eagle-navy); outline-offset: -2px; }
 .rung-name { font-size: .8rem; font-weight: 600; margin-top: .2rem; }
 .rung-date { font-size: .7rem; color: #6c757d; }
@@ -384,3 +384,17 @@ html.page-open, html.page-open body { overflow: hidden; }
 [data-names] { cursor: help; } .open-mb { border-bottom: 1px dotted #6c757d; }
 @media print { .pp-foot-note { font-size: 8pt; color: #444; margin: 1pt 0 0 14pt; } }
 @media print { #print-plan .pp-steps li { line-height: 1.16; margin-bottom: .5pt; } #print-plan .pp-steps .no-print { display: none !important; } }
+/* Talk to your scout (talk.html): one printed page */
+.talk-title { display: none; }
+.talk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .5rem 1.5rem; }
+.talk-grid ul, .talk-tips ul { padding-left: 1.1rem; margin-bottom: .5rem; }
+.talk-grid h2, .talk-tips h2 { color: var(--eagle-navy); margin-bottom: .3rem; }
+.talk-tips { border-top: 1px solid #dee2e6; padding-top: .5rem; margin-top: .25rem; }
+.talk-foot { font-size: .75rem; color: #6c757d; margin-top: .75rem; }
+@media print {
+  body.talk-page > #talk { display: block !important; }
+  .talk { margin: 0 !important; padding: 0.45in 0.55in 0.3in; max-width: none; font-size: 10pt; line-height: 1.25; }
+  .talk-title { display: block; margin-bottom: .2rem; }
+  .talk-grid { grid-template-columns: 1fr 1fr; gap: .1rem 1.2rem; }
+  .talk section { break-inside: avoid; }
+}

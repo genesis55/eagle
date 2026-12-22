@@ -242,6 +242,10 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     const rows = frame.contentDocument.querySelectorAll('#t-body tr');
     check('Roster shows the 3 scouts', rows.length === 3, rows.length);
     check('Coming up panel is drawn', !!frame.contentDocument.querySelector('.coming-up'));
+    { const D = frame.contentDocument; D.getElementById('t-deadline').click(); await wait(50);
+      const sp = [...D.querySelectorAll('#t-body tr[data-i]')].map((tr) => { const t = tr.cells[9].textContent; const m = /(\d+) mo before 18/.exec(t); return /after 18/.test(t) ? -1 : m ? +m[1] : /right at 18/.test(t) ? 0 : 1e6; });
+      check('Closest to the Eagle deadline first: rows sort by spare months, smallest first', sp.length === 3 && sp.every((v, i) => !i || sp[i - 1] <= v), sp.join());
+      D.querySelector('#t-head th[data-k="name"]').click(); await wait(50); }
     // Family link from the troop view: first name only
     const firstRow = frame.contentDocument.querySelector('#t-body tr[data-i]');
     const fullName = firstRow.querySelector('a').textContent;            // "Last, First"
