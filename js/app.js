@@ -1256,6 +1256,7 @@
       const used = Math.min(100, Math.max(0, (t - joined) / Math.max(1, G - joined) * 100));
       const name = pace.mode === 'fast' ? 'Fastest' : pace.mode === 'avg' ? `Goal age (${NORM()})` : 'My goal';
       cv.push(`<div class="big-num">${days.toLocaleString()}</div><div class="small text-body-secondary mb-2">days to the Eagle goal, <strong>${fmt(G)}</strong> (age ${ageAt(G)}) · pace: ${name}</div>`);
+      cv.push(whyDate(o, G, name));
       cv.push(bar(`Time used, from joining${parse(state.rankDates[1]) ? '' : ' (age 11)'} to the goal`, used, 'bg-warning'));
       cv.push(bar('Eagle work done (ranks, badges, project)', overallPct(), 'bg-success'));
       if (pace.warn) cv.push(`<p class="small ${/still time before 18/.test(pace.warn) ? 'text-body-secondary' : 'text-danger'} mb-2">${esc(pace.warn)}</p>`);
@@ -1299,6 +1300,21 @@
     if (r !== 6) return TIPS[r];
     if (growing(o) && +state.project === 0) return ['Teach the skills you know to newer scouts.', 'Lead well in your position; that is what Life is for.', 'Watch for a project your community needs and you care about.'];
     return [PROJECT_TIP[+state.project] || PROJECT_TIP[0]].concat(TIPS[6].slice(1));
+  }
+  // "Why this date?": the three things that must all be finished, which one is last, then paperwork and the board
+  function whyDate(o, G, paceName) {
+    if (!o || o.r >= 7 || o.late) return '';
+    const t = o.t, badgesEnd = new Date(+t + o.badgeDays * DAY_MS);
+    const parts = [
+      [o.r >= 6 ? `${RULES[7].tenure} months as Life with a position of responsibility` : 'Ranks up to Life, then 6 months as Life', o.lifeTenureEnd],
+      [`Merit badges still needed (${o.missing.length})`, o.missing.length ? badgesEnd : t],
+      [`Eagle project (${PROJECT[state.project].toLowerCase()})`, o.projectEnd],
+    ];
+    const last = parts.reduce((a, p) => (+p[1] > +a[1] ? p : a));
+    const li = parts.map(([n, d]) => `<li>${n}: ${+d <= +t ? 'done' : `<strong>${fmt(d)}</strong>`}${n === last[0] && +d > +t ? ' <span class="badge text-bg-warning">sets the date</span>' : ''}</li>`).join('');
+    const spread = G && fmt(G) !== fmt(o.eagle) ? `<p class="mb-0">${+G > +o.eagle ? `The fastest possible is ${fmt(o.eagle)}. The plan (pace: ${esc(paceName)}) spreads the work out to <strong>${fmt(G)}</strong>, leaving room for school, sports and breaks.` : `The plan's date is ${fmt(G)}.`}</p>` : '';
+    return `<details class="why-date small mb-2"><summary>Why this date?</summary><p class="mb-1 mt-1">Eagle needs all three of these finished:</p><ul class="mb-1">${li}</ul>
+      <p class="mb-1">The last one sets the pace. Then the requirements are done (Eagle application, references, Scoutmaster conference) on <strong>${fmt(o.ready)}</strong>, and the board of review follows about 2 weeks later, on <strong>${fmt(o.eagle)}</strong>.</p>${spread}</details>`;
   }
   function renderFacts(r, c) {
     const t = today(), bd = parse(state.birthday), rd = (k) => parse(state.rankDates[k]);

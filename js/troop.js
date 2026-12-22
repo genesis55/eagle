@@ -346,21 +346,39 @@
       <ul class="small mb-0 ps-3">${list.sort((a, b) => a.d - b.d).map(li).join('') || '<li class="text-body-secondary">None</li>'}</ul></div>`;
     const upList = `<div class="row g-2">${group('Ready for conference and board', ready)}${group('Time in rank ends in the next 60 days', ending)}${group('Life with every badge: Eagle project next', project)}</div>` +
       (waiting ? `<div class="small text-body-secondary mt-1">${waiting} more have finished their time in rank but still need merit badges.</div>` : '');
+    // Badge demand: how many active scouts working toward Eagle still need each Eagle-required badge
+    const working = active.filter((s) => s.state.rank < 7 && s.status.key !== 'aged');
+    const demand = E.CORE.map(([l, ns]) => ({ name: ns.join(' / '), n: working.filter((s) => !(s.state.eagleMB || {})[l]).length })).filter((d) => d.n).sort((a, b) => b.n - a.n);
+    const top = demand.length ? demand[0].n : 1;
+    const demandHtml = `<div class="col-12"><h3 class="h6 mb-1">Eagle-required badges still needed <span class="small fw-normal text-body-secondary">· scouts working toward Eagle who still need each one: good badges for the troop to offer next, and counselors to line up</span></h3>
+      <div class="demand">${demand.map((d) => `<div class="demand-row"><span class="demand-name">${esc(d.name)}</span><span class="demand-bar"><span class="demand-fill" data-w="${Math.round(d.n / top * 100)}"></span></span><strong>${d.n}</strong></div>`).join('') || '<div class="small text-body-secondary">Every scout has them all.</div>'}</div></div>`;
     $('#troop-summary').innerHTML = `
+      <div class="d-flex justify-content-end mb-1"><button type="button" class="btn btn-sm btn-outline-primary no-print" id="t-print-summary">Print troop summary</button></div>
       <div class="row g-3">
         <div class="col-md-4"><h3 class="h6">${Object.values(st).reduce((a, b) => a + b, 0)} scouts working toward Eagle, by status</h3>${Object.entries(st).map(([k, v]) => `<span class="sum-chip">${k}: <strong>${v}</strong></span>`).join('')}
           <div class="small mt-1"><span class="text-danger">${stale}</span> of them with nothing new in the report for 90+ days</div>
           <div class="small text-body-secondary">Not counted: ${eagles} Eagle${eagles === 1 ? '' : 's'}, ${aged} aged out (18+)</div></div>
         <div class="col-md-4"><h3 class="h6">By rank</h3>${E.RANKS.filter((r) => rk[r]).map((r) => `<span class="sum-chip">${r}: <strong>${rk[r]}</strong></span>`).join('')}</div>
+        ${demandHtml}
         <div class="col-12 coming-up"><h3 class="h6 mb-1">Coming up <span class="small fw-normal text-body-secondary">· active scouts with a dated First Class, Star or Life</span></h3>${upList}</div>
         <div class="col-md-4"><h3 class="h6">Next to turn 18</h3><ul class="small mb-0 ps-3">${soon.map((s) => `<li>${esc(s.display)} — ${fmt(s.turns18)} (${E.RANKS[s.state.rank]})</li>`).join('') || '<li>None</li>'}</ul></div>
       </div>`;
+    $('#troop-summary').querySelectorAll('[data-w]').forEach((e) => { e.style.width = e.dataset.w + '%'; });
+    $('#t-print-summary').onclick = () => {
+      // One page for the committee: the summary only, no names beyond what the summary already shows
+      const pr = $('#print-roster');
+      pr.innerHTML = `<h1 class="h4">Troop summary</h1><p class="small">Eagle Scout Calculator · ${fmt(E.today())} · ${scouts.length} scouts in the report. Dates are estimates.</p>` + $('#troop-summary').innerHTML;
+      pr.querySelectorAll('.no-print, button').forEach((b) => b.remove());
+      document.body.classList.add('print-roster');
+      const done = () => { document.body.classList.remove('print-roster'); pr.innerHTML = ''; window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      window.print();
+    };
     const ranks = [...new Set(scouts.map((s) => s.state.rank))].sort((a, b) => a - b);
     $('#t-rank').innerHTML = '<option value="">All ranks</option>' + ranks.map((r) => `<option value="${r}">${E.RANKS[r]}</option>`).join('');
     $('#t-status').innerHTML = '<option value="">All statuses</option>' + [['risk', 'At risk'], ['slow', 'Behind typical pace / Just getting started'], ['inactive', 'No recent activity (12+ months)'], ['behind', 'Behind the goal age, OK for 18'], ['on', 'On track'], ['ahead', 'Ahead'], ['done', 'Eagle earned'], ['aged', 'Aged out (18+)']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   }
 
-  // A key for each scout from a SHA-256 hash of the BSA ID (name and birthday if none), to remember settings
   // Each scout's key: HMAC-SHA-256 of the BSA ID (or name + birthday) with a random secret made once on this device
   // and kept only here. The ID is never stored, and without this device's secret a key cannot be matched to an ID
   // by trying every possible ID. Settings saved under the older plain-hash key are moved to the new key.

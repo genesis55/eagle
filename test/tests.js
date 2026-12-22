@@ -221,6 +221,9 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     for (let i = 0; i < 50 && !T.scouts().length; i++) await wait(100);
     const S = T.scouts(), by = (n) => S.find((s) => s.name.startsWith(n));
     check('Fake report: 3 scouts read', S.length === 3, S.length);
+    { await wait(100); const sum = frame.contentDocument.getElementById('troop-summary'), rows = sum ? [...sum.querySelectorAll('.demand-row')] : [];
+      const nums = rows.map((r) => +r.querySelector('strong').textContent);
+      check('Troop summary: badge demand list, most-needed first, and a print button', rows.length > 0 && nums.every((n, i) => !i || n <= nums[i - 1]) && !!sum.querySelector('#t-print-summary'), nums.join(',')); }
     const z = by('Testwood'), j = by('Sample'), r = by('Example');
     check('Testwood: Life, 16 badges, 11/13 Eagle-required', z && z.state.rank === 6 && z.total === 16 && z.eagleCount === 11, z && `${z.state.rank} ${z.total} ${z.eagleCount}`);
     check('Testwood: 16/21 toward Eagle, no extra electives', z && z.toward === 16 && z.extra === 0, z && `${z.toward} +${z.extra}`);
@@ -338,6 +341,29 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       for (const p of [0, 2, 3]) { E.replaceState(Object.assign(E.current().state, { birthday: born(16.5), rank: 6, rankDates: { 6: iso(new Date(Date.now() - 60 * DAY)) }, project: p })); await wait(50);
         got[p] = D.getElementById('rank-tips').textContent + ' | ' + D.getElementById('next-steps').textContent; }
       check('Project stage: tips and next steps follow it', /Start the Eagle project proposal/.test(got[0]) && !/Start the Eagle project proposal/.test(got[2]) && /Carry out the approved project/.test(got[2]) && /Eagle project report/.test(got[3]), JSON.stringify(got).slice(0, 300));
+      E.replaceState(was); await wait(50); }
+    { // The footer's "last checked" date matches the requirements data
+      const j = JSON.parse(await (await fetch('../data/eagle-requirements.json')).text()).checked;
+      const shown = frame.contentDocument.getElementById('rules-checked').textContent;
+      check('Footer: rules last-checked date matches data/eagle-requirements.json', E.fmt(E.parse(j)) === shown, `${j} vs ${shown}`); }
+    { // Many scout types: no message may contradict the scout's own data
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument, bad = [];
+      const txt = () => ['next-steps', 'rank-tips', 'plan', 'report', 'ontrack'].map((id) => (D.getElementById(id) || {}).textContent || '').join(' | ');
+      for (const age of [12, 14, 15.8, 16.8, 17.5]) for (const rank of [0, 2, 4, 5, 6]) for (const project of (rank >= 5 ? [0, 1, 2, 3, 4] : [0])) for (const allB of (rank >= 5 ? [false, true] : [false])) {
+        E.replaceState(Object.assign(E.current().state, { birthday: born(age), rank, rankDates: rank ? { [rank]: iso(new Date(Date.now() - 120 * DAY)) } : {}, project, eagleMB: allB ? all13() : {}, otherMB: allB ? 8 : 0, electives: [], targetEagle: '', pace: 'goal' }));
+        await wait(20);
+        const t = txt(), who = `age ${age} rank ${rank} project ${project}${allB ? ' all badges' : ''}`;
+        const rule = (bad1, why) => { if (bad1.test(t)) bad.push(`${who}: ${why}`); };
+        rule(/undefined|NaN|\[object/, 'broken text');
+        if (project >= 1) rule(/Choose an Eagle project idea|choose the idea|start looking for an idea/i, 'idea already chosen');
+        if (project >= 2) rule(/Start the Eagle project proposal|Get the Eagle project proposal approved|write the proposal/i, 'proposal already approved');
+        if (project >= 3) rule(/carry it out|Carry out the approved project/i, 'project already done');
+        if (project >= 4) rule(/write the project report|Write the project report/i, 'report already signed');
+        if (allB) rule(/Start Personal Management|Earn \d+ more elective/i, 'badges already done');
+        for (let k = 1; k <= rank; k++) rule(new RegExp(`${E.RANKS[k]}: Scoutmaster conference`), `${E.RANKS[k]} already held`);
+        if (age < 15 && E.current().o && E.current().o.status.key === 'behind') bad.push(`${who}: under 15 told behind the goal age`);
+      }
+      check('Scout types: no message contradicts the data (' + bad.length + ' found)', !bad.length, bad.slice(0, 6).join(' ; '));
       E.replaceState(was); await wait(50); }
     // ---------- Imports that fail are noticed ----------
     { const got = [], st = () => frame.contentDocument.getElementById('ipr-status'), D = frame.contentDocument; D.addEventListener('eagle:troop-import', (e) => got.push(e.detail));

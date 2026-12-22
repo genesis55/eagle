@@ -91,3 +91,10 @@ ${badges}
 `;
 writeFileSync(new URL('requirements.html', root), html);
 console.log(`requirements.html: ${data.ranks.length} ranks, ${data.meritBadges.length} badges`);
+// Keep the calculator footer's "last checked" date in step with the data
+{
+  const short = new Date(data.checked + 'T12:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  const idx = new URL('index.html', root), page = readFileSync(idx, 'utf8');
+  writeFileSync(idx, page.replace(/(<span id="rules-checked">)[^<]*(<\/span>)/, `$1${short}$2`));
+  console.log(`index.html footer: rules last checked ${short}`);
+}
