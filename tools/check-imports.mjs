@@ -15,14 +15,19 @@ const MEANS = {
 };
 const hour = (d) => new Date(Math.floor(d / HOUR) * HOUR).toISOString();
 const last = Date.parse(process.env.SINCE || ''), from = isNaN(last) ? Date.now() - 7 * 24 * HOUR : last; // since the last check, or the last week
-const q = new URLSearchParams({ start: hour(from), end: hour(Date.now()), limit: '100', path_by_name: 'true' });
+const q = new URLSearchParams({ start: hour(from), end: hour(Date.now()), limit: '100' });
 if (q.get('start') === q.get('end')) { console.log('Checked less than an hour ago.'); process.exit(0); }
-Object.keys(MEANS).forEach((k) => q.append('include_paths', 'troop import: ' + k));
-let hits;
+const get = async (path) => {
+  const r = await fetch(`${api}${path}`, { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status} on ${path.split('?')[0]}${r.status === 401 || r.status === 403 ? ' (is the GOATCOUNTER_TOKEN right, and allowed to read statistics?)' : ''}`);
+  return r.json();
+};
+let hits = [];
 try {
-  const r = await fetch(`${api}/stats/hits?${q}`, { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60000) });
-  if (!r.ok) throw new Error(`HTTP ${r.status}${r.status === 401 || r.status === 403 ? ' (is the GOATCOUNTER_TOKEN right, and allowed to read statistics?)' : ''}`);
-  hits = (await r.json()).hits;
+  // Only ask for import results GoatCounter has seen: asking by a name it never recorded is an error (HTTP 404)
+  const ids = []; let after = 0, more = true;
+  while (more) { const p = await get(`/paths?Limit=200${after ? '&After=' + after : ''}`); (p.paths || []).forEach((x) => { after = Math.max(after, x.id); if (String(x.path).startsWith('troop import: ')) ids.push(String(x.id)); }); more = !!p.more && (p.paths || []).length > 0; }
+  if (ids.length) { ids.forEach((id) => q.append('include_paths', id)); hits = (await get(`/stats/hits?${q}`)).hits; }
   if (!Array.isArray(hits)) throw new Error('unexpected answer');
 } catch (e) { console.log('::error::Could not read the counts from GoatCounter: ' + e.message); process.exit(2); }
 const n = {}; hits.forEach((h) => { const k = String(h.path).replace(/^troop import: /, ''); if (k in MEANS && h.path !== k) n[k] = (n[k] || 0) + h.count; });
