@@ -151,6 +151,14 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       w.localStorage.removeItem('eagleScoutCalculator.view');
       E.replaceState(Object.assign(E.current().state, { birthday: born(16) })); await wait(50);
       check('Full view by default from 15½', !D.body.classList.contains('simple-view'));
+      w.localStorage.removeItem('eagleScoutCalculator.viewTroop');
+      w.Eagle.viewScout(scout({ birthday: born(12), rank: 1 })); await wait(50);
+      const fullFirst = !D.body.classList.contains('simple-view');
+      D.getElementById('view-toggle').click(); await wait(50);
+      const simpleNow = D.body.classList.contains('simple-view');
+      w.Eagle.viewScout(scout({ birthday: born(12.5), rank: 2 })); await wait(50);
+      check('Troop scouts: full view first, Simple view works, and it stays on for the next scout', fullFirst && simpleNow && D.body.classList.contains('simple-view'), `${fullFirst} ${simpleNow}`);
+      w.localStorage.removeItem('eagleScoutCalculator.viewTroop'); w.Eagle.exitView(); await wait(50);
       E.replaceState(was); await wait(50); }
     { // With a target date, the monthly plan does not also list the goal age (it is no longer the goal)
       const was = Object.assign({}, E.current().state), D = frame.contentDocument;

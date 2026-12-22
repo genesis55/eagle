@@ -409,3 +409,28 @@ body.simple-view .kpis { display: none; }
 body.simple-view #next-steps > li:nth-child(n+4) { display: none; }
 body.simple-view #next-note { display: none; }
 body.simple-view #next-steps { font-size: 1rem; }
+/* How it works: status badge scenarios */
+.sc-table th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #6c757d; border-bottom-width: 2px; }
+.sc-table td { font-size: .92rem; vertical-align: top; padding-top: .7rem; padding-bottom: .7rem; }
+.sc-row td:first-child { border-left: 6px solid transparent; white-space: nowrap; }
+.sc-badge { font-size: .85rem; padding: .45em .7em; }
+.sc-grow td:first-child, .sc-ahead td:first-child, .sc-done td:first-child { border-left-color: #198754; }
+.sc-grow { background: #f1f9f4; } .sc-ahead { background: #f1f9f4; } .sc-done { background: #e8f5ee; }
+.sc-on td:first-child { border-left-color: #0d6efd; } .sc-on { background: #eef4ff; }
+.sc-start td:first-child, .sc-slow td:first-child, .sc-behind td:first-child { border-left-color: #ffc107; }
+.sc-start, .sc-slow, .sc-behind { background: #fffaeb; }
+.sc-risk td:first-child { border-left-color: #dc3545; } .sc-risk { background: #fdf0f1; }
+.sc-idle td:first-child, .sc-aged td:first-child { border-left-color: #6c757d; } .sc-idle, .sc-aged { background: #f5f6f7; }
+.sc-table tr.sc-row > td { background: transparent; }
+.sc-legend .badge { margin-right: .15rem; }
+@media (max-width: 700px) { .sc-table thead { display: none; } .sc-table tr { display: block; margin-bottom: .6rem; border-radius: .5rem; } .sc-table td { display: block; border: 0; padding: .3rem .7rem; } .sc-row td:first-child { border-left: 0; padding-top: .6rem; } }
+/* No birthday yet: bouncing arrow under the field, and the flash when the tile link points here */
+.bd-hint { margin-top: .4rem; font-weight: 600; color: #0b3d91; display: flex; align-items: center; gap: .4rem; }
+.bd-arrow { display: inline-block; font-size: 1.6rem; font-weight: 800; line-height: 1; color: #e09b00; }
+.bd-hint.bounce .bd-arrow, .bd-hint:not(.bounce) .bd-arrow { animation: bd-bounce .7s ease-in-out 4; }
+@keyframes bd-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.bd-flash { animation: bd-flash 1.6s ease-out 1; }
+@keyframes bd-flash { 0%, 60% { box-shadow: 0 0 0 .3rem rgba(240, 173, 0, .6); border-color: #f0ad00; } 100% { box-shadow: none; } }
+.bd-link { text-decoration: none; border: 1px solid #f0ad00 !important; color: #0b3d91 !important; }
+.bd-link:hover { background: #fff3cd !important; }
+@media (prefers-reduced-motion: reduce) { .bd-arrow, .bd-flash { animation: none !important; } }

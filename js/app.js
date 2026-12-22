@@ -499,14 +499,16 @@
     if (!opened) bootstrap.Collapse.getOrCreateInstance($('#step3'), { toggle: false }).show();
   }
 
-  const VIEW_KEY = 'eagleScoutCalculator.view';
-  const viewPref = () => { try { return useLS ? localStorage.getItem(VIEW_KEY) || '' : ''; } catch (e) { return ''; } };
+  // Two remembered choices: one for My Scout, one for troop scouts (leaders start in the full view)
+  const VIEW_KEY = 'eagleScoutCalculator.view', TROOP_VIEW_KEY = 'eagleScoutCalculator.viewTroop';
+  const viewKey = () => (viewing ? TROOP_VIEW_KEY : VIEW_KEY);
+  const viewPref = () => { try { return useLS ? localStorage.getItem(viewKey()) || '' : ''; } catch (e) { return ''; } };
   function isSimple(bd, r) {
-    if (viewing || !bd || r >= 7) return false;
+    if (!bd || r >= 7) return false;
     const p = viewPref(); if (p) return p === 'simple';
-    return today() < addMonths(bd, GROW_AGE);
+    return !viewing && today() < addMonths(bd, GROW_AGE);
   }
-  function setView(v) { try { if (useLS) localStorage.setItem(VIEW_KEY, v); } catch (e) { /* ignore */ } render(); }
+  function setView(v) { try { if (useLS) localStorage.setItem(viewKey(), v); } catch (e) { /* ignore */ } render(); }
   function renderNextSteps(c, r) {
     const steps = nextSteps(c, r);
     $('#next-card').hidden = !steps.length;
@@ -530,7 +532,7 @@
     pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.embRank} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
     $('#kpi-mb-rate').innerHTML = mbSubHtml(c);
     const o = onTrack();
-    if (!o) { $('#kpi-vel-name').textContent = 'Velocity needed'; $('#kpi-vel-hint').hidden = false; $('#kpi-vel').textContent = '–'; pill('kpi-vel-pill', 'Add a birthday', 'light'); box('kpi-vel-box', false); return; }
+    if (!o) { $('#kpi-vel-name').textContent = 'Velocity needed'; $('#kpi-vel-hint').hidden = false; $('#kpi-vel').textContent = '–'; $('#kpi-vel-pill').innerHTML = '<a href="#birthday" class="badge rounded-pill text-bg-light bd-link" id="add-bd">Add a birthday</a>'; box('kpi-vel-box', false); return; }
     const grow = growing(o);
     $('#kpi-vel-name').textContent = grow ? 'Time to 18' : 'Velocity needed'; $('#kpi-vel-hint').hidden = grow;
     if (grow) { $('#kpi-vel').textContent = moTxt(o.toDl).replace('about ', ''); pill('kpi-vel-pill', stLabel(o), 'success'); box('kpi-vel-box', false); return; }
@@ -894,6 +896,11 @@
       const b = e.target.closest('button[data-date]'); if (!b) return;
       const el = $('#targetEagle'); el.value = b.dataset.date; el.dispatchEvent(new Event('change', { bubbles: true }));
     });
+    // No birthday: a bouncing arrow under the field; the "Add a birthday" tile link opens step 1 and points there
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#add-bd')) return;
+      e.preventDefault(); goBirthday();
+    });
     $('#data-form').addEventListener('input', onFormChange);
     $('#data-form').addEventListener('change', onFormChange);
     $('#badge-list').addEventListener('click', (e) => {
@@ -969,6 +976,20 @@
 
   // rank → the rank before a date on it raised it; saved on this device (not in links), so clearing the date undoes it later too
   const autoRank = () => (state.autoRank && typeof state.autoRank === 'object' ? state.autoRank : (state.autoRank = {}));
+  function goBirthday() {
+    const dataTab = document.querySelector('[data-bs-target="#tab-data"]'); if (dataTab) bootstrap.Tab.getOrCreateInstance(dataTab).show();
+    const c = $('#step1'); if (c && !c.classList.contains('show')) bootstrap.Collapse.getOrCreateInstance(c, { toggle: false }).show();
+    setTimeout(() => {
+      const f = $('#birthday'); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.focus({ preventScroll: true });
+      f.classList.remove('bd-flash'); void f.offsetWidth; f.classList.add('bd-flash');
+      bdHint(true);
+    }, 350);
+  }
+  function bdHint(replay) {
+    const h = $('#bd-hint'); if (!h) return;
+    h.hidden = !!state.birthday || viewing;
+    if (replay && !h.hidden) { h.classList.remove('bounce'); void h.offsetWidth; h.classList.add('bounce'); }
+  }
   function onFormChange(e) {
     const el = e.target;
     if (el.id === 'scoutName') { state.name = cleanName(el.value); if (e.type === 'input') { save(); setTitle(); return; } }
@@ -1035,6 +1056,7 @@
     const r = +state.rank;
     // Simple view: just the next 3 things; the numbers and the result tabs are one click away.
     // On by default for scouts under 15½, never for a troop scout a leader is looking at; the choice is remembered.
+    bdHint(false);
     const simple = isSimple(bd, r);
     document.body.classList.toggle('simple-view', simple);
     // No birthday yet (or simple view): only Your Data shows among the tabs
