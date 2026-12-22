@@ -407,7 +407,7 @@
     } catch (e) { return ''; } finally { cv.remove(); }
   }
 
-  let printDirty = true;
+  let printDirty = true, tooYoung = false; // tooYoung: a birthday under 10 was typed and not kept
   function buildPrintPlan() {
     printDirty = false;
     renderCharts();
@@ -442,7 +442,7 @@
         <div><span>Status</span><strong>${o ? stLabel(o) : '–'}</strong></div>
       </div>
       ${o && r < 7 && o.status.key !== 'aged' ? `<p class="pp-line">${(() => { const p = window.EagleExtras.paceInfo(); const g = p ? p.goal : o.eagle;
-          return `Plan goal: <strong>Eagle by ${fmt(g)}</strong> (age ${ageAt(g)}; ${p && p.mode === 'fast' ? 'fastest path' : p && p.mode === 'avg' ? `average Eagle age, ${NORM()}` : p && /target/.test(p.label) ? 'your target date' : 'age 16½ leaves a cushion'}) · Turns 18: <strong>${o.dl.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</strong>`; })()}<br>
+          return `Plan goal: <strong>Eagle by ${fmt(g)}</strong> (age ${ageAt(g)}; ${p && p.mode === 'fast' ? 'fastest path' : p && p.mode === 'avg' ? `average Eagle age, ${NORM()}` : p && /fastest/.test(p.label) ? 'fastest path' : p && /target/.test(p.label) ? 'your target date' : 'age 16½ leaves a cushion'}) · Turns 18: <strong>${o.dl.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</strong>`; })()}<br>
         <span class="pp-small">${growing(o) ? `<strong>${GROW_HEAD}</strong> ${GROW_TEXT}` : `Fastest possible, with no breaks and a counselor ready for every badge: ${fmt(o.eagle)} · average Eagle age (${NORM()}): ${fmt(o.bm)}`}</span></p>` : ''}
       ${steps.length ? `<h2>What to do next</h2><ol class="pp-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>${steps.some((h) => h.includes('.*')) ? `<div class="pp-foot-note">${posNote(r)}</div>` : ''}` : ''}
       <div class="pp-cols">
@@ -929,7 +929,7 @@
   function onFormChange(e) {
     const el = e.target;
     if (el.id === 'scoutName') { state.name = cleanName(el.value); if (e.type === 'input') { save(); setTitle(); return; } }
-    else if (el.id === 'birthday') state.birthday = el.value;
+    else if (el.id === 'birthday') { const d = parse(el.value); tooYoung = !!(d && d > addMonths(today(), -120)); state.birthday = tooYoung ? '' : el.value; }
     else if (el.name === 'grade') state.grade = el.value;
     else if (el.id === 'rank') { state.rank = +el.value; state.autoRank = {}; } // chosen by hand: nothing to undo
     else if (el.id === 'otherMB') { state.otherMB = Math.max(0, parseInt(el.value, 10) || 0); state.electives = []; showElectives(); } // names no longer match a hand-edited count
@@ -1014,7 +1014,8 @@
         else if (diff <= 3) gradeWarn = 'That grade looks high for this age — double-check it.';
       }
     }
-    $('#age-text').textContent = ageTxt;
+    if (tooYoung) ageTxt = 'Scouts BSA starts at age 11, or at 10 for a scout who has finished 5th grade or earned the Arrow of Light. Check the birthday: one under age 10 is not kept.';
+    $('#age-text').textContent = ageTxt; $('#age-text').classList.toggle('text-danger', tooYoung);
     $('#grade-warn').textContent = gradeWarn;
 
     // badges tab
@@ -1665,6 +1666,7 @@
     current() { const bd = parse(state.birthday); return { state: JSON.parse(JSON.stringify(state)), c: counts(), o: bd ? onTrack() : null, dl: deadline(), bm: benchmark(), viewing }; },
     // One field changed from another module (e.g. the plan's pace); saved unless viewing a troop scout
     setField(k, v) { state[k] = v; save(); render(); },
+    printHtml() { buildPrintPlan(); return $('#print-plan').innerHTML; },
     replaceState(s) {
       if (viewing) return false;
       state = Object.assign(blank(), migrate(s)); whatIf = null;
@@ -1686,7 +1688,7 @@
     if (rec) { state = Object.assign(blank(), migrate(rec.data)); save(); }
     fillForm(); syncNorm();
     buildWeights();
-    $('#birthday').max = iso(today());
+    $('#birthday').max = iso(addMonths(today(), -120)); // Scouts BSA: 10 at the youngest
     wire();
     render(); openSteps();
   });

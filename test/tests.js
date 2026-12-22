@@ -365,6 +365,18 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
         check('Empty position date means one is held; elected later moves Life later', assumed === since && elected - held > 60 * DAY, `${assumed - since} ${(elected - held) / DAY}`); }
       check('Star: the same rule, 4 months', /Ready for Star:.*4 months with a position/.test(star), star); }
 
+    { // Printed goal line: past 16½ it says fastest path, younger scouts keep the cushion
+      const line = (age) => { E.viewScout(scout({ birthday: born(age), rank: 5, rankDates: { 5: daysAgo(400) }, eagleMB: {}, otherMB: '3' })); const h = E.printHtml(); E.exitView(); return (h.match(/Plan goal:[^·]*/) || [''])[0]; };
+      const old = line(16.9), young = line(13);
+      check('Printed goal line: fastest path past 16½, cushion when younger', /fastest path/.test(old) && !/16½/.test(old) && /16½ leaves a cushion/.test(young), old + ' | ' + young); }
+
+    { // Birthday: under 10 is not kept
+      const bi = frame.contentDocument.getElementById('birthday'), was = E.current().state.birthday;
+      bi.value = daysAgo(365 * 8); bi.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(50);
+      const kept = E.current().state.birthday, msg = frame.contentDocument.getElementById('age-text').textContent;
+      bi.value = was; bi.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(50);
+      check('Birthday under 10 is not kept', kept === '' && /starts at age 11/.test(msg) && E.current().state.birthday === was, kept + ' ' + msg); }
+
     // ---------- Summer camp ----------
     { const X2 = w.EagleExtras, data = await (await fetch('../data/eagle-requirements.json')).json(), camp = (m, r, dl) => E.campStep(r, dl || new Date(2032, 0, 1), new Date(2027, m, 10)).replace(/<[^>]+>/g, '');
       check('Summer camp badges in the app match the data', data.summerCamp.goodAtCamp.join() === E.CAMP_BADGES.join());
