@@ -996,6 +996,8 @@
   function setTitle() { document.title = !viewing && state.name ? `${state.name} – Eagle Scout Calculator` : BASE_TITLE; }
 
   // ---------- Render ----------
+  // The goal age travels with a shared link or saved file, so the plan looks the same wherever it is opened
+  function setGoalAge(v) { if (!(v >= 14 && v < 18) || v === avgAge) return; setAvgAge(v); syncNorm(); render(); document.dispatchEvent(new Event('eagle:norm')); }
   function syncNorm() {
     $('#avg-age').value = String(+avgAge.toFixed(2));
     { const b = $('#nat-age'); if (b) b.disabled = avgAge === NATIONAL_AGE; }
@@ -1683,6 +1685,7 @@
   }
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {
+    goalAge: () => avgAge, setGoalAge,
     RANKS, IMAGES, BADGES, CORE, RULES, migrate, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt, growing, campYear, campPicks, CAMP_BADGES, campStep,
     computeFor(s) {
       const own = state;

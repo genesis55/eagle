@@ -148,6 +148,12 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     w.confirm = oldConfirm;
     const gz = E.current().state;
     check('The chosen pace travels in the link', gz.pace === 'avg', gz.pace);
+    { // The goal age travels too: a link made at 16 opens at 16, and the family can still change it
+      E.setGoalAge(16); const gHash = (await X.familyMessage()).body.match(/#z[\w-]+/)[0];
+      E.setGoalAge(17.2); w.confirm = () => true; await X.openLink(gHash); w.confirm = oldConfirm;
+      check('The goal age travels in the link (16 opens as 16)', E.goalAge() === 16 && !('goalAge' in E.current().state), E.goalAge());
+      E.setGoalAge(16.5);
+      check('After loading, the goal age can still be changed', E.goalAge() === 16.5); }
     check('Compressed #z link opens the scout', gz.rank === 4 && gz.rankDates[4] === sample.rankDates[4] && gz.porStart === sample.porStart && gz.birthday === sample.birthday, JSON.stringify(gz).slice(0, 160));
     check('Scout name is cleaned to plain text, 40 characters', X.clean({ name: '  <b>Alex</b>\n  Smith ' + 'x'.repeat(60) }).name.length <= 40 && !/[<>\n]/.test(X.clean({ name: '<b>Alex</b>\n' }).name), X.clean({ name: '<b>Alex</b>\n' }).name);
     E.replaceState(Object.assign(E.current().state, { name: 'Alex', lastInitial: 'S' }));

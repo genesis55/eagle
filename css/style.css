@@ -403,3 +403,4 @@ html.page-open, html.page-open body { overflow: hidden; }
 .talk-roles li { break-inside: avoid; }
 @media print { .talk-roles { columns: 2; } }
 @media print { .talk.talk-long { font-size: 9.4pt; line-height: 1.2; } }
+.src-list { padding-left: 1.1rem; } .src-list li { margin-bottom: .15rem; }

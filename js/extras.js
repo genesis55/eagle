@@ -29,6 +29,7 @@
     const m = E.migrate({ summer: d.summer, mbOrder: d.mbOrder });
     if (m.summer) out.summer = m.summer;
     if (m.mbOrder) out.mbOrder = m.mbOrder;
+    if (+d.goalAge >= 14 && +d.goalAge < 18) out.goalAge = Math.round(+d.goalAge * 100) / 100; // not part of the scout: applied to the site's goal age on load
     return out;
   }
 
@@ -49,11 +50,13 @@
     if (!s) { msg(`That ${from} does not hold scout data.`, true); return; }
     if (E.current().viewing) { msg('Leave the troop scout view first (Troop → back to My Scout).', true); return; }
     if (!confirm(`Load the scout from this ${from}? It replaces the scout saved in this browser.`)) return;
-    E.replaceState(s); msg(`Loaded from the ${from} and saved in this browser.`);
+    const ga = s.goalAge; delete s.goalAge;
+    E.replaceState(s); if (ga) E.setGoalAge(ga);
+    msg(`Loaded from the ${from} and saved in this browser.${ga ? ` Goal age: ${E.NORM()}, from the ${from}; you can change it in Estimate settings on On Track.` : ''}`);
   }
   function wireTransfer() {
     $('#export-file')?.addEventListener('click', async () => {
-      const data = await protect(clean(E.current().state)); // clean() also drops leftover fields
+      const data = await protect(Object.assign(clean(E.current().state), { goalAge: E.goalAge() })); // clean() also drops leftover fields
       download('eagle-scout-data.json', JSON.stringify({ app: 'eagle-scout-calculator', version: 1, savedAt: new Date().toISOString(), data }, null, 1), 'application/json');
       msg('Saved. Open the file on the other device with "Open a saved file".');
     });
@@ -97,6 +100,7 @@
     // the passcode is public in this file). Passcode links encrypt everything with the leader's passcode.
     // Last-name initial (from a troop report) only in saved files and passcode links
     if (pc === null) delete st.lastInitial;
+    st.goalAge = E.goalAge();
     await protect(st);
     // Links are compressed and use only letters, digits, - and _ after "#z" / "#p": message apps (iMessage)
     // stop the clickable part at "=", so the older #d= / #e= links broke when texted. Old links still open.
