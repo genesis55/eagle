@@ -630,7 +630,8 @@
     else if (idle >= 365 && missing.length) status = { key: 'inactive', label: 'No recent activity', cls: 'secondary' };
     else if (late || fill18 > 0.8) status = { key: 'risk', label: 'At risk', cls: 'danger' };
     // Typical pace only means something while the goal age is still ahead; after that the 18th birthday decides.
-    else if (r < expected && !vsDl) status = { key: 'slow', label: 'Behind typical pace', cls: 'warning' };
+    // Behind the rank a typical scout holds at this age: a late joiner (no rank or Scout) is "just getting started"
+    else if (r < expected && !vsDl) status = r <= 1 ? { key: 'slow', label: 'Just getting started', cls: 'warning' } : { key: 'slow', label: 'Behind typical pace', cls: 'warning' };
     else if (vsDl) status = eagle <= bm ? { key: 'on', label: 'On track', cls: 'primary' } : { key: 'behind', label: 'Behind the goal age, OK for 18', cls: 'warning' };
     else if (velocity < 0.8) status = { key: 'ahead', label: 'Ahead', cls: 'success' };
     else if (velocity <= 1.0) status = { key: 'on', label: 'On track', cls: 'primary' };
@@ -646,7 +647,7 @@
       status.reason = late ? `Even with no breaks the requirements are done ${fmt(ready)} at the earliest, not before the 18th birthday; ${chain}.`
         : `Velocity needed ${vt} vs the ${velTo} (${velWork} days of work ÷ ${velDays} days)${vsDl ? ` — measured against 18 because the goal age (${NORM()}) is ${toBench > 0 ? 'under 6 months away' : 'past'}` : ''}; work fills ${isFinite(fill18) ? Math.round(fill18 * 100) : '∞'}% of the ${toDl} days to 18 (at risk above 80%); ${chain}. Finishes ${daysBetween(eagle, dl)} days before 18.`;
       if (status.key === 'aged') status.reason = `Turned 18 on ${fmt(dl)}. Scouts BSA advancement ends at 18, so Eagle can no longer be earned. Only exception: if every requirement except the board of review was finished before the 18th birthday, the board of review can still be held, up to 24 months after the 18th birthday. Scouts with disabilities may apply for an extension.`;
-      if (status.key === 'slow') status.reason = `A typical scout this age holds ${RANKS[expected]}; this scout holds ${RANKS[r]}. ` + status.reason;
+      if (status.key === 'slow') status.reason = (r <= 1 ? `Joined recently, or taking it slowly: a typical scout this age holds ${RANKS[expected]}. Steady work from now (a campout a month, a badge at a time) still fits before 18. ` : `A typical scout this age holds ${RANKS[expected]}; this scout holds ${RANKS[r]}. `) + status.reason;
       if (status.key === 'inactive') status.reason = `No dated activity in the report for ${Math.floor(idle / 30.44)} months (last ${fmt(lastAct)}); the scout may still be active if TroopMaster is not up to date. The projection below assumes steady work starting today. ` + status.reason;
     } else status.reason = '';
     return { vsDl, velDays, velTo, t, bm, dl, toBench, toDl, rankParts, lifeDate, lifeTenureEnd, projectEnd, projDays, rankDays, rankEnd,
@@ -686,8 +687,8 @@
   function seniorHtml(o) {
     const sy = seniorStart(), g = planGoal(o);
     if (!sy || !g) return null;
-    return g < sy ? { cls: 'info', html: `<strong>Senior year free:</strong> the plan finishes ${fmt(g)}, before senior year starts (about ${monthYear(sy)}). No Eagle project worries in senior year.` }
-      : { cls: 'warning', html: `<strong>Senior year:</strong> the plan finishes ${fmt(g)}, during senior year. Done by <strong>${monthYear(sy)}</strong> means no Eagle project in senior year.` };
+    return g < sy ? { cls: 'info', html: `<strong>Eagle before senior year:</strong> the plan finishes ${fmt(g)}, before senior year starts (about ${monthYear(sy)}). That leaves senior year for scouting without an Eagle deadline: campouts, leading, and helping younger scouts on their way.` }
+      : { cls: 'warning', html: `<strong>Senior year:</strong> the plan finishes ${fmt(g)}, during senior year. Done by <strong>${monthYear(sy)}</strong> leaves senior year free for the fun parts: campouts, leading, and helping younger scouts.` };
   }
   function warnings(o) {
     const W2 = [], r = o.r, t = o.t, rd = (k) => parse(state.rankDates[k]);
@@ -1113,7 +1114,7 @@
   /* Speed is not the goal. Until age 15½ the app leads with skills, the Scout Law, leadership and fun, and leaves out
      velocity, "behind" labels and earliest dates. Exceptions: time is really short, or the family chose the Fastest pace. */
   const GROW_AGE = 186; // months: 15½
-  const growing = (o) => !!o && o.r < 7 && !o.late && !['risk', 'aged', 'done'].includes(o.status.key) && state.pace !== 'fast' && !!parse(state.birthday) && o.t < addMonths(parse(state.birthday), GROW_AGE);
+  const growing = (o) => !!o && o.r < 7 && !o.late && !['risk', 'aged', 'done'].includes(o.status.key) && !(o.status.key === 'slow' && o.t >= addMonths(parse(state.birthday), 156)) && state.pace !== 'fast' && !!parse(state.birthday) && o.t < addMonths(parse(state.birthday), GROW_AGE);
   const showFast = (o) => !!o && !growing(o);
   const stLabel = (o) => (growing(o) ? 'Time to grow' : o.status.label);
   const stCls = (o) => (growing(o) ? 'success' : o.status.cls);

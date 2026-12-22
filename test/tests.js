@@ -39,6 +39,7 @@
 
     o = run({ birthday: born(13.6), rank: 0 });
     check('13½ with no rank: Behind typical pace, not Ahead', o.status.key === 'slow', o.status.key);
+    check('13½ with no rank: labeled Just getting started, and not Time to grow', o.status.label === 'Just getting started' && !E.growing(o), o.status.label);
 
     o = run({ birthday: born(11.3), rank: 1, rankDates: { 1: daysAgo(30) } });
     check('New 11-year-old Scout: Ahead or On track', ['ahead', 'on'].includes(o.status.key), o.status.key);
@@ -442,7 +443,7 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     { // Senior year milestone from the grade
       const at = (grade, age) => { E.viewScout(scout({ birthday: born(age), grade, rank: 2, rankDates: {}, eagleMB: {}, otherMB: '0' })); const tx = frame.contentDocument.getElementById('indiv-view').textContent; E.exitView(); return tx; };
       const young = at('7', 12.8), none = at('', 12.8), senior = at('12', 17.3);
-      check('Senior year: shown from the grade, before or during', /Senior year free: the plan finishes .* before senior year starts/.test(young) && !/Senior year/.test(none) && !/Senior year free/.test(senior), young.match(/Senior year.{0,120}/)); }
+      check('Senior year: shown from the grade, before or during', /Eagle before senior year: the plan finishes .* before senior year starts/.test(young) && !/[Ss]enior year/.test(none) && !/Eagle before senior year/.test(senior), young.match(/Senior year.{0,120}/)); }
 
     { // Quick target buttons from the grade: none without a grade, none for a year already started
       const d = frame.contentDocument, q = () => [...d.querySelectorAll('#target-quick button')].map((b) => b.textContent);
