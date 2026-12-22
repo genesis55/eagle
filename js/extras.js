@@ -331,7 +331,9 @@
       if (sign < new Date(y, 3, 1)) add(sign, `Summer camp ${y}: check sign-up (December to March)`, 'camp');
       if (new Date(y, 6, 1) > t) add(new Date(y, 6, 1), `Summer camp (June to August)${picks.length ? ': good for ' + picks.join(', ') : ''}`, 'campweek');
     }
-    if (cur.bm && cur.bm > t && !E.growing(cur.o)) add(cur.bm, `Goal age (${E.NORM()})`, 'goal');
+    // The goal-age line only when the plan aims for it: with a target date set, it would read like a second goal
+    const aimsTarget = (cur.state.pace || 'goal') === 'goal' && E.parse(cur.state.targetEagle) > t;
+    if (cur.bm && cur.bm > t && !E.growing(cur.o) && !aimsTarget) add(cur.bm, `Goal age (${E.NORM()})`, 'goal');
     const lastDay = new Date(+cur.dl - DAY);
     add(lastDay, 'Last day to finish everything except the board of review (the day before the 18th birthday)', 'deadline');
     return ev.sort((a, b) => a.d - b.d || (a.kind === 'deadline') - (b.kind === 'deadline'));

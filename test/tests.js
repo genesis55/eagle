@@ -151,6 +151,13 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       E.replaceState(Object.assign(E.current().state, { birthday: born(16) })); await wait(50);
       check('Full view by default from 15½', !D.body.classList.contains('simple-view'));
       E.replaceState(was); await wait(50); }
+    { // With a target date, the monthly plan does not also list the goal age (it is no longer the goal)
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument;
+      E.replaceState(Object.assign(E.current().state, { birthday: born(15.9), rank: 5, rankDates: { 5: iso(new Date(Date.now() - 200 * DAY)) }, pace: 'goal', targetEagle: '' })); await wait(50);
+      const before = /Goal age \(/.test(D.getElementById('plan').textContent);
+      E.replaceState(Object.assign(E.current().state, { targetEagle: iso(new Date(Date.now() + 600 * DAY)) })); await wait(50);
+      check('Target date set: the plan drops the goal-age line', before && !/Goal age \(/.test(D.getElementById('plan').textContent), String(before));
+      E.replaceState(was); await wait(50); }
     // New-style link (#z, compressed) round trip
     E.replaceState(Object.assign(E.current().state, { pace: 'avg' }));
     const zHash = (await X.familyMessage()).body.match(/#z[\w-]+/)[0];
