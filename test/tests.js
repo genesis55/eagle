@@ -145,9 +145,9 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       w.localStorage.removeItem('eagleScoutCalculator.view');
       E.replaceState(Object.assign(E.current().state, { birthday: born(12), rank: 1, rankDates: {} })); await wait(50);
       const shown = [...D.querySelectorAll('#next-steps > li')].filter((li) => w.getComputedStyle(li).display !== 'none').length;
-      check('Simple view for a 12-year-old: 3 next steps, no numbers, result tabs hidden', D.body.classList.contains('simple-view') && shown <= 3 && !kpisShown() && D.querySelector('[data-bs-target="#tab-ontrack"]').parentElement.hidden && /Your next/.test(D.getElementById('next-title').textContent), `${shown} ${kpisShown()}`);
+      check('Simple view for a 12-year-old: 3 next steps, no numbers, other tabs hidden but On Track kept', D.body.classList.contains('simple-view') && shown <= 3 && !kpisShown() && !D.querySelector('[data-bs-target="#tab-ontrack"]').parentElement.hidden && D.querySelector('[data-bs-target="#tab-graph"]').parentElement.hidden && /Your next/.test(D.getElementById('next-title').textContent), `${shown} ${kpisShown()}`);
       D.getElementById('view-toggle').click(); await wait(50);
-      check('One click shows the numbers and tabs, and it is remembered', !D.body.classList.contains('simple-view') && kpisShown() && !D.querySelector('[data-bs-target="#tab-ontrack"]').parentElement.hidden && w.localStorage.getItem('eagleScoutCalculator.view') === 'full');
+      check('One click shows the numbers and tabs, and it is remembered', !D.body.classList.contains('simple-view') && kpisShown() && !D.querySelector('[data-bs-target="#tab-graph"]').parentElement.hidden && w.localStorage.getItem('eagleScoutCalculator.view') === 'full');
       w.localStorage.removeItem('eagleScoutCalculator.view');
       E.replaceState(Object.assign(E.current().state, { birthday: born(16) })); await wait(50);
       check('Full view by default from 15½', !D.body.classList.contains('simple-view'));

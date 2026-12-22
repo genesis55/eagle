@@ -1061,7 +1061,7 @@
     const simple = isSimple(bd, r);
     document.body.classList.toggle('simple-view', simple);
     // No birthday yet (or simple view): only Your Data shows among the tabs
-    ['report', 'ontrack', 'graph', 'facts'].forEach((k) => { const b = document.querySelector(`[data-bs-target="#tab-${k}"]`); if (!b) return; const hide = !bd || simple; b.parentElement.hidden = hide;
+    ['report', 'ontrack', 'graph', 'facts'].forEach((k) => { const b = document.querySelector(`[data-bs-target="#tab-${k}"]`); if (!b) return; const hide = !bd || (simple && k !== 'ontrack'); b.parentElement.hidden = hide;
       if (hide && b.classList.contains('active')) bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#tab-data"]')).show(); });
 
     $('#kpi-rank').textContent = RANKS[r];
