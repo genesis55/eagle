@@ -41,10 +41,10 @@
     ['n', ['Family Life']],
     ['k', ['Personal Management']],
   ];
-  // Typical days to finish each badge (tracking requirements make some long). Editable on the On Track tab.
-  const CORE = BADGES.filter((b) => !b[2]);
+  const CORE = BADGES; // the 13 Eagle-required slots (a slot with several names: any one of them)
   // The Eagle-required badges in this scout's chosen order (or the typical order)
   const orderedCore = (s) => { const o = (s || state).mbOrder; return Array.isArray(o) ? o.map((l) => CORE.find((b) => b[0] === l)).filter(Boolean) : CORE.slice(); };
+  // Typical days to finish each badge (tracking requirements make some long). Editable on the On Track tab.
   const DEFAULT_WEIGHTS = {
     'First Aid': 30, 'Citizenship in the Community': 30, 'Citizenship in the Nation': 30,
     'Citizenship in the World': 30, 'Communication': 30,
@@ -207,12 +207,11 @@
 
   // ---------- Derived numbers ----------
   function counts() {
-    const emb = CORE.filter(([letter]) => state.eagleMB[letter]).length; // the 13 needed for Eagle
-    const cis = 0; // Citizenship in Society now counts as an elective (in otherMB)
+    // emb: Eagle-required badges done (of 13). other: every other badge (electives; Citizenship in Society is one since 2024).
+    // Eagle needs 21: the 13 required plus 8 others, so electives past 8 count in the total but not toward Eagle.
+    const emb = CORE.filter(([letter]) => state.eagleMB[letter]).length;
     const other = Math.max(0, parseInt(state.otherMB, 10) || 0);
-    const total = emb + cis + other;
-    const towardEagle = emb + Math.min(other + cis, 8);
-    return { emb, cis, embRank: emb + cis, other, total, towardEagle };
+    return { emb, other, total: emb + other, towardEagle: emb + Math.min(other, 8) };
   }
   function overallPct() {
     const r = +state.rank;
@@ -339,7 +338,7 @@
     }
     else {
       const next = r + 1, need = RULES[next];
-      const mbLeft = Math.max(0, need.mb - Math.min(c.towardEagle, 21)), embLeft = Math.max(0, need.emb - (next === 7 ? c.emb : c.embRank));
+      const mbLeft = Math.max(0, need.mb - Math.min(c.towardEagle, 21)), embLeft = Math.max(0, need.emb - c.emb);
       const since = rd(r), ready = since ? addMonths(since, need.tenure) : null;
       if (!since) add(2, `Add the date you earned <strong>${RANKS[r]}</strong> on Your Data: time in rank for ${RANKS[next]} counts from it.`);
       else if (ready <= t && !mbLeft && !embLeft && !parse(state.porStart)) {
@@ -386,14 +385,14 @@
       if (grow) add(5, '<strong>Eagle project:</strong> keep an eye out for something your community needs and you care about. There is time to grow into leading it.');
       else add(by <= t ? 1 : 3, `${state.project === 0 ? 'Choose an Eagle project idea' : 'Get the Eagle project proposal approved'}${by <= t ? ' now' : by > addMonths(t, 12) ? ' when you are ready; there is plenty of time' : ` by ${fmt(by)}`}.${r === 5 ? ' You can plan it as Star; the project itself is done as Life.' : ''}`);
     }
-    const elec = Math.max(0, 8 - c.other - c.cis);
+    const elec = Math.max(0, 8 - c.other);
     if (elec && r >= 4) add(6, `Earn ${elec} more elective badge${elec > 1 ? 's' : ''} (any badges not on the Eagle-required list).`);
     return out.sort((a, b) => a.pri - b.pri).slice(0, r >= 5 ? 6 : 5).map((x) => x.html);
   }
   // One-page printable plan, built from the same numbers as the dashboard. Printing happens in the browser only.
   // The lines under "16 / 21": what is left, and the electives (shared by the header and the print).
   function mbSubHtml(c) {
-    const left = Math.max(0, 21 - Math.min(c.towardEagle, 21)), elec = c.other + c.cis, extra = Math.max(0, elec - 8);
+    const left = Math.max(0, 21 - Math.min(c.towardEagle, 21)), elec = c.other, extra = Math.max(0, elec - 8);
     return (left ? (elec >= 8 ? `${left} Eagle-required to go` : `${left} more for Eagle`) : '') +
       (elec >= 8 ? `<div class="text-success">✓ Electives met${extra ? ` (+${extra} extra)` : ''}</div>` : `<div>${elec} of 8 electives</div>`);
   }
@@ -456,7 +455,7 @@
       <div class="pp-cols">
         <div><h2>Ranks</h2><table>${rankRows}</table>
           <h2>Eagle project</h2><p>${PROJECT[state.project] || 'Not started'}</p>
-          <h2>Other badges</h2><p>Eagle needs 8 badges beyond the 13 required: ${Math.min(8, c.other + c.cis)} of 8 done.</p>
+          <h2>Other badges</h2><p>Eagle needs 8 badges beyond the 13 required: ${Math.min(8, c.other)} of 8 done.</p>
           <h2>Notes</h2><div class="pp-notes"></div></div>
         <div><h2>Eagle-required merit badges</h2><table>${mbRows}</table>
 </div>
@@ -486,7 +485,7 @@
     const datesNeeded = r >= 4 && r <= 6, datesHave = Object.keys(state.rankDates).filter((k) => +k <= r && state.rankDates[k]).length;
     set(2, r > 0 && (!datesNeeded || !!state.rankDates[r]), !r ? 'Optional' : datesNeeded && !state.rankDates[r] ? `Add ${RANKS[r]} date` : '', r ? `${datesHave} of ${r} dates` : 'no ranks yet');
     const anyBadges = c.total > 0, eagleReady = c.emb >= 13 && c.towardEagle >= 21;
-    set(3, anyBadges, eagleReady ? 'All done for Eagle' : anyBadges ? '' : 'To do', `${c.emb}/13 required · ${c.other + c.cis} others · ${c.total} total`);
+    set(3, anyBadges, eagleReady ? 'All done for Eagle' : anyBadges ? '' : 'To do', `${c.emb}/13 required · ${c.other} others · ${c.total} total`);
   }
   // Open the first step still to do; fold the finished ones. Only on load or when switching scouts.
   function openSteps() {
@@ -526,10 +525,10 @@
     const box = (id, on) => $('#' + id).classList.toggle('kpi-met', on);
     box('kpi-rank-box', r >= 7);
     pill('kpi-rank-pill', r >= 7 ? '✓ Eagle earned' : `Next: ${RANKS[r + 1]}`, r >= 7 ? 'success' : 'light');
-    const mbStarLife = metFor(c.total, 'mb'), mb = c.towardEagle >= 21 ? 7 : mbStarLife === 7 ? 6 : mbStarLife, emb = c.emb >= RULES[7].emb ? 7 : metFor(c.embRank, 'emb') === 7 ? 6 : metFor(c.embRank, 'emb');
+    const mbStarLife = metFor(c.total, 'mb'), mb = c.towardEagle >= 21 ? 7 : mbStarLife === 7 ? 6 : mbStarLife, emb = c.emb >= RULES[7].emb ? 7 : metFor(c.emb, 'emb') === 7 ? 6 : metFor(c.emb, 'emb');
     box('kpi-mb-box', mb === 7); box('kpi-emb-box', emb === 7);
     pill('kpi-mb-pill', mb ? `✓ Met for ${RANKS[mb]}` : `${6 - Math.min(c.total, 6)} more for Star`, mb === 7 ? 'success' : mb ? 'primary' : 'light');
-    pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.embRank} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
+    pill('kpi-emb-pill', emb ? `✓ Met for ${RANKS[emb]}` : `${4 - c.emb} more for Star`, emb === 7 ? 'success' : emb ? 'primary' : 'light');
     $('#kpi-mb-rate').innerHTML = mbSubHtml(c);
     const o = onTrack();
     if (!o) { $('#kpi-vel-name').textContent = 'Velocity needed'; $('#kpi-vel-hint').hidden = false; $('#kpi-vel').textContent = '–'; $('#kpi-vel-pill').innerHTML = '<a href="#birthday" class="badge rounded-pill text-bg-light bd-link" id="add-bd">Add a birthday</a>'; box('kpi-vel-box', false); return; }
@@ -582,7 +581,7 @@
     // Fewest days to have the badges a rank asks for (Star 6 with 4 Eagle-required, Life 11 with 7), quickest ones first
     const have = counts();
     const quickBadges = (k) => {
-      const req = Math.max(0, RULES[k].emb - have.embRank), need = Math.max(req, RULES[k].mb - have.total); if (!need) return 0;
+      const req = Math.max(0, RULES[k].emb - have.emb), need = Math.max(req, RULES[k].mb - have.total); if (!need) return 0;
       const core = missing.filter((m) => m.name !== 'Elective').map((m) => m.days).sort((a, b) => a - b);
       const pick = core.slice(0, req).concat(core.slice(req).concat(missing.filter((m) => m.name === 'Elective').map((m) => m.days)).sort((a, b) => a - b).slice(0, need - req));
       return Math.max(0, ...pick, bpm ? pick.length / bpm * 30.44 : pick.reduce((a, d) => a + d, 0) / par);
@@ -1130,8 +1129,8 @@
     const msg = $('#badge-msg');
     let m = '', cls = '';
     if (c.emb >= 13) { m = 'All 13 Eagle-required badges done — congratulations!'; cls = 'alert-success'; }
-    else if (c.embRank >= 7) { m = `Life requirement met (7 Eagle-required). ${13 - c.emb} to go for Eagle.`; cls = 'alert-primary'; }
-    else if (c.embRank >= 4) { m = `Star requirement met (4 Eagle-required). ${7 - c.embRank} more for Life.`; cls = 'alert-secondary'; }
+    else if (c.emb >= 7) { m = `Life requirement met (7 Eagle-required). ${13 - c.emb} to go for Eagle.`; cls = 'alert-primary'; }
+    else if (c.emb >= 4) { m = `Star requirement met (4 Eagle-required). ${7 - c.emb} more for Life.`; cls = 'alert-secondary'; }
     msg.hidden = !m; msg.className = 'alert py-2 small ' + cls; msg.textContent = m;
 
     renderReport(c, bd, dl, t, r);
@@ -1228,11 +1227,11 @@
     if (bd && (r >= 7 || dl > t)) {
       const core = orderedCore(), doneB = core.filter(([l]) => state.eagleMB[l]), leftB = core.filter(([l]) => !state.eagleMB[l]);
       const bname = ([l, ns]) => state.eagleMB[l] ? mbLink(state.eagleMB[l].name) : ns.map(mbLink).join(' or ');
-      const elecLeft = Math.max(0, 8 - c.other - c.cis);
+      const elecLeft = Math.max(0, 8 - c.other);
       const rlink = (k) => k >= 1 ? `<a href="${mbUrl(RANKS[k])}" title="${RANKS[k]} requirements">${RANKS[k]}</a>` : RANKS[k];
       const done = [`Rank: <strong>${rlink(r)}</strong>`];
       done.push(doneB.length ? `Eagle-required (${doneB.length} of 13): ${doneB.map(bname).join(', ')}` : 'Eagle-required: none yet');
-      done.push(`Other badges: ${c.other + c.cis}${c.other + c.cis > 8 ? ' (8 count toward Eagle)' : ''}`);
+      done.push(`Other badges: ${c.other}${c.other > 8 ? ' (8 count toward Eagle)' : ''}`);
       if (state.project >= 1) done.push(`Eagle project: ${PROJECT[state.project]}`);
       const left = [];
       if (r < 7) left.push(`Ranks: ${RANKS.slice(r + 1).map((_, i) => rlink(r + 1 + i)).join(', ')} <span class="text-muted small">(tap for requirements)</span>`);
@@ -1327,7 +1326,7 @@
       }
       if (rule.mb) {
         const isEagle = rule === RULES[7];
-        const total = isEagle ? Math.min(c.towardEagle, 21) : c.total, emb = isEagle ? c.emb : c.embRank;
+        const total = isEagle ? Math.min(c.towardEagle, 21) : c.total, emb = isEagle ? c.emb : c.emb;
         const missing = CORE.filter(([l]) => !state.eagleMB[l]).map(([, ns]) => ns.join(' or '));
         li.push(item(total >= rule.mb, `Merit badges: ${total} of ${rule.mb}` + (isEagle && c.total > total ? `<div class="small text-body-secondary">${c.total} earned, but only ${total} count until the Eagle-required ones are done: extra electives beyond 8 don't count toward the 21.</div>` : '')));
         li.push(item(emb >= rule.emb, `Eagle-required: ${emb} of ${rule.emb}` + (emb < rule.emb ? `<div class="small text-body-secondary">${isEagle ? 'Still to earn' : `${rule.emb - emb} more of these for ${RANKS[n]}`}: ${missing.join(', ')}</div>` : '')));

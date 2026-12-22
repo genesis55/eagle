@@ -203,7 +203,7 @@
   function analyse(s) {
     const r = E.computeFor(s.state);
     // Badges that count toward Eagle's 21 (13 required + up to 8 others), and electives beyond the 8
-    s.toward = Math.min(r.c.towardEagle, 21); s.extra = Math.max(0, r.c.other + r.c.cis - 8);
+    s.toward = Math.min(r.c.towardEagle, 21); s.extra = Math.max(0, r.c.other - 8);
     s.status = r.o ? r.o.status : { key: 'none', label: '–', cls: 'secondary' };
     s.eagleDate = r.o ? r.o.eagle : null;
     s.eagleVel = r.o && r.o.r < 7 && isFinite(r.o.velocity) ? r.o.velocity : null; s.velVsDl = r.o && r.o.vsDl;

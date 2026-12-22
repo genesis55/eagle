@@ -276,13 +276,13 @@
     const gates = []; if (r < 5) gates.push([R[5], ranks[5]]); if (r < 6) gates.push([R[6], ranks[6]]);
     const lay = (list) => {
       const slots = Array(o.par).fill(+t), b = list.map((m) => { const i = slots.indexOf(Math.min(...slots)), start = slots[i]; slots[i] = start + m.days * DAY; return { m, start, end: slots[i] }; });
-      const ends = [...b].sort((a, c) => a.end - c.end), at = gates.map(([rule]) => { let n = cur.c.total, e = cur.c.embRank; if (n >= rule.mb && e >= rule.emb) return +t; for (const q of ends) { n++; if (q.m.name !== 'Elective') e++; if (n >= rule.mb && e >= rule.emb) return q.end; } return +t; });
+      const ends = [...b].sort((a, c) => a.end - c.end), at = gates.map(([rule]) => { let n = cur.c.total, e = cur.c.emb; if (n >= rule.mb && e >= rule.emb) return +t; for (const q of ends) { n++; if (q.m.name !== 'Elective') e++; if (n >= rule.mb && e >= rule.emb) return q.end; } return +t; });
       const last = Math.max(+t, ...slots);
       return { b, at, last, over: Math.max(last - ready, ...at.map((d, i) => d - gates[i][1])) };
     };
     const long = [...o.missing].sort((a, b) => b.days - a.days), typical = [...o.missing].sort((a, b) => rankOf(a) - rankOf(b));
     // When time is tight: the quickest badges each rank needs, then the long ones
-    const short = [...long].reverse(), quick = []; let n = cur.c.total, e = cur.c.embRank;
+    const short = [...long].reverse(), quick = []; let n = cur.c.total, e = cur.c.emb;
     gates.forEach(([rule]) => {
       while (e < rule.emb) { const i = short.findIndex((m) => m.name !== 'Elective'); if (i < 0) break; quick.push(...short.splice(i, 1)); n++; e++; }
       while (n < rule.mb && short.length) { const [m] = short.splice(0, 1); quick.push(m); n++; if (m.name !== 'Elective') e++; }

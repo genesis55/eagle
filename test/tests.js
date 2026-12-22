@@ -27,7 +27,7 @@
     let c = E.computeFor(scout({ eagleMB: Object.assign({ d: { name: 'Citizenship in Society' } }, core), otherMB: '7' })).c;
     check('An old save with Citizenship in Society ticked: it becomes the 8th elective, 21 toward Eagle', c.emb === 13 && c.other === 8 && c.towardEagle === 21, JSON.stringify(c));
     c = E.computeFor(scout({ eagleMB: { a: {}, b: {}, c: {}, d: {} }, otherMB: '2' })).c;
-    check('Citizenship in Society no longer counts as Eagle-required for Star', c.embRank === 3 && c.emb === 3 && c.other === 3, JSON.stringify(c));
+    check('Citizenship in Society no longer counts as Eagle-required for Star', c.emb === 3 && c.other === 3, JSON.stringify(c));
     const cl = w.EagleExtras.clean({ birthday: '2012-01-01', rank: 3, eagleMB: { d: { name: 'Citizenship in Society', date: '' } }, otherMB: 2, electives: ['Art', 'Chess'] });
     check('A link or file with Citizenship in Society ticked adds it to the electives', cl && cl.otherMB === 3 && !cl.eagleMB.d && cl.electives.includes('Citizenship in Society'), cl && JSON.stringify(cl));
     check('Default goal age is 16½', E.NORM() === '16½', E.NORM());
