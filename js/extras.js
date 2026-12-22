@@ -196,8 +196,8 @@
   }
 
   // ---------- Pace: aim the plan at a goal, not at the minimum ----------
-  // Goal = the scout's target Eagle date if set; otherwise age 16½ (a cushion before 18);
-  // if 16½ can no longer be reached, about 4 months before the 18th birthday. "Fastest" keeps the minimum path.
+  // Goal = the scout's target Eagle date if set; otherwise the goal age (16½ by default);
+  // if that can no longer be reached, the fastest path. "Fastest" keeps the minimum path.
   function rawPace(cur) {
     const o = cur.o, st = cur.state, t = E.today();
     if (!o || o.r >= 7) return null;
@@ -207,23 +207,21 @@
     if (pace === 'fast') return Object.assign(fast, { mode: 'fast' });
     let G, label, warn = '';
     if (pace === 'avg') {
-      const A = o.bm; // date at the average Eagle age
-      if (A && A > F) { G = A; label = `the average Eagle age (${E.fmt(A)})`; }
-      else { G = F; label = 'the fastest path (the average Eagle age is too soon)'; warn = `The average Eagle age${A ? ` (${E.fmt(A)})` : ''} is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan.`; }
+      const A = o.bm; // date at the goal age
+      if (A && A > F) { G = A; label = `the goal age (${E.fmt(A)})`; }
+      else { G = F; label = 'the fastest path (the goal age is too soon)'; warn = `The goal age${A ? ` (${E.fmt(A)})` : ''} is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan.`; }
       return { mode: 'avg', goal: G, label, warn };
     }
     if (tg && tg > t) {
       if (tg >= F) { G = tg; label = `your target Eagle date, ${E.fmt(tg)}`; }
       else { G = F; label = 'the fastest path (your target date is too soon)'; warn = `The target Eagle date (${E.fmt(tg)}) is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan. Talk with your Scoutmaster about a new target.`; }
     } else {
-      // No target: age 16½. If that is too soon, the plan uses the fastest path; a new target date changes it
-      const g16 = E.addMonths(bd, 198);
-      if (g16 > F) { G = g16; label = `age 16½ (${E.fmt(g16)}), which leaves a cushion before 18`; }
-      else { // say it against the average Eagle age, the number families see everywhere else
-        const late = cur.bm && F > cur.bm, later = 'Set a target Eagle date on Your Data to plan for a later date.';
-        G = F; label = late ? `the fastest path (the average Eagle age, ${E.NORM()}, can no longer be met)` : 'the fastest path';
-        warn = late ? `The average Eagle age, ${E.NORM()}, can no longer be met, so this is the fastest plan. There is still time before 18. ${later}`
-          : `This is the fastest plan. It finishes by the average Eagle age, ${E.NORM()}. ${later}`;
+      // No target: the goal age (16½ unless the troop changed it). Too soon? Then the fastest path; a target date changes it
+      const g = cur.bm || E.addMonths(bd, 198), later = 'Set a target Eagle date on Your Data to plan for a later date.';
+      if (g > F) { G = g; label = `the goal age, ${E.NORM()} (${E.fmt(g)})`; }
+      else {
+        G = F; label = `the fastest path (the goal age, ${E.NORM()}, can no longer be met)`;
+        warn = `The goal age, ${E.NORM()}, can no longer be met, so this plan is the fastest path. There is still time before 18. Nationally, scouts earn Eagle at about 17.2. ${later}`;
         if (cur.dl && F >= cur.dl) warn = warn.replace(' There is still time before 18.', '');
       }
     }
@@ -329,7 +327,7 @@
       if (sign < new Date(y, 3, 1)) add(sign, `Summer camp ${y}: check sign-up (December to March)`, 'camp');
       if (new Date(y, 6, 1) > t) add(new Date(y, 6, 1), `Summer camp (June to August)${picks.length ? ': good for ' + picks.join(', ') : ''}`, 'campweek');
     }
-    if (cur.bm && cur.bm > t && !E.growing(cur.o)) add(cur.bm, `Average Eagle age (${E.NORM()})`, 'goal');
+    if (cur.bm && cur.bm > t && !E.growing(cur.o)) add(cur.bm, `Goal age (${E.NORM()})`, 'goal');
     const lastDay = new Date(+cur.dl - DAY);
     add(lastDay, 'Last day to finish everything except the board of review (the day before the 18th birthday)', 'deadline');
     return ev.sort((a, b) => a.d - b.d || (a.kind === 'deadline') - (b.kind === 'deadline'));
@@ -355,7 +353,7 @@
   function syncPace(sel, cur) {
     const F = cur.o && cur.o.eagle;
     const reachable = (m) => { const p = rawPace(Object.assign({}, cur, { state: Object.assign({}, cur.state, { pace: m }) })); return p && p.goal > F; };
-    const names = { goal: 'My goal (target date, or age 16½)', avg: `Average Eagle age (${E.NORM ? E.NORM() : '17.2'})`, fast: 'Fastest possible' };
+    const names = { goal: `My goal (target date, or goal age ${E.NORM()})`, avg: `Goal age (${E.NORM()})`, fast: 'Fastest possible' };
     let any = false;
     ['goal', 'avg'].forEach((m) => { const opt = sel.querySelector(`option[value=${m}]`), ok = reachable(m); any = any || ok; opt.disabled = !ok; opt.textContent = names[m] + (ok ? '' : ': too late'); });
     const want = cur.state.pace || 'goal';

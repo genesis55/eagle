@@ -30,7 +30,7 @@
     check('Citizenship in Society no longer counts as Eagle-required for Star', c.embRank === 3 && c.emb === 3 && c.other === 3, JSON.stringify(c));
     const cl = w.EagleExtras.clean({ birthday: '2012-01-01', rank: 3, eagleMB: { d: { name: 'Citizenship in Society', date: '' } }, otherMB: 2, electives: ['Art', 'Chess'] });
     check('A link or file with Citizenship in Society ticked adds it to the electives', cl && cl.otherMB === 3 && !cl.eagleMB.d && cl.electives.includes('Citizenship in Society'), cl && JSON.stringify(cl));
-    check('Default average Eagle age is 17.2', E.NORM() === '17.2', E.NORM());
+    check('Default goal age is 16½', E.NORM() === '16½', E.NORM());
     check('Velocity text caps at 5+', E.velTxt(97) === '5+' && E.velTxt(0.456) === '0.46', `${E.velTxt(97)} ${E.velTxt(0.456)}`);
 
     // ---------- Status and velocity ----------
@@ -343,11 +343,13 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       check('Steps and plan say badges wait on counselors, at every stage', !no.length, no.join());
       check('Every badge in the data says how to find a counselor', data.counselors.whatToDo.length > 3 && data.meritBadges.every((b) => b.findingACounselor)); }
 
-    { // Past 16½ with no target: the message is about the average Eagle age, 17.2
+    { // One goal age, 16½: past it the plan is the fastest path; 17.2 is only the national fact, and a button sets it
       const say = (y, rank, mb) => { E.viewScout(scout({ birthday: born(y), rank, rankDates: { [rank]: daysAgo(400) }, eagleMB: Object.fromEntries(E.CORE.slice(0, mb).map(([l, ns]) => [l, { name: ns[0], date: '' }])), otherMB: '8' })); const p = w.EagleExtras.paceInfo(); return p.warn || ''; };
-      const lateMsg = say(16.9, 5, 9), okMsg = say(16.4, 6, 13); E.exitView();
-      check('Too late for the average age: the message says 17.2, not 16½', /average Eagle age, 17\.2, can no longer be met/.test(lateMsg) && !/16½/.test(lateMsg), lateMsg);
-      check('Fastest plan that still makes 17.2 says so', /finishes by the average Eagle age, 17\.2/.test(okMsg) && !/no longer/.test(okMsg), okMsg); }
+      const lateMsg = say(16.9, 5, 9), young = (say(13, 2, 0), w.EagleExtras.paceInfo().label);
+      frame.contentDocument.getElementById('nat-age').click(); await wait(50); const natLabel = (say(13, 2, 0), w.EagleExtras.paceInfo().label), nat = E.NORM();
+      const av = frame.contentDocument.getElementById('avg-age'); av.value = '16.5'; av.dispatchEvent(new w.Event('change')); E.exitView();
+      check('Past the goal age: fastest path, with the national 17.2 as a fact', /The goal age, 16½, can no longer be met, so this plan is the fastest path\..*Nationally, scouts earn Eagle at about 17\.2/.test(lateMsg), lateMsg);
+      check('Young scouts aim for 16½; the button sets the goal age to 17.2', /^the goal age, 16½/.test(young) && nat === '17.2' && /^the goal age, 17\.2/.test(natLabel) && E.NORM() === '16½', [young, natLabel, nat].join(' | ')); }
 
     { // The 6 months as Life always come with the position
       E.viewScout(scout({ birthday: born(16.9), rank: 5, rankDates: { 5: daysAgo(400) }, eagleMB: {}, otherMB: '8' })); await wait(50);
@@ -368,7 +370,7 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     { // Printed goal line: past 16½ it says fastest path, younger scouts keep the cushion
       const line = (age) => { E.viewScout(scout({ birthday: born(age), rank: 5, rankDates: { 5: daysAgo(400) }, eagleMB: {}, otherMB: '3' })); const h = E.printHtml(); E.exitView(); return (h.match(/Plan goal:[^·]*/) || [''])[0]; };
       const old = line(16.9), young = line(13);
-      check('Printed goal line: fastest path past 16½, cushion when younger', /fastest path/.test(old) && !/16½/.test(old) && /16½ leaves a cushion/.test(young), old + ' | ' + young); }
+      check('Printed goal line: fastest path past 16½, cushion when younger', /fastest path/.test(old) && !/16½/.test(old) && /goal age, 16½/.test(young), old + ' | ' + young); }
 
     { // Birthday: under 10 is not kept
       const bi = frame.contentDocument.getElementById('birthday'), was = E.current().state.birthday;
@@ -376,6 +378,23 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       const kept = E.current().state.birthday, msg = frame.contentDocument.getElementById('age-text').textContent;
       bi.value = was; bi.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(50);
       check('Birthday under 10 is not kept', kept === '' && /starts at age 11/.test(msg) && E.current().state.birthday === was, kept + ' ' + msg); }
+
+    { // Senior year milestone from the grade
+      const at = (grade, age) => { E.viewScout(scout({ birthday: born(age), grade, rank: 2, rankDates: {}, eagleMB: {}, otherMB: '0' })); const tx = frame.contentDocument.getElementById('indiv-view').textContent; E.exitView(); return tx; };
+      const young = at('7', 12.8), none = at('', 12.8), senior = at('12', 17.3);
+      check('Senior year: shown from the grade, before or during', /Senior year free: the plan finishes .* before senior year starts/.test(young) && !/Senior year/.test(none) && !/Senior year free/.test(senior), young.match(/Senior year.{0,120}/)); }
+
+    { // Quick target buttons from the grade: none without a grade, none for a year already started
+      const d = frame.contentDocument, q = () => [...d.querySelectorAll('#target-quick button')].map((b) => b.textContent);
+      E.viewScout(scout({ birthday: born(13.3), grade: '8', rank: 2, rankDates: {}, eagleMB: {}, otherMB: '0' })); await wait(50); const eighth = q();
+      d.querySelector('#target-quick button:last-child').click(); await wait(50); const set = E.current().state.targetEagle;
+      const both = q().length; const tgEl = d.getElementById('targetEagle'); tgEl.value = '2029-03-15'; tgEl.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(50); const typed = q().length;
+      d.getElementById('target-clear').click(); await wait(50); const cleared = q().length, emptied = E.current().state.targetEagle === '';
+      E.viewScout(scout({ birthday: born(13.3), grade: '8', summer: 'julaug', rank: 2, rankDates: {}, eagleMB: {}, otherMB: '0' })); await wait(50); const oct = d.querySelector('#target-quick button').dataset.date.endsWith('-10-31');
+      E.viewScout(scout({ birthday: born(16.3), grade: '11', rank: 6, rankDates: { 6: daysAgo(200) }, project: 2, eagleMB: Object.fromEntries(E.CORE.map(([l, ns]) => [l, { name: ns[0], date: '' }])), otherMB: '8' })); await wait(50); const junior = q();
+      E.viewScout(scout({ birthday: born(17.05), grade: '11', rank: 1, rankDates: {}, eagleMB: {}, otherMB: '0' })); await wait(50); const tooLate = q();
+      E.viewScout(scout({ birthday: born(13.3), grade: '', rank: 2, rankDates: {}, eagleMB: {}, otherMB: '0' })); await wait(50); const none = q(); E.exitView();
+      check('Target buttons: junior and senior year from the grade', eighth.length === 2 && /^Complete before junior year/.test(eighth[0]) && /-08-31$/.test(set) && oct && junior.length === 1 && /senior/.test(junior[0]) && !none.length && !tooLate.length && both === 2 && typed === 0 && cleared === 2 && emptied, JSON.stringify([eighth, set, junior, none, tooLate])); }
 
     // ---------- Summer camp ----------
     { const X2 = w.EagleExtras, data = await (await fetch('../data/eagle-requirements.json')).json(), camp = (m, r, dl) => E.campStep(r, dl || new Date(2032, 0, 1), new Date(2027, m, 10)).replace(/<[^>]+>/g, '');

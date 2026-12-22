@@ -40,7 +40,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=253" rel="stylesheet">
+  <link href="css/style.css?v=261" rel="stylesheet">
 </head>
 <body>
   <header class="hero text-white">
@@ -229,7 +229,8 @@
             <div class="row g-2">
               <div class="col-12">
                 <label class="form-label" for="targetEagle">Target Eagle date <span class="text-body-secondary">(optional)</span></label>
-                <input type="date" class="form-control w-date" id="targetEagle" name="targetEagle" aria-describedby="target-help">
+                <input type="date" class="form-control w-date" id="targetEagle" name="targetEagle" aria-describedby="target-help"><button type="button" class="btn btn-link btn-sm p-0 d-block" id="target-clear" hidden>Clear date</button>
+                <div class="d-flex flex-wrap gap-2 mt-2" id="target-quick" hidden></div>
                 <div class="form-text" id="target-help"></div>
               </div>
             </div>
@@ -357,7 +358,7 @@
         <div class="col-12">
           <div class="card"><div class="card-body">
             <h2 class="h5">Where things stand</h2>
-            <p class="small text-body-secondary" id="ot-compare">Compared with the average Eagle age (<span class="norm-age">17.2</span>, <a href="#avg-age">change it</a>) and the 18th birthday: everything except the board of review must be done before that date.</p>
+            <p class="small text-body-secondary" id="ot-compare">Compared with the goal age (<span class="norm-age">16½</span>, <a href="#avg-age">change it</a>) and the 18th birthday: everything except the board of review must be done before that date.</p>
             <div id="ontrack"></div>
           </div></div>
         </div>
@@ -367,8 +368,8 @@
               <h2 class="h5 mb-0">Month-by-month plan</h2>
               <label class="small ms-auto" for="plan-pace">Pace</label>
               <select class="form-select form-select-sm w-auto" id="plan-pace">
-                <option value="goal">My goal (target date, or age 16½)</option>
-                <option value="avg">Average Eagle age (17.2)</option>
+                <option value="goal">My goal (target date, or goal age 16½)</option>
+                <option value="avg">Goal age (16½)</option>
                 <option value="fast">Fastest possible</option>
               </select>
               <label class="small" for="plan-summer">Summer break</label>
@@ -382,8 +383,8 @@
             <p class="small text-body-secondary mb-1">The charts, printed report and calendar file use these dates.</p>
             <details class="small text-body-secondary mb-2"><summary>How the pace, badge order and summer break work</summary>
               <ul class="mb-0 mt-1">
-                <li><strong>My goal:</strong> your target Eagle date, or age 16½ if none is set. If it can no longer be met, it is greyed out and the plan uses Fastest; set a new target date to change it.</li>
-                <li><strong>Average Eagle age:</strong> 17.2, or Fastest if that is too soon.</li>
+                <li><strong>My goal:</strong> your target Eagle date, or the goal age (<span class="norm-age">16½</span>) if none is set. If it can no longer be met, it is greyed out and the plan uses Fastest; set a new target date to change it.</li>
+                <li><strong>Goal age:</strong> <span class="norm-age">16½</span>, even if a target date is set, or Fastest if that is too soon.</li>
                 <li><strong>Speed is not the goal:</strong> learning Scout skills, living the Scout Oath and Law, growing as a leader and having fun outdoors are. Dates and pace come forward from about age 15½, or sooner if time is short.</li>
                 <li><strong>Counselors:</strong> badges are earned with a volunteer merit badge counselor, and some are offered only once a year. The plan cannot know those dates. When you hear one, move that badge up on Your Data; the plan and dates follow.</li>
                 <li><strong>Badge order:</strong> the ↑ ↓ order on Your Data. On Fastest, or when time is short, the long tracking badges start first.</li>
@@ -395,11 +396,12 @@
           </div></div>
         </div>
         <div class="col-12">
-          <details class="card" id="weights-card"><summary class="card-body py-2"><span class="h6">Estimate settings</span> <span class="small text-body-secondary">· average Eagle age, badge times, badges worked on at once</span></summary><div class="card-body pt-0 row g-4">
+          <details class="card" id="weights-card"><summary class="card-body py-2"><span class="h6">Estimate settings</span> <span class="small text-body-secondary">· goal age, badge times, badges worked on at once</span></summary><div class="card-body pt-0 row g-4">
             <div class="col-md-5">
-            <label class="form-label small mb-1" for="avg-age">Average Eagle age</label>
-            <input type="number" id="avg-age" min="14" max="17.9" step="0.1" value="17.2" class="form-control form-control-sm mb-1 num-short">
-            <p class="small text-body-secondary">Used across the site, including the troop roster. The national average is about 17.2 (often cited as 17.2 to 17.5).</p>
+            <label class="form-label small mb-1" for="avg-age">Eagle goal age</label>
+            <input type="number" id="avg-age" min="14" max="17.9" step="0.1" value="16.5" class="form-control form-control-sm mb-1 num-short">
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-1" id="nat-age">Set Goal Age to Nation average 17.2</button>
+            <p class="small text-body-secondary">One number for the whole site, troop roster included. <strong>16½ by default:</strong> plans aim for it unless a scout sets a target date. Once a scout can no longer make it, the plan becomes the fastest path. Nationally, scouts earn Eagle at about 17.2; a troop leader can change the goal age to fit the troop.</p>
             <h3 class="h6 mt-3">Badge time estimates</h3>
             <p class="small text-body-secondary">Typical days to finish each badge. Change them to fit your scout; they're saved with your data.</p>
             <label class="form-label small" for="parallel">Badges worked on at once</label>
@@ -489,12 +491,12 @@
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
-  <script src="js/app.js?v=253"></script>
-  <script src="js/troop.js?v=253"></script>
-  <script src="js/troopstats.js?v=253"></script>
-  <script src="js/camp.js?v=253"></script>
-  <script src="js/extras.js?v=253"></script>
-  <script src="js/pages.js?v=253"></script>
-  <script src="js/stats.js?v=253"></script>
+  <script src="js/app.js?v=261"></script>
+  <script src="js/troop.js?v=261"></script>
+  <script src="js/troopstats.js?v=261"></script>
+  <script src="js/camp.js?v=261"></script>
+  <script src="js/extras.js?v=261"></script>
+  <script src="js/pages.js?v=261"></script>
+  <script src="js/stats.js?v=261"></script>
 </body>
 </html>
