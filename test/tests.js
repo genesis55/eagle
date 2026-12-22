@@ -136,8 +136,20 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       E.replaceState(Object.assign(E.current().state, { birthday: '' })); await wait(50);
       const tabHidden = (k) => D.querySelector(`[data-bs-target="#tab-${k}"]`).parentElement.hidden;
       check('No birthday: only Your Data shows; the other tabs are hidden', ['report', 'ontrack', 'graph', 'facts'].every(tabHidden) && !tabHidden('data'));
-      E.replaceState(Object.assign(E.current().state, { birthday: born(13) })); await wait(50);
+      E.replaceState(Object.assign(E.current().state, { birthday: born(16) })); await wait(50);
       check('With a birthday the tabs come back', !['report', 'ontrack', 'graph', 'facts'].some(tabHidden));
+      E.replaceState(was); await wait(50); }
+    { // Simple view: on for a young scout, a click shows everything, and the choice is remembered
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument, kpisShown = () => w.getComputedStyle(D.querySelector('.kpis')).display !== 'none';
+      w.localStorage.removeItem('eagleScoutCalculator.view');
+      E.replaceState(Object.assign(E.current().state, { birthday: born(12), rank: 1, rankDates: {} })); await wait(50);
+      const shown = [...D.querySelectorAll('#next-steps > li')].filter((li) => w.getComputedStyle(li).display !== 'none').length;
+      check('Simple view for a 12-year-old: 3 next steps, no numbers, result tabs hidden', D.body.classList.contains('simple-view') && shown <= 3 && !kpisShown() && D.querySelector('[data-bs-target="#tab-ontrack"]').parentElement.hidden && /Your next/.test(D.getElementById('next-title').textContent), `${shown} ${kpisShown()}`);
+      D.getElementById('view-toggle').click(); await wait(50);
+      check('One click shows the numbers and tabs, and it is remembered', !D.body.classList.contains('simple-view') && kpisShown() && !D.querySelector('[data-bs-target="#tab-ontrack"]').parentElement.hidden && w.localStorage.getItem('eagleScoutCalculator.view') === 'full');
+      w.localStorage.removeItem('eagleScoutCalculator.view');
+      E.replaceState(Object.assign(E.current().state, { birthday: born(16) })); await wait(50);
+      check('Full view by default from 15½', !D.body.classList.contains('simple-view'));
       E.replaceState(was); await wait(50); }
     // New-style link (#z, compressed) round trip
     E.replaceState(Object.assign(E.current().state, { pace: 'avg' }));

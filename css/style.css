@@ -404,3 +404,8 @@ html.page-open, html.page-open body { overflow: hidden; }
 @media print { .talk-roles { columns: 2; } }
 @media print { .talk.talk-long { font-size: 9.4pt; line-height: 1.2; } }
 .src-list { padding-left: 1.1rem; } .src-list li { margin-bottom: .15rem; }
+/* Simple view: only the next 3 steps; numbers and result tabs one click away */
+body.simple-view .kpis { display: none; }
+body.simple-view #next-steps > li:nth-child(n+4) { display: none; }
+body.simple-view #next-note { display: none; }
+body.simple-view #next-steps { font-size: 1rem; }

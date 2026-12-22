@@ -492,10 +492,21 @@
     if (!opened) bootstrap.Collapse.getOrCreateInstance($('#step3'), { toggle: false }).show();
   }
 
+  const VIEW_KEY = 'eagleScoutCalculator.view';
+  const viewPref = () => { try { return useLS ? localStorage.getItem(VIEW_KEY) || '' : ''; } catch (e) { return ''; } };
+  function isSimple(bd, r) {
+    if (viewing || !bd || r >= 7) return false;
+    const p = viewPref(); if (p) return p === 'simple';
+    return today() < addMonths(bd, GROW_AGE);
+  }
+  function setView(v) { try { if (useLS) localStorage.setItem(VIEW_KEY, v); } catch (e) { /* ignore */ } render(); }
   function renderNextSteps(c, r) {
     const steps = nextSteps(c, r);
     $('#next-card').hidden = !steps.length;
     $('#next-steps').innerHTML = steps.map((h) => `<li>${h}</li>`).join('');
+    const simple = document.body.classList.contains('simple-view');
+    $('#next-title').textContent = simple ? `Your next ${Math.min(3, steps.length)} thing${steps.length === 1 ? '' : 's'}` : 'What to do next';
+    $('#view-toggle').textContent = simple ? 'See the numbers, graphs and full plan' : 'Simple view';
     { const n = steps.some((h) => h.includes('.*')) ? posNote(r) : ''; $('#next-note').textContent = n; $('#next-note').hidden = !n; }
   }
 
@@ -914,6 +925,7 @@
       el.focus({ preventScroll: true }); el.select();
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
     });
+    $('#view-toggle')?.addEventListener('click', () => setView(document.body.classList.contains('simple-view') ? 'full' : 'simple'));
     $('#nat-age')?.addEventListener('click', () => { setAvgAge(NATIONAL_AGE); syncNorm(); render(); document.dispatchEvent(new Event('eagle:norm')); });
     $('#avg-age').addEventListener('change', (e) => {
       const v = Math.round(parseFloat(e.target.value) * 10) / 10;
@@ -1012,10 +1024,14 @@
     const bd = parse(state.birthday);
     const dl = deadline();
     const t = today();
-    // No birthday yet: only Your Data is useful, so the other tabs stay hidden until one is entered
-    ['report', 'ontrack', 'graph', 'facts'].forEach((k) => { const b = document.querySelector(`[data-bs-target="#tab-${k}"]`); if (!b) return; b.parentElement.hidden = !bd;
-      if (!bd && b.classList.contains('active')) bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#tab-data"]')).show(); });
     const r = +state.rank;
+    // Simple view: just the next 3 things; the numbers and the result tabs are one click away.
+    // On by default for scouts under 15½, never for a troop scout a leader is looking at; the choice is remembered.
+    const simple = isSimple(bd, r);
+    document.body.classList.toggle('simple-view', simple);
+    // No birthday yet (or simple view): only Your Data shows among the tabs
+    ['report', 'ontrack', 'graph', 'facts'].forEach((k) => { const b = document.querySelector(`[data-bs-target="#tab-${k}"]`); if (!b) return; const hide = !bd || simple; b.parentElement.hidden = hide;
+      if (hide && b.classList.contains('active')) bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#tab-data"]')).show(); });
 
     $('#kpi-rank').textContent = RANKS[r];
     $('#kpi-mb').textContent = Math.min(c.towardEagle, 21) + ' / 21';
