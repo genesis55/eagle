@@ -402,3 +402,4 @@ html.page-open, html.page-open body { overflow: hidden; }
 .talk-roles { columns: 2 20rem; column-gap: 1.5rem; }
 .talk-roles li { break-inside: avoid; }
 @media print { .talk-roles { columns: 2; } }
+@media print { .talk.talk-long { font-size: 9.4pt; line-height: 1.2; } }
