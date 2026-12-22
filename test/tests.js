@@ -390,7 +390,7 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       d.querySelector('#target-quick button:last-child').click(); await wait(50); const set = E.current().state.targetEagle;
       const both = q().length; const tgEl = d.getElementById('targetEagle'); tgEl.value = '2029-03-15'; tgEl.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(50); const typed = q().length;
       d.getElementById('target-clear').click(); await wait(50); const cleared = q().length, emptied = E.current().state.targetEagle === '';
-      E.viewScout(scout({ birthday: born(13.3), grade: '8', summer: 'julaug', rank: 2, rankDates: {}, eagleMB: {}, otherMB: '0' })); await wait(50); const oct = d.querySelector('#target-quick button').dataset.date.endsWith('-10-31');
+      E.viewScout(scout({ birthday: born(13.3), grade: '8', summer: 'julaug', rank: 2, rankDates: {}, eagleMB: {}, otherMB: '0' })); await wait(50); const oct = d.querySelector('#target-quick button').dataset.date.endsWith('-09-30');
       E.viewScout(scout({ birthday: born(16.3), grade: '11', rank: 6, rankDates: { 6: daysAgo(200) }, project: 2, eagleMB: Object.fromEntries(E.CORE.map(([l, ns]) => [l, { name: ns[0], date: '' }])), otherMB: '8' })); await wait(50); const junior = q();
       E.viewScout(scout({ birthday: born(17.05), grade: '11', rank: 1, rankDates: {}, eagleMB: {}, otherMB: '0' })); await wait(50); const tooLate = q();
       E.viewScout(scout({ birthday: born(13.3), grade: '', rank: 2, rankDates: {}, eagleMB: {}, otherMB: '0' })); await wait(50); const none = q(); E.exitView();

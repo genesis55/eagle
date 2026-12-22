@@ -1474,13 +1474,13 @@
     if (!box) { box = document.createElement('div'); box.id = 'target-error'; box.className = 'invalid-feedback d-block'; box.setAttribute('role', 'alert'); $('#target-help').before(box); }
     box.textContent = t; box.hidden = !t;
   }
-  // Quick targets from the grade: done before junior or senior year: Aug 31 before it starts, or Oct 31
+  // Quick targets from the grade: done before junior or senior year: Aug 31 before it starts, or Sep 30
   // when the troop holds no boards in July and August (the board then comes in the fall)
   function quickTargets() {
     const box = $('#target-quick'); if (!box) return;
     const sy = seniorStart(), dl = deadline(), t = today(), fast = sy ? earliestEagle() : null;
     const opts = sy ? [['Complete before junior year', addMonths(sy, -12)], ['Complete before senior year', sy]]
-      .map(([l, d]) => [l, state.summer === 'julaug' ? new Date(d.getFullYear(), 9, 31) : new Date(d.getFullYear(), 7, 31)]).filter(([, d]) => d > t && (!dl || d < dl) && !(fast && fast > d)) : []; // no button the fastest path can't meet
+      .map(([l, d]) => [l, state.summer === 'julaug' ? new Date(d.getFullYear(), 8, 30) : new Date(d.getFullYear(), 7, 31)]).filter(([, d]) => d > t && (!dl || d < dl) && !(fast && fast > d)) : []; // no button the fastest path can't meet
     // A date typed by hand: no buttons (one tap would overwrite it); a date from a button keeps both, to switch
     const tg = state.targetEagle, own = tg && !opts.some(([, d]) => iso(d) === tg);
     { const c = $('#target-clear'); if (c) c.hidden = !tg; }
