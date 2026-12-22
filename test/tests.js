@@ -284,6 +284,8 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       check('Scoutbook: birthday, patrol, nickname, and last activity from a requirement', q && q.state.birthday === '2011-07-15' && q.patrol === 'Fox' && rb && rb.display === 'Rob Yarrow' && q.state.lastActivity === '2025-10-01', q && `${q.state.birthday} ${q.patrol} ${rb && rb.display} ${q.state.lastActivity}`);
       check('Scoutbook: both pick-one badges: the first fills the Eagle row, the other is an elective', rb && rb.state.eagleMB.j && rb.state.eagleMB.j.name === 'Environmental Science' && rb.state.electives.join() === 'Sustainability', rb && JSON.stringify(rb.state.eagleMB));
       check('Scoutbook: no emails or phones kept, and the BSA ID only goes to the hashed key', !/@|555-/.test(JSON.stringify(sb.scouts)) && !/900000/.test(JSON.stringify(sb.scouts.map(({ idRaw, ...x }) => x))));
+      const other = T.readScoutbook(['"Name","Birth Date","Patrol"\n"Zebra, Quill","07/15/2011","Fox"', adv]), oq = other.scouts[0];
+      check('Other software: a roster with one Name column and no BSA ID still matches the Scoutbook advancement file', other.scouts.length === 1 && oq.state.rank === 5 && oq.state.birthday === '2011-07-15', other.scouts.length + ' ' + (oq && oq.state.rank));
       check('Scoutbook: a CSV that is not Scoutbook is not recognized', T.readScoutbook(['a,b\n1,2']).result === 'not a pdf');
     }
     // ---------- Imports that fail are noticed ----------

@@ -439,7 +439,11 @@
   };
   const isAdvancement = (t) => t.head.includes('advancement type') && t.head.includes('advancement');
   const isRoster = (t) => !isAdvancement(t) && ['dob', 'date of birth', 'birthdate', 'birth date'].some((h) => t.head.includes(h));
-  const idOf = (o) => col(o, 'bsa member id', 'bsa id', 'memberid', 'member id') || `${col(o, 'first name')}|${col(o, 'last name')}`.toLowerCase();
+  // First and last name, from two columns or one ("Last, First" or "First Last")
+  const namesOf = (o) => { let f = col(o, 'first name', 'first'), l = col(o, 'last name', 'last'); const n = col(o, 'name', 'scout name', 'member name', 'scout');
+    if (!f && !l && n) { if (n.includes(',')) [l, f] = n.split(',').map((x) => x.trim()); else { const w = n.trim().split(/\s+/); l = w.pop(); f = w.join(' '); } } return [f || '', l || '']; };
+  const nameKey = (o) => namesOf(o).join('|').toLowerCase();
+  const idOf = (o) => col(o, 'bsa member id', 'bsa id', 'memberid', 'member id') || nameKey(o);
   const rankOf = (n) => RANK_NAMES[String(n).toLowerCase().replace(/\s*(rank|scout)$/, '').trim()] || RANK_NAMES[String(n).toLowerCase().trim()] || 0;
   // tables: parsed CSVs. Returns { scouts, result, note } with result one of the RESULTS words.
   function readScoutbook(tables) {
@@ -447,10 +451,11 @@
     if (!adv) return { scouts: [], result: 'not a pdf', note: 'This CSV is not a Scoutbook Advancement export. In Scoutbook Plus, use Reports, then Quick Export, then Advancement.' };
     if (!roster) return { scouts: [], result: 'scoutbook', note: 'This is the Scoutbook Advancement file. Add the roster export too (it has the birthdays): choose both files at once.' };
     const people = {};
-    roster.rows.forEach((o) => { const id = idOf(o); if (!id || id === '|') return; people[id] = { o, dob: anyDate(col(o, 'dob', 'date of birth', 'birthdate', 'birth date')) }; });
+    const byName = {};
+    roster.rows.forEach((o) => { const id = idOf(o); if (!id || id === '|') return; people[id] = { o, dob: anyDate(col(o, 'dob', 'date of birth', 'birthdate', 'birth date')) }; byName[nameKey(o)] = id; });
     const raws = {};
     adv.rows.forEach((o) => {
-      const id = idOf(o), p = people[id]; if (!p) return;
+      let id = idOf(o); if (!people[id]) id = byName[nameKey(o)]; const p = people[id]; if (!p) return;
       const d = anyDate(col(o, 'date completed', 'datecompleted', 'awarded date', 'date awarded')); if (!d) return;
       const raw = raws[id] || (raws[id] = { fields: {}, rankDates: {}, reqDates: {}, lineDates: {}, earned: [], partial: [], dates: [], projectDone: false, total: null, porDaysLeft: null });
       const type = col(o, 'advancement type').toLowerCase(), name = col(o, 'advancement').replace(/\s*\(v\.?\s*\d+\)\s*$/i, '').trim();
@@ -465,7 +470,7 @@
     Object.entries(people).forEach(([id, p]) => {
       if (!p.dob) { missingDob++; return; }
       const raw = raws[id] || { fields: {}, rankDates: {}, reqDates: {}, lineDates: {}, earned: [], partial: [], dates: [], projectDone: false, total: null, porDaysLeft: null };
-      const o = p.o, first = col(o, 'nickname') || col(o, 'first name'), last = col(o, 'last name');
+      const o = p.o, [fn, last] = namesOf(o), first = col(o, 'nickname') || fn;
       raw.dob = p.dob; raw.idRaw = /\d/.test(id) ? id : '';
       raw.fields = { 'Name:': last ? `${last}, ${first}` : first, 'Patrol:': col(o, 'patrol name', 'patrol') };
       const sc = toScout(raw, 1); if (sc) out.push(sc);
