@@ -343,19 +343,24 @@
     return ev.sort((a, b) => a.d - b.d);
   }
   // Shown above the plan and on the printout
+  // Younger than 15½: Fastest is a time check for older scouts, not a goal, so say so when it is picked.
+  const young = (cur) => { const b = E.parse(cur.state.birthday); return !!b && cur.state.rank < 7 && E.today() < E.addMonths(b, 186); };
   function planNote() {
     const p = paceInfo(); if (!p) return '';
+    const cur = E.current();
+    const fastYoung = cur.state.pace === 'fast' && young(cur) ? `<div class="alert alert-warning small py-2 mb-2" id="pace-young"><strong>Fastest is meant for scouts 15½ and up</strong>, to check the time left before 18. At this age, the plan works best at the goal age (${E.NORM()}): time for camping, skills and growing into leadership. <button type="button" class="btn btn-sm btn-warning ms-1" id="pace-goal">Use the goal age</button></div>` : '';
     const some = E.current().c.towardEagle < 21 ? ' <strong>Badge months are a guide:</strong> a badge can start only when a counselor offers it. If one you need is offered sooner, take it.' : '';
-    return `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong>${E.growing(E.current().o) ? ' A guide, not a deadline: update Your Data any time and the plan resets from today.' : " Missed a date? That's normal: update Your Data and the plan resets from today."}${some}</p>`;
+    return fastYoung + `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong>${E.growing(E.current().o) ? ' A guide, not a deadline: update Your Data any time and the plan resets from today.' : " Missed a date? That's normal: update Your Data and the plan resets from today."}${some}</p>`;
   }
   // The menu shows what the plan really uses: a choice that can no longer be met (its date is earlier than
   // the fastest possible Eagle) is greyed out as "too late", and the plan then runs on Fastest.
   function syncPace(sel, cur) {
     const F = cur.o && cur.o.eagle;
     const reachable = (m) => { const p = rawPace(Object.assign({}, cur, { state: Object.assign({}, cur.state, { pace: m }) })); return p && p.goal > F; };
-    const names = { goal: `My goal (target date, or goal age ${E.NORM()})`, avg: `Goal age (${E.NORM()})`, fast: 'Fastest possible' };
+    const names = { goal: `My goal (target date, or goal age ${E.NORM()})`, avg: `Goal age (${E.NORM()})`, fast: 'Fastest possible' + (young(cur) ? ' (for 15½ and up)' : '') };
     let any = false;
     ['goal', 'avg'].forEach((m) => { const opt = sel.querySelector(`option[value=${m}]`), ok = reachable(m); any = any || ok; opt.disabled = !ok; opt.textContent = names[m] + (ok ? '' : ': too late'); });
+    sel.querySelector('option[value=fast]').textContent = names.fast;
     const want = cur.state.pace || 'goal';
     sel.value = want === 'fast' || !reachable(want) ? 'fast' : want;
   }
@@ -437,6 +442,7 @@
     wireTransfer();
     $('#ics-btn')?.addEventListener('click', ics);
     $('#plan-summer')?.addEventListener('change', (e) => E.setField('summer', ['jul', 'julaug'].includes(e.target.value) ? e.target.value : ''));
+    $('#plan-note')?.addEventListener('click', (e) => { if (e.target.id === 'pace-goal') E.setField('pace', 'goal'); });
     $('#plan-pace')?.addEventListener('change', (e) => E.setField('pace', ['avg', 'fast'].includes(e.target.value) ? e.target.value : 'goal'));
     renderPlan();
   });

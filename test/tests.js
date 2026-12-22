@@ -122,6 +122,23 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     check('Old links without encrypted name and birthday are refused', E.current().state.rank === 2 && /link has expired/.test(w.document.body.textContent), E.current().state.rank);
     check('Share link is removed from the address bar', !w.location.hash.includes('d='), w.location.hash);
     E.replaceState(X.clean(sample));
+    { // Fastest for a scout under 15½: a warning with a way back to the goal age
+      const was = Object.assign({}, E.current().state);
+      E.replaceState(Object.assign(E.current().state, { birthday: born(12), rank: 1, rankDates: {}, pace: 'fast' })); await wait(50);
+      const D = frame.contentDocument, warn = D.getElementById('pace-young'), opt = D.querySelector('#plan-pace option[value=fast]').textContent;
+      check('Fastest under 15½: warning shown and the menu says it is for 15½ and up', !!warn && /15½ and up/.test(opt), `${!!warn} ${opt}`);
+      D.getElementById('pace-goal')?.click(); await wait(50);
+      check('Use the goal age button switches the pace back', E.current().state.pace === 'goal' && !D.getElementById('pace-young'), E.current().state.pace);
+      E.replaceState(Object.assign(E.current().state, { birthday: born(16), pace: 'fast' })); await wait(50);
+      check('Fastest at 16: no warning', !D.getElementById('pace-young'));
+      E.replaceState(Object.assign(E.current().state, { rank: 0 })); await wait(50);
+      check('No rank yet: step 2 says Optional, not Filled in', D.getElementById('step2-status').textContent === 'Optional', D.getElementById('step2-status').textContent);
+      E.replaceState(Object.assign(E.current().state, { birthday: '' })); await wait(50);
+      const tabHidden = (k) => D.querySelector(`[data-bs-target="#tab-${k}"]`).parentElement.hidden;
+      check('No birthday: only Your Data shows; the other tabs are hidden', ['report', 'ontrack', 'graph', 'facts'].every(tabHidden) && !tabHidden('data'));
+      E.replaceState(Object.assign(E.current().state, { birthday: born(13) })); await wait(50);
+      check('With a birthday the tabs come back', !['report', 'ontrack', 'graph', 'facts'].some(tabHidden));
+      E.replaceState(was); await wait(50); }
     // New-style link (#z, compressed) round trip
     E.replaceState(Object.assign(E.current().state, { pace: 'avg' }));
     const zHash = (await X.familyMessage()).body.match(/#z[\w-]+/)[0];

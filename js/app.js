@@ -477,7 +477,7 @@
     };
     set(1, !!bd, bd ? '' : 'Add birthday', bd ? `${state.name ? state.name + ' · ' : ''}${RANKS[r]} · age ${ageAt(today())}${state.project ? ' · project: ' + PROJECT[state.project].toLowerCase() : ''}` : '');
     const datesNeeded = r >= 4 && r <= 6, datesHave = Object.keys(state.rankDates).filter((k) => +k <= r && state.rankDates[k]).length;
-    set(2, !datesNeeded || !!state.rankDates[r], datesNeeded && !state.rankDates[r] ? `Add ${RANKS[r]} date` : '', r ? `${datesHave} of ${r} dates` : 'no ranks yet');
+    set(2, r > 0 && (!datesNeeded || !!state.rankDates[r]), !r ? 'Optional' : datesNeeded && !state.rankDates[r] ? `Add ${RANKS[r]} date` : '', r ? `${datesHave} of ${r} dates` : 'no ranks yet');
     const anyBadges = c.total > 0, eagleReady = c.emb >= 13 && c.towardEagle >= 21;
     set(3, anyBadges, eagleReady ? 'All done for Eagle' : anyBadges ? '' : 'To do', `${c.emb}/13 required · ${c.other + c.cis} others · ${c.total} total`);
   }
@@ -1010,6 +1010,9 @@
     const bd = parse(state.birthday);
     const dl = deadline();
     const t = today();
+    // No birthday yet: only Your Data is useful, so the other tabs stay hidden until one is entered
+    ['report', 'ontrack', 'graph', 'facts'].forEach((k) => { const b = document.querySelector(`[data-bs-target="#tab-${k}"]`); if (!b) return; b.parentElement.hidden = !bd;
+      if (!bd && b.classList.contains('active')) bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#tab-data"]')).show(); });
     const r = +state.rank;
 
     $('#kpi-rank').textContent = RANKS[r];
