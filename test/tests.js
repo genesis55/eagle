@@ -227,6 +227,11 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       w.dispatchEvent(new w.Event('beforeprint')); const t1 = D.title; w.dispatchEvent(new w.Event('afterprint'));
       check('Saved report name: "Eagle Scout Calculator - Sam - " and the date', /^Eagle Scout Calculator - Sam - \d{4}-\d{2}-\d{2}$/.test(t1), t1);
       E.replaceState(was); await wait(50); }
+    { // Clearing the example scout opens step 1 and puts the cursor in the birthday field
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument;
+      D.getElementById('example-btn').click(); await wait(150); D.getElementById('example-clear').click(); await wait(700);
+      check('Clear the example: the cursor lands in the birthday field', D.activeElement && D.activeElement.id === 'birthday' && D.getElementById('step1').classList.contains('show'), D.activeElement && D.activeElement.id);
+      E.replaceState(was); await wait(50); }
     { // Spanish toggle: labels switch to Spanish and back, stay Spanish after a change, and the choice is remembered
       const was = Object.assign({}, E.current().state), D = frame.contentDocument, tab = () => D.querySelector('[data-bs-target="#tab-data"]').textContent;
       E.replaceState(Object.assign(E.current().state, { birthday: born(16), rank: 5 })); await wait(50);

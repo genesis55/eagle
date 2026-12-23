@@ -986,7 +986,7 @@
     const tabsH = () => { const n = document.querySelector('.nav-wrap'); if (!n || $('#example-bar').hidden) return; const t = Math.max(0, n.offsetHeight - Math.max(0, n.getBoundingClientRect().top)); document.documentElement.style.setProperty('--tabs-h', t + 'px'); };
     tabsH(); ['resize', 'scroll'].forEach((ev) => window.addEventListener(ev, tabsH, { passive: true }));
     $('#example-clear').addEventListener('click', () => {
-      clearStore(); state = blank(); fillForm(); buildWeights(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      clearStore(); state = blank(); fillForm(); buildWeights(); render(); goBirthday(); // start entering their own scout at the first field
     });
     $('#clear-btn').addEventListener('click', () => {
       if (!confirm('Clear all saved data for this scout from this browser?')) return;
