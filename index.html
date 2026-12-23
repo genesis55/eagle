@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://genesis55.github.io/eagle/img/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Eagle Scout Calculator: a teaching and planning tool for all scouts">
+  <meta property="og:image:alt" content="Eagle Scout Calculator: a teaching and planning tool for scouts, parents and Scoutmasters">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{
  "@context": "https://schema.org",
@@ -40,9 +40,9 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
-  <script src="js/theme.js?v=315"></script>
+  <script src="js/theme.js?v=322"></script>
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=315" rel="stylesheet">
+  <link href="css/style.css?v=322" rel="stylesheet">
 </head>
 <body class="app">
   <header class="hero text-white">
@@ -50,8 +50,8 @@
       <img src="img/logo.svg" class="site-logo" width="60" height="60" alt="">
       <div class="flex-grow-1 hdr-main">
         <h1 class="h3 mb-0">Eagle Scout Calculator</h1>
-        <p class="tagline mb-2">A teaching and planning tool for all scouts</p>
-        <p class="mb-1 intro">Learn Scout skills, live the Scout Oath and Law, grow as a leader and have fun outdoors. For scouts, parents and Scoutmasters: what to learn and do next, from the first campout to Eagle, with the 2026 rules. Leaders can upload a TroopMaster report to see the whole troop.</p>
+        <p class="tagline mb-2">A teaching and planning tool for scouts, parents and Scoutmasters</p>
+        <p class="mb-1 intro">Learn Scout skills, live the Scout Oath and Law, grow as a leader and have fun outdoors. What to learn and do next, from the first campout to Eagle, with the 2026 rules. Leaders can upload a TroopMaster report to see the whole troop.</p>
         <p class="mb-0 small opacity-75">Free. Scout data stays in this browser only and is forgotten after a year without use.</p>
       </div>
       <div class="hdr-side d-flex flex-column align-items-end gap-2">
@@ -177,6 +177,12 @@
   <div id="print-plan" aria-hidden="true"></div>
 
   <div id="indiv-view">
+  <div class="container example-wrap">
+    <div id="example-bar" class="alert alert-info mt-3 mb-0 small d-flex flex-wrap align-items-center gap-2" role="status" hidden>
+      <span><strong>This is an example scout</strong> (made up)<span class="ex-more">, so you can look around. Change anything to see the plan update.</span></span>
+      <button type="button" class="btn btn-outline-primary btn-sm ms-auto" id="example-clear">Clear it and enter my scout</button>
+    </div>
+  </div>
   <div id="troop-banner" class="container mt-3" hidden></div>
 
   <!-- KPI strip, always visible -->
@@ -191,10 +197,6 @@
     <div id="welcome" class="alert alert-primary mt-3 mb-0 small" role="status">
       Welcome! Start in <strong>Your Data</strong>: fill in the three steps (about the scout, rank dates, merit badges). New here? Read <a href="how.html">how it works</a> (2 minutes).
       <div class="mt-2"><button type="button" class="btn btn-primary btn-sm" id="example-btn">Try an example scout</button> <span class="text-body-secondary">See what the plan and advice look like, before typing anything.</span></div>
-    </div>
-    <div id="example-bar" class="alert alert-info mt-3 mb-0 small d-flex flex-wrap align-items-center gap-2" role="status" hidden>
-      <span><strong>This is an example scout</strong> (made up), so you can look around. Change anything to see the plan update.</span>
-      <button type="button" class="btn btn-outline-primary btn-sm ms-auto" id="example-clear">Clear it and enter my scout</button>
     </div>
     <div class="card mt-3 next-steps" id="next-card" hidden><div class="card-body py-2">
       <div class="d-flex flex-wrap align-items-center gap-2"><h2 class="h6 mb-1" id="next-title">What to do next</h2>
@@ -517,13 +519,13 @@
   <script src="vendor/bootstrap.bundle.min.js"></script>
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
-  <script src="js/app.js?v=315"></script>
-  <script src="js/troop.js?v=315"></script>
-  <script src="js/troopstats.js?v=315"></script>
-  <script src="js/camp.js?v=315"></script>
-  <script src="js/extras.js?v=315"></script>
-  <script src="js/pages.js?v=315"></script>
-  <script src="js/lang.js?v=315"></script>
-  <script src="js/stats.js?v=315"></script>
+  <script src="js/app.js?v=322"></script>
+  <script src="js/troop.js?v=322"></script>
+  <script src="js/troopstats.js?v=322"></script>
+  <script src="js/camp.js?v=322"></script>
+  <script src="js/extras.js?v=322"></script>
+  <script src="js/pages.js?v=322"></script>
+  <script src="js/lang.js?v=322"></script>
+  <script src="js/stats.js?v=322"></script>
 </body>
 </html>

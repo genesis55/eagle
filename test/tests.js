@@ -196,7 +196,7 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     { // Example scout and the Eagle project guide
       const was = Object.assign({}, E.current().state), D = frame.contentDocument;
       D.getElementById('example-btn').click(); await wait(80);
-      const ex = E.current().state.name === 'Sam (example)' && E.current().state.rank === 5 && !D.getElementById('example-bar').hidden;
+      const ex = E.current().state.name === 'Sam (example)' && E.current().state.rank === 5 && !D.getElementById('example-bar').hidden && (!!w.localStorage.getItem('eagleScoutCalculator.view') || !D.body.classList.contains('simple-view'));
       D.querySelector('[data-bs-target="#tab-ontrack"]').click(); await wait(60);
       const g0 = D.querySelector('.proj-guide');
       E.replaceState(Object.assign(E.current().state, { project: 2 })); await wait(60);
@@ -220,6 +220,12 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
         && !res.justBefore.past && !res.justBefore.cush && !res.justBefore.aim
         && !res.comfortable.past && !res.comfortable.cush && !res.comfortable.aim;
       check('Near 18: past 18 gets the red note only; the last month gets the cushion note; just before and comfortable get neither', ok, JSON.stringify(res));
+      E.replaceState(was); await wait(50); }
+    { // The saved PDF's name: the scout's name and today's date, so a new save does not replace the last one
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument;
+      E.replaceState(Object.assign(E.current().state, { name: 'Sam', birthday: born(14), rank: 3 })); await wait(50);
+      w.dispatchEvent(new w.Event('beforeprint')); const t1 = D.title; w.dispatchEvent(new w.Event('afterprint'));
+      check('Saved report name: "Eagle Scout Calculator - Sam - " and the date', /^Eagle Scout Calculator - Sam - \d{4}-\d{2}-\d{2}$/.test(t1), t1);
       E.replaceState(was); await wait(50); }
     { // Spanish toggle: labels switch to Spanish and back, stay Spanish after a change, and the choice is remembered
       const was = Object.assign({}, E.current().state), D = frame.contentDocument, tab = () => D.querySelector('[data-bs-target="#tab-data"]').textContent;
@@ -297,7 +303,7 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       const ordered = rows.every((x, i) => !i || soon[i] < soon[i - 1] || (soon[i] === soon[i - 1] && nums[i] <= nums[i - 1]));
       { const D2 = frame.contentDocument, op = w.print; let printed = false; w.print = () => { printed = true; };
         D2.getElementById('t-print-summary').click(); const pr = D2.getElementById('print-roster'), fill = pr.querySelector('.demand-fill');
-        check('Print troop summary: the summary is copied to the top level of the page (where printing shows it), bars keep their widths', printed && pr.parentNode === D2.body && D2.body.classList.contains('print-roster') && !!fill && !!fill.style.width && /Troop Summary/.test(pr.textContent) && D2.title === "Eagle Scout Calculator - Troop Summary" && !!pr.querySelector(".tr-foot .pp-qr"), `${printed} ${pr.parentNode && pr.parentNode.nodeName} ${fill && fill.style.width}`);
+        check('Print troop summary: the summary is copied to the top level of the page (where printing shows it), bars keep their widths', printed && pr.parentNode === D2.body && D2.body.classList.contains('print-roster') && !!fill && !!fill.style.width && /Troop Summary/.test(pr.textContent) && /^Eagle Scout Calculator - Troop Summary - \d{4}-\d{2}-\d{2}$/.test(D2.title) && !!pr.querySelector(".tr-foot .pp-qr"), `${printed} ${pr.parentNode && pr.parentNode.nodeName} ${fill && fill.style.width}`);
         w.dispatchEvent(new w.Event('afterprint')); w.print = op; }
       check('Troop summary: class planner, Star and Life needs first, then most-needed, and a print button', rows.length > 0 && ordered && !!sum.querySelector('#t-print-summary') && !!sum.querySelector('.demand-fill.soon'), rows.map((x, i) => nums[i] + '/' + soon[i]).join(',')); }
     const z = by('Testwood'), j = by('Sample'), r = by('Example');

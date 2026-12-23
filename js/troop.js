@@ -384,7 +384,7 @@
       const pr = $('#print-roster');
       // Same look as the scout report: title block with a navy rule, margins on every page, footer with the QR code
       pr.innerHTML = `<table class="tr-frame"><thead><tr><td class="tr-space-top"></td></tr></thead><tbody><tr><td>
-        <div class="pp-head tr-head"><img class="pp-logo" src="img/logo.svg" width="44" height="44" alt=""><div class="pp-title"><h1>Troop Summary</h1><div class="pp-tag">Eagle Scout Calculator · A teaching and planning tool for all scouts</div></div>
+        <div class="pp-head tr-head"><img class="pp-logo" src="img/logo.svg" width="44" height="44" alt=""><div class="pp-title"><h1>Troop Summary</h1><div class="pp-tag">Eagle Scout Calculator · A teaching and planning tool for scouts, parents and Scoutmasters</div></div>
           <div class="pp-meta">Printed ${fmt(E.today())}<br>${scouts.length} scouts in the report</div></div>
         <div class="tr-body">${$('#troop-summary').innerHTML}</div>
       </td></tr></tbody><tfoot><tr><td class="tr-space-bottom"></td></tr></tfoot></table>
@@ -393,7 +393,7 @@
       pr.querySelectorAll('.no-print, button').forEach((b) => b.remove());
       pr.querySelectorAll('[data-w]').forEach((e) => { e.style.width = e.dataset.w + '%'; }); // copied HTML loses the widths
       if (pr.parentNode !== document.body) document.body.appendChild(pr); // the print rule shows only the page's top level
-      document.body.classList.add('print-roster'); document.title = 'Eagle Scout Calculator - Troop Summary'; // the name the PDF is saved under
+      document.body.classList.add('print-roster'); document.title = `Eagle Scout Calculator - Troop Summary - ${E.fileDate()}`; // the name the PDF is saved under
       const done = () => { document.body.classList.remove('print-roster'); pr.innerHTML = ''; window.removeEventListener('afterprint', done); };
       window.addEventListener('afterprint', done);
       window.print();

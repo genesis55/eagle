@@ -522,3 +522,9 @@ body.simple-view #next-steps { font-size: 1rem; }
 /* The calculator logo in the title block of both printed reports */
 .pp-logo { display: none; }
 @media print { .pp-head .pp-logo { display: block; width: 0.55in; height: 0.55in; flex: none; align-self: center; margin-right: 2pt; } }
+/* The example-scout bar stays in view while scrolling, so "Clear it and enter my scout" is always one tap away */
+/* It sits at the top of the scout view (a direct child of #indiv-view) so it can stick for the whole page */
+.example-wrap { position: sticky; top: var(--tabs-h, 0px); z-index: 1005; }
+.example-wrap #example-bar { box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+@media (max-width: 575.98px) { #example-bar .ex-more { display: none; } #example-bar { padding: .4rem .6rem; } }
+@media print { #example-bar { display: none !important; } }

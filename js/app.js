@@ -189,6 +189,8 @@
   const monthsBetween = (a, b) => (b - a) / (DAY_MS * 30.4375);
   const fmt = (d) => d ? d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '–';
   const iso = (d) => d.toISOString().slice(0, 10);
+  // Today as year-month-day in local time, for file names (sorts in date order)
+  const fileDate = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 
   function age(bd) {
@@ -444,7 +446,7 @@
     const ve = o ? (r >= 7 ? 'Done' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '')) : '–';
     const hasPlan = !!(window.EagleExtras && o && r < 7 && o.status.key !== 'aged');
     $('#print-plan').innerHTML = `<div class="pp-page1">
-      <div class="pp-head"><img class="pp-logo" src="img/logo.svg" width="44" height="44" alt=""><div class="pp-title"><h1>Eagle Scout Calculator Report</h1><div class="pp-tag">A teaching and planning tool for all scouts</div><div class="pp-name">Scout: ${who}</div></div>
+      <div class="pp-head"><img class="pp-logo" src="img/logo.svg" width="44" height="44" alt=""><div class="pp-title"><h1>Eagle Scout Calculator Report</h1><div class="pp-tag">A teaching and planning tool for scouts, parents and Scoutmasters</div><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Age ${ageAt(t)}` : ''}</div></div>
       <div class="pp-kpis">
         <div><span>Rank</span><strong>${RANKS[r]}</strong></div>
@@ -510,6 +512,7 @@
   function isSimple(bd, r) {
     if (!bd || r >= 7) return false;
     const p = viewPref(); if (p) return p === 'simple';
+    if (!viewing && state.name === EXAMPLE_NAME) return false; // the example scout shows everything: it is a tour
     return !viewing && today() < addMonths(bd, GROW_AGE);
   }
   function setView(v) { try { if (useLS) localStorage.setItem(viewKey(), v); } catch (e) { /* ignore */ } render(); }
@@ -962,7 +965,8 @@
     // So build the report ahead of time after each change, and wait for the image before printing.
     const printReady = () => Promise.all([...document.querySelectorAll('#print-plan img')].map((img) => (img.decode ? img.decode().catch(() => {}) : null)));
     // Save as PDF names the file after the page title: "Eagle Scout Calculator - Sam.pdf" while printing
-    const pdfTitle = () => { if (document.body.classList.contains('print-roster')) { document.title = 'Eagle Scout Calculator - Troop Summary'; return; } const n = String(state.name || '').replace(/[\\/:*?"|]/g, '').trim(); document.title = n ? `Eagle Scout Calculator - ${n}` : 'Eagle Scout Calculator Report'; };
+    // The saved PDF takes the page title as its name; the date (year-month-day, so files sort in order) keeps each save
+    const pdfTitle = () => { const d = fileDate(); if (document.body.classList.contains('print-roster')) { document.title = `Eagle Scout Calculator - Troop Summary - ${d}`; return; } const n = String(state.name || '').replace(/[\\/:*?"|]/g, '').trim(); document.title = n ? `Eagle Scout Calculator - ${n} - ${d}` : `Eagle Scout Calculator Report - ${d}`; };
     $('#print-plan-btn').addEventListener('click', async () => { if (printDirty) buildPrintPlan(); await printReady(); pdfTitle(); window.print(); });
     window.addEventListener('beforeprint', () => { if (printDirty) buildPrintPlan(); pdfTitle(); });
     window.addEventListener('afterprint', () => setTitle());
@@ -977,6 +981,10 @@
         eagleMB: { l: mb('Swimming', 18), a: mb('First Aid', 17), m: mb('Camping', 16), g: mb('Cooking', 10), b: mb('Citizenship in the Community', 6) }, otherMB: 3, electives: ['Archery', 'Kayaking', 'Chess'] });
       fillForm(); save(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+    // The example bar sticks just under the sticky tabs, whose height changes with screen width
+    // (at the very top until the tabs reach the top of the screen, then slides down beneath them)
+    const tabsH = () => { const n = document.querySelector('.nav-wrap'); if (!n || $('#example-bar').hidden) return; const t = Math.max(0, n.offsetHeight - Math.max(0, n.getBoundingClientRect().top)); document.documentElement.style.setProperty('--tabs-h', t + 'px'); };
+    tabsH(); ['resize', 'scroll'].forEach((ev) => window.addEventListener(ev, tabsH, { passive: true }));
     $('#example-clear').addEventListener('click', () => {
       clearStore(); state = blank(); fillForm(); buildWeights(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -1779,7 +1787,7 @@
   function scoutState(s) { return Object.assign(blank(), s, { weights: state.weights, parallel: state.parallel }); }
   window.Eagle = {
     goalAge: () => avgAge, setGoalAge, movePrefs, ageAt,
-    RANKS, IMAGES, BADGES, CORE, RULES, migrate, fmt, iso, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt, growing, campYear, campPicks, CAMP_BADGES, campStep,
+    RANKS, IMAGES, BADGES, CORE, RULES, migrate, fmt, iso, fileDate, parse, addMonths, monthsBetween, today, PROJECT, NORM, velTxt, growing, campYear, campPicks, CAMP_BADGES, campStep,
     computeFor(s) {
       const own = state;
       state = Object.assign(blank(), migrate(JSON.parse(JSON.stringify(s))), { weights: own.weights, parallel: own.parallel });
