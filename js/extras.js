@@ -291,12 +291,23 @@
     const tries = (p.mode === 'fast' ? [long, typical, quick] : [typical, long, quick]).map(lay);
     const L = tries.find((q) => q.over <= DAY) || tries.sort((a, b) => a.over - b.over)[0];
     // Stretch between the gates; working back from the end, no badge ever gets less time than it needs
-    const pts = [[L.last, +ready]];
+    // Badges go first, so the months between Life and Eagle are left for the project: spread them from today to the
+    // Life board of review (already Life: as soon as they can be done), never stretched past it
+    const winEnd = r < 6 ? +ranks[6] : null, end = winEnd ? Math.max(L.last, Math.min(+ready, winEnd)) : L.last;
+    const pts = [[L.last, end]];
     for (let i = gates.length - 1; i >= 0; i--) pts.unshift([L.at[i], Math.max(L.at[i], Math.min(+gates[i][1], pts[0][1] - (pts[0][0] - L.at[i])))]);
     pts.unshift([+t, +t]);
     const warp = (v) => { for (let i = 1; i < pts.length; i++) { const [a, A] = pts[i - 1], [b, B] = pts[i]; if (v <= b && b > a) return new Date(A + (v - a) * (B - A) / (b - a)); } return new Date(pts[pts.length - 1][1]); };
     const badges = L.b.map((q) => ({ name: q.m.name, days: q.m.days, start: warp(q.start), end: warp(q.end) }));
-    return { ranks, goal: ranks[7], fastest: o.eagle, ready, lifeEnd, projStart, projEnd, badges };
+    // A badge many camps offer goes to the next summer camp when it would otherwise start after it
+    const cy = E.campYear(t), camp = new Date(cy, 6, 1), picks = camp > t && camp < ready ? E.campPicks(r) : [];
+    badges.forEach((m) => {
+      const base = m.name.replace(' (or other)', ''), grp = E.CORE.find(([, ns]) => ns.includes(base)), names = grp ? grp[1] : [base];
+      if (m.start > camp && names.some((n) => picks.includes(n))) { m.start = camp; m.end = new Date(+camp + m.days * DAY); m.camp = true; }
+    });
+    // Badges that still land in the project window (after the Life board of review)
+    const overflow = winEnd ? badges.filter((m) => +m.end > winEnd + DAY).map((m) => m.name.replace(' (or other)', '')) : [];
+    return { ranks, goal: ranks[7], fastest: o.eagle, ready, lifeEnd, projStart, projEnd, badges, overflow };
   }
 
   // ---------- Plan: dated steps toward the goal ----------
@@ -311,7 +322,7 @@
       // Pick-one groups: name every choice, e.g. "Swimming, Hiking or Cycling (pick one)"
       const base = m.name.replace(' (or other)', ''), grp = E.CORE.find(([, ns]) => ns.length > 1 && ns.includes(base));
       const n = m.name === 'Elective' ? 'an elective badge' : grp ? grp[1].slice(0, -1).join(', ') + ' or ' + grp[1][grp[1].length - 1] + ' (pick one)' : base;
-      add(m.start, `Start ${n}${m.days >= 90 ? ' (about 90 days of tracking)' : ''}`, 'badge');
+      add(m.start, `Start ${n}${m.camp ? ' at summer camp' : ''}${m.days >= 90 ? ' (about 90 days of tracking)' : ''}`, 'badge');
       add(m.end, `Finish ${n}`, 'badge');
     });
     const late = (k) => (st.summer && s.ranks[k].getDate() === 7 && s.ranks[k].getMonth() === (st.summer === 'jul' ? 7 : 8) ? ' (after the summer break)' : '');
@@ -329,7 +340,9 @@
     add(s.goal, `Eagle board of review (about 2 weeks after the paperwork)${late(7)}`, 'rank');
     // Summer camp, each summer before the goal: when to sign up (a date for the calendar), and the week itself
     for (let y = E.campYear(t), first = y; new Date(y, 6, 1) < Math.min(s.ready, cur.dl); y++) {
-      const picks = y === first ? E.campPicks(o.r) : [], open = new Date(y - 1, 11, 1), next = new Date(t.getFullYear(), t.getMonth() + 1, 1);
+      // Only badges the plan has not already finished before camp
+      const done = (n) => s.badges.some((m) => { const b = m.name.replace(' (or other)', ''), g = E.CORE.find(([, ns]) => ns.includes(b)); return (g ? g[1] : [b]).includes(n) && m.end <= new Date(y, 6, 1); });
+      const picks = y === first ? E.campPicks(o.r).filter((n) => !done(n)) : [], open = new Date(y - 1, 11, 1), next = new Date(t.getFullYear(), t.getMonth() + 1, 1);
       const sign = open > t ? open : next; // sign-up runs December to March; already open: remind at the next month
       if (sign < new Date(y, 3, 1)) add(sign, `Summer camp ${y}: check sign-up (December to March)`, 'camp');
       if (new Date(y, 6, 1) > t) add(new Date(y, 6, 1), `Summer camp (June to August)${picks.length ? ': good for ' + picks.join(', ') : ''}`, 'campweek');
@@ -359,7 +372,11 @@
     const cur = E.current();
     const fastYoung = cur.state.pace === 'fast' && young(cur) ? `<div class="alert alert-warning small py-2 mb-2" id="pace-young"><strong>Fastest is meant for scouts 15½ and up</strong>, to check the time left before 18. At this age, the plan works best at the goal age (${E.NORM()}): time for camping, skills and growing into leadership. <button type="button" class="btn btn-sm btn-warning ms-1" id="pace-goal">Use the goal age</button></div>` : '';
     const some = E.current().c.towardEagle < 21 ? ' <strong>Badge months are a guide:</strong> a badge can start only when a counselor offers it. If one you need is offered sooner, take it.' : '';
-    return fastYoung + `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong>${E.growing(E.current().o) ? ' A guide, not a deadline: update Your Data any time and the plan resets from today.' : " Missed a date? That's normal: update Your Data and the plan resets from today."}${some}</p>`;
+    const sc = schedule(cur), ov = sc && sc.overflow ? [...new Set(sc.overflow)] : [];
+    const nEl = sc ? sc.overflow.filter((n) => n === 'Elective').length : 0, named = ov.filter((n) => n !== 'Elective').concat(nEl ? [nEl === 1 ? 'an elective' : nEl + ' electives'] : []);
+    const ovList = named.length > 1 ? named.slice(0, -1).join(', ') + ' and ' + named[named.length - 1] : named[0];
+    const over = ov.length ? `<div class="alert alert-warning small py-2 mb-2" id="badge-overflow"><strong>Badges in the Eagle project months:</strong> ${esc(ovList)} ${sc.overflow.length === 1 ? 'is' : 'are'} planned after the Life board of review (${E.fmt(sc.ranks[6])}). Starting badges sooner, or working on more at once, leaves those months clear for the project.</div>` : '';
+    return fastYoung + over + `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong>${E.growing(E.current().o) ? ' A guide, not a deadline: update Your Data any time and the plan resets from today.' : " Missed a date? That's normal: update Your Data and the plan resets from today."}${some}</p>`;
   }
   // The menu shows what the plan really uses: a choice that can no longer be met (its date is earlier than
   // the fastest possible Eagle) is greyed out as "too late", and the plan then runs on Fastest.

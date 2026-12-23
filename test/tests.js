@@ -160,6 +160,18 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       check('Troop scouts: full view first, Simple view works, and it stays on for the next scout', fullFirst && simpleNow && D.body.classList.contains('simple-view'), `${fullFirst} ${simpleNow}`);
       w.localStorage.removeItem('eagleScoutCalculator.viewTroop'); w.Eagle.exitView(); await wait(50);
       E.replaceState(was); await wait(50); }
+    { // Badges first: spread from today to the Life board of review, the project months kept clear, and a warning naming any overflow
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument, X = w.EagleExtras, mbx = (n) => ({ name: n, date: iso(new Date(Date.now() - 300 * DAY)) });
+      E.replaceState(Object.assign(E.current().state, { birthday: born(14.8), rank: 5, rankDates: { 5: iso(new Date(Date.now() - 80 * DAY)) }, eagleMB: { l: mbx('Swimming'), a: mbx('First Aid'), m: mbx('Camping'), g: mbx('Cooking'), b: mbx('Citizenship in the Community') }, otherMB: 3, electives: [], parallel: 2, pace: 'goal', targetEagle: '', summer: '', project: 0, mbOrder: null })); await wait(60);
+      const sc = X.schedule(), life = +sc.ranks[6], late = sc.badges.filter((m) => +m.end > life + DAY);
+      const req = sc.badges.filter((m) => m.name !== 'Elective'), reqLate = req.filter((m) => +m.end > life + DAY).length;
+      const atOnce = Math.max(...sc.badges.map((m) => sc.badges.filter((q) => !q.camp && !m.camp && q.start <= m.start && q.end > m.start).length));
+      const warn = D.getElementById('badge-overflow');
+      check('Badges first: most required badges done by Life, at most 2 at once, overflow listed in a warning', reqLate <= 1 && atOnce <= 2 && late.length === sc.overflow.length && (!late.length || (warn && /electives?/.test(warn.textContent))), `${reqLate} ${atOnce} ${late.length} ${sc.overflow.length} ${!!warn}`);
+      E.replaceState(Object.assign(E.current().state, { otherMB: 8, eagleMB: Object.assign({}, E.current().state.eagleMB, { j: mbx('Environmental Science'), i: mbx('Emergency Preparedness'), c: mbx('Citizenship in the Nation'), f: mbx('Communication'), e: mbx('Citizenship in the World') }) })); await wait(60);
+      const sc2 = X.schedule();
+      check('Few badges left: all done before the Life board of review, no warning', sc2.overflow.length === 0 && !D.getElementById('badge-overflow'), JSON.stringify(sc2.overflow));
+      E.replaceState(was); await wait(50); }
     { // Spanish toggle: labels switch to Spanish and back, stay Spanish after a change, and the choice is remembered
       const was = Object.assign({}, E.current().state), D = frame.contentDocument, tab = () => D.querySelector('[data-bs-target="#tab-data"]').textContent;
       E.replaceState(Object.assign(E.current().state, { birthday: born(16), rank: 5 })); await wait(50);
