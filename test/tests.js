@@ -242,6 +242,14 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       const ok = p.steady && most <= 2 && gaps > 0 && bs.every((m) => +m.end <= +s.ranks[6] + DAY) && +s.ranks[7] < +E.current().dl;
       check('Steady pace: 16½ would need no breaks, so the plan spaces the badges (2 at once at most) and aims before 18', ok, `${p.steady} ${most} ${gaps}`);
       E.replaceState(was); await wait(50); }
+    { // Missing Star/Life/position dates: the deadline notes end by asking for them; with the dates entered, no request
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument;
+      E.replaceState(Object.assign(E.current().state, { birthday: born(17.05), rank: 5, rankDates: {}, porStart: '', eagleMB: {}, otherMB: 0, targetEagle: '', pace: 'goal', project: 0, mbOrder: null })); await wait(80);
+      const n1 = D.getElementById('past18-note'), a = !!n1 && /Add the Star and position of responsibility dates/.test(n1.textContent);
+      const d = iso(new Date(Date.now() - 30 * DAY)); E.replaceState(Object.assign(E.current().state, { rankDates: { 5: d }, porStart: d })); await wait(80);
+      const n2 = D.getElementById('past18-note'), b = !!n2 && !/more accurate/.test(n2.textContent);
+      check('Missing rank dates: the after-18 note asks for the Star and position dates; once entered it does not', a && b, `${a} ${b}`);
+      E.replaceState(was); await wait(50); }
     { // Spanish toggle: labels switch to Spanish and back, stay Spanish after a change, and the choice is remembered
       const was = Object.assign({}, E.current().state), D = frame.contentDocument, tab = () => D.querySelector('[data-bs-target="#tab-data"]').textContent;
       E.replaceState(Object.assign(E.current().state, { birthday: born(16), rank: 5 })); await wait(50);
