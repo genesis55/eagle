@@ -222,6 +222,15 @@
     } else {
       // No target: the goal age (16½ unless the troop changed it). Too soon? Then the fastest path; a target date changes it
       const g = cur.bm || E.addMonths(bd, 198), later = 'Set a target Eagle date on Your Data to plan for a later date.';
+      // Steady pace: when the goal age could only be met with no breaks (under 2 months of slack over the fastest path)
+      // and there is real time before 18, plan for about 6 months before 18 instead, with room between badges
+      const steady = cur.dl ? E.addMonths(cur.dl, -6) : null;
+      if (steady && +g - +F < 60 * DAY && +steady - +F > 60 * DAY && steady > g) {
+        G = steady; label = `a steady pace, about 6 months before 18 (${E.fmt(steady)})`;
+        warn = (g > F ? `The goal age, ${E.NORM()} (${E.fmt(g)}), is still possible, but only with no breaks between badges.` : `The goal age, ${E.NORM()}, can no longer be met.`)
+          + ` This plan uses a steady pace instead: room between badges and Eagle about 6 months before 18 (${E.fmt(steady)}). To aim sooner, pick Fastest possible${g > F ? ' or Goal age' : ''} in the plan menu, or set a target Eagle date.`;
+        return { mode: 'goal', goal: G, label, warn, steady: true };
+      }
       if (g > F) { G = g; label = `the goal age, ${E.NORM()} (${E.fmt(g)})`; }
       else {
         G = F; label = `the fastest path (the goal age, ${E.NORM()}, can no longer be met)`;
@@ -265,6 +274,12 @@
       let d = min(max(new Date(+from + (G - from) * sum / total), first[k]), latest[k]);
       d = max(d, first[k], prev ? E.addMonths(prev, R[k].tenure) : first[k]);
       ranks[k] = prev = board(d);
+    }
+    // Steady pace: the Life board waits until the badges left fit with about a month's break after each one
+    // (rank time gets longer), but never so late that the Life tenure and the project no longer fit before the goal
+    if (p.steady && r < 6 && o.missing.length) {
+      const need = o.missing.reduce((a, m) => a + m.days + 30, 0) / o.par;
+      ranks[6] = board(max(ranks[6], min(new Date(+t + need * DAY), latest[6])));
     }
     const life = r >= 6 ? null : ranks[6], lifeEnd = r >= 6 ? o.lifeTenureEnd : E.addMonths(life, R[7].tenure);
     const projStart = life || t, need = max(lifeEnd, new Date(+projStart + o.projDays * DAY));
@@ -312,6 +327,15 @@
       const most = Math.max(...even.map((m) => even.filter((q) => q.start <= m.start && q.end > m.start).length));
       const gatesOk = gates.every(([rule, d]) => { let n = cur.c.total, e = cur.c.emb; even.filter((m) => m.end <= d).forEach((m) => { n++; if (m.name !== 'Elective') e++; }); return n >= rule.mb && e >= rule.emb; });
       if (most <= o.par && gatesOk && even.every((m) => +m.end <= end + DAY)) badges = even;
+      else {
+        // Otherwise lanes: each of the at-once lanes runs one badge, then a break, then the next, the spare time shared out as breaks
+        const lanes = Array.from({ length: o.par }, () => []), load = Array(o.par).fill(0);
+        L.b.map((q) => q.m).forEach((m) => { const i = load.indexOf(Math.min(...load)); lanes[i].push(m); load[i] += m.days; });
+        const laned = []; lanes.forEach((ln, i) => { const brk = ln.length ? Math.max(0, (end - t - load[i] * DAY) / ln.length) : 0; let at = +t;
+          ln.forEach((m) => { laned.push({ name: m.name, days: m.days, start: new Date(at), end: new Date(at + m.days * DAY) }); at += m.days * DAY + brk; }); });
+        const ok2 = gates.every(([rule, d]) => { let n = cur.c.total, e = cur.c.emb; laned.filter((m) => m.end <= d).forEach((m) => { n++; if (m.name !== 'Elective') e++; }); return n >= rule.mb && e >= rule.emb; });
+        if (ok2 && laned.every((m) => +m.end <= end + DAY)) badges = laned.sort((a, b) => a.start - b.start);
+      }
     }
     // No badge starts in July or August (other than at camp) when it can wait for September and still finish in time
     const limit = winEnd ? Math.max(winEnd, end) : +ready;

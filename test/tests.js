@@ -232,6 +232,16 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       D.getElementById('example-btn').click(); await wait(150); D.getElementById('example-clear').click(); await wait(700);
       check('Clear the example: the cursor lands in the birthday field', D.activeElement && D.activeElement.id === 'birthday' && D.getElementById('step1').classList.contains('show'), D.activeElement && D.activeElement.id);
       E.replaceState(was); await wait(50); }
+    { // Steady pace: nearly 16, Star, 8 Eagle-required badges left. 16½ would need no breaks, so the plan aims about 6 months before 18,
+      // with breaks between badges, never more than 2 at once, all done by the Life board
+      const was = Object.assign({}, E.current().state), X = w.EagleExtras, mbx = (n) => ({ name: n, date: iso(new Date(Date.now() - 300 * DAY)) });
+      E.replaceState(Object.assign(E.current().state, { birthday: born(15.85), rank: 5, rankDates: { 5: iso(new Date(Date.now() - 150 * DAY)) }, porStart: '', eagleMB: { l: mbx('Swimming'), a: mbx('First Aid'), c: mbx('Citizenship in the Nation'), h: mbx('Personal Fitness'), j: mbx('Environmental Science') }, otherMB: 9, electives: [], parallel: 2, pace: 'goal', targetEagle: '', summer: '', project: 0, mbOrder: null })); await wait(80);
+      const p = X.paceInfo(), s = X.schedule(), bs = s.badges;
+      const most = Math.max(...bs.map((m) => bs.filter((q) => q.start <= m.start && q.end > m.start).length));
+      const gaps = bs.filter((m) => bs.some((q) => q !== m && +q.end < +m.start && +m.start - +q.end >= 20 * DAY)).length;
+      const ok = p.steady && most <= 2 && gaps > 0 && bs.every((m) => +m.end <= +s.ranks[6] + DAY) && +s.ranks[7] < +E.current().dl;
+      check('Steady pace: 16½ would need no breaks, so the plan spaces the badges (2 at once at most) and aims before 18', ok, `${p.steady} ${most} ${gaps}`);
+      E.replaceState(was); await wait(50); }
     { // Spanish toggle: labels switch to Spanish and back, stay Spanish after a change, and the choice is remembered
       const was = Object.assign({}, E.current().state), D = frame.contentDocument, tab = () => D.querySelector('[data-bs-target="#tab-data"]').textContent;
       E.replaceState(Object.assign(E.current().state, { birthday: born(16), rank: 5 })); await wait(50);
