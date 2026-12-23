@@ -172,6 +172,38 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       const sc2 = X.schedule();
       check('Few badges left: all done before the Life board of review, no warning', sc2.overflow.length === 0 && !D.getElementById('badge-overflow'), JSON.stringify(sc2.overflow));
       E.replaceState(was); await wait(50); }
+    { // Spare time: badges spaced out (not back to back), the 90-day one first, none starting in July or August
+      const was = Object.assign({}, E.current().state), X = w.EagleExtras, mbx = (n) => ({ name: n, date: iso(new Date(Date.now() - 300 * DAY)) });
+      const all = { l: 'Swimming', a: 'First Aid', b: 'Citizenship in the Community', c: 'Citizenship in the Nation', e: 'Citizenship in the World', f: 'Communication', h: 'Personal Fitness', i: 'Emergency Preparedness', j: 'Environmental Science', n: 'Family Life' };
+      E.replaceState(Object.assign(E.current().state, { birthday: born(16), rank: 6, rankDates: { 6: iso(new Date(Date.now() - 190 * DAY)) }, porStart: iso(new Date(Date.now() + 80 * DAY)), eagleMB: Object.fromEntries(Object.entries(all).map(([k, n]) => [k, mbx(n)])), otherMB: 8, electives: [], parallel: 2, pace: 'goal', targetEagle: '', summer: '', project: 2, mbOrder: null })); await wait(60);
+      const b = X.schedule().badges, starts = b.map((m) => +m.start).sort((x, y) => x - y);
+      const spaced = starts.every((v, i) => !i || v - starts[i - 1] > 20 * DAY) || starts.length < 2;
+      const most = Math.max(...b.map((m) => b.filter((q) => q.start <= m.start && q.end > m.start).length));
+      const summer = b.filter((m) => !m.camp && (m.start.getMonth() === 6 || m.start.getMonth() === 7)).length;
+      check('Spare time: badge starts spaced out, at most 2 at once, the 90-day badge first, none starting in July or August', spaced && most <= 2 && b[0].days >= 90 && !summer, `${spaced} ${most} ${b[0] && b[0].name} ${summer}`);
+      E.replaceState(was); await wait(50); }
+    { // A month of cushion before 18: only for scouts pushing the limit, or a target date in the last month
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument, X = w.EagleExtras, mbx = (n) => ({ name: n, date: iso(new Date(Date.now() - 300 * DAY)) });
+      const all = { l: 'Swimming', a: 'First Aid', b: 'Citizenship in the Community', c: 'Citizenship in the Nation', e: 'Citizenship in the World', f: 'Communication', h: 'Personal Fitness', i: 'Emergency Preparedness', j: 'Environmental Science', n: 'Family Life' };
+      const set = (age, tg) => E.replaceState(Object.assign(E.current().state, { birthday: born(age), rank: 6, rankDates: { 6: iso(new Date(Date.now() - 190 * DAY)) }, porStart: '', eagleMB: Object.fromEntries(Object.entries(all).map(([k, n]) => [k, mbx(n)])), otherMB: 8, electives: [], parallel: 2, pace: 'goal', targetEagle: tg || '', summer: '', project: 0, mbOrder: null }));
+      set(16); await wait(60); const relaxed = !D.getElementById('cushion-note');
+      const dl = () => E.current().dl; set(16, ''); await wait(40); const late = iso(new Date(+dl() - 10 * DAY));
+      set(16, late); await wait(60); const s2 = X.schedule(), aimed = +s2.ready <= +dl() - 29 * DAY && !!D.getElementById('cushion-note') && +s2.projEnd <= +dl() - 29 * DAY;
+      check('Cushion: no note for a relaxed scout; a target in the last month before 18 is planned a month earlier, with a note', relaxed && aimed, `${relaxed} ${aimed}`);
+      E.replaceState(was); await wait(50); }
+    { // Example scout and the Eagle project guide
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument;
+      D.getElementById('example-btn').click(); await wait(80);
+      const ex = E.current().state.name === 'Sam (example)' && E.current().state.rank === 5 && !D.getElementById('example-bar').hidden;
+      D.querySelector('[data-bs-target="#tab-ontrack"]').click(); await wait(60);
+      const g0 = D.querySelector('.proj-guide');
+      E.replaceState(Object.assign(E.current().state, { project: 2 })); await wait(60);
+      const g = D.querySelector('.proj-guide'), now = g && g.querySelector('.proj-now strong');
+      D.getElementById('example-clear').click(); await wait(80);
+      const cleared = !E.current().state.name && !E.current().state.birthday && D.getElementById('example-bar').hidden && !D.getElementById('welcome').hidden;
+      check('Example scout loads (Star, 14) with a banner, and clears back to an empty start', ex && cleared, `${ex} ${cleared}`);
+      check('Eagle project guide: shown from Star, opened at the stage set ("Plan and carry it out" once approved), done steps ticked', !!g0 && !!g && g.open && now && now.textContent === 'Plan and carry it out' && g.querySelectorAll('.proj-done').length === 2, now && now.textContent);
+      E.replaceState(was); await wait(50); }
     { // Spanish toggle: labels switch to Spanish and back, stay Spanish after a change, and the choice is remembered
       const was = Object.assign({}, E.current().state), D = frame.contentDocument, tab = () => D.querySelector('[data-bs-target="#tab-data"]').textContent;
       E.replaceState(Object.assign(E.current().state, { birthday: born(16), rank: 5 })); await wait(50);
@@ -244,8 +276,9 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     const S = T.scouts(), by = (n) => S.find((s) => s.name.startsWith(n));
     check('Fake report: 3 scouts read', S.length === 3, S.length);
     { await wait(100); const sum = frame.contentDocument.getElementById('troop-summary'), rows = sum ? [...sum.querySelectorAll('.demand-row')] : [];
-      const nums = rows.map((r) => +r.querySelector('strong').textContent);
-      check('Troop summary: badge demand list, most-needed first, and a print button', rows.length > 0 && nums.every((n, i) => !i || n <= nums[i - 1]) && !!sum.querySelector('#t-print-summary'), nums.join(',')); }
+      const soon = rows.map((r) => { const m = r.querySelector('strong').textContent.match(/\((\d+) soon\)/); return m ? +m[1] : 0; }), nums = rows.map((r) => parseInt(r.querySelector('strong').textContent, 10));
+      const ordered = rows.every((x, i) => !i || soon[i] < soon[i - 1] || (soon[i] === soon[i - 1] && nums[i] <= nums[i - 1]));
+      check('Troop summary: class planner, Star and Life needs first, then most-needed, and a print button', rows.length > 0 && ordered && !!sum.querySelector('#t-print-summary') && !!sum.querySelector('.demand-fill.soon'), rows.map((x, i) => nums[i] + '/' + soon[i]).join(',')); }
     const z = by('Testwood'), j = by('Sample'), r = by('Example');
     check('Testwood: Life, 16 badges, 11/13 Eagle-required', z && z.state.rank === 6 && z.total === 16 && z.eagleCount === 11, z && `${z.state.rank} ${z.total} ${z.eagleCount}`);
     check('Testwood: 16/21 toward Eagle, no extra electives', z && z.toward === 16 && z.extra === 0, z && `${z.toward} +${z.extra}`);
@@ -345,6 +378,9 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       check('Scoutbook: no emails or phones kept, and the BSA ID only goes to the hashed key', !/@|555-/.test(JSON.stringify(sb.scouts)) && !/900000/.test(JSON.stringify(sb.scouts.map(({ idRaw, ...x }) => x))));
       const other = T.readScoutbook(['"Name","Birth Date","Patrol"\n"Zebra, Quill","07/15/2011","Fox"', adv]), oq = other.scouts[0];
       check('Other software: a roster with one Name column and no BSA ID still matches the Scoutbook advancement file', other.scouts.length === 1 && oq.state.rank === 5 && oq.state.birthday === '2011-07-15', other.scouts.length + ' ' + (oq && oq.state.rank));
+      const big = T.readScoutbook([await fetch('fake-scoutbook-troop-roster.csv').then((r) => r.text()), await fetch('fake-scoutbook-troop-advancement.csv').then((r) => r.text())]);
+      const eagles = big.scouts.filter((x) => x.state.rank === 7), bad = big.scouts.filter((x) => x.state.rank === 7 && x.total < 21);
+      check('Scoutbook: a made-up 50-scout troop all reads, ranks from new to Eagle', big.result === 'ok' && big.scouts.length === 50 && eagles.length >= 1 && !bad.length && big.scouts.some((x) => !x.state.rank), `${big.result} ${big.scouts.length} ${eagles.length} ${bad.length}`);
       check('Scoutbook: a CSV that is not Scoutbook is not recognized', T.readScoutbook(['a,b\n1,2']).result === 'not a pdf');
     }
     { // Scout keys: keyed with this device's secret, not a plain hash; old settings move to the new key

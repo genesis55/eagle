@@ -98,6 +98,7 @@
   // ---------- State ----------
   const blank = () => ({ name: '', lastInitial: '', pace: 'goal', birthday: '', grade: '', rank: 0, rankDates: {}, eagleMB: {}, otherMB: 0, targetEagle: '', project: 0, weights: {}, parallel: 2, porStart: '', electives: [], summer: '', mbOrder: null });
   let state = blank();
+  const EXAMPLE_NAME = 'Sam (example)';
 
   // ---------- Storage (localStorage, 365-day expiry; cookie fallback) ----------
   function storageOK() {
@@ -969,6 +970,16 @@
     window.addEventListener('eagle-theme', () => { try { render(); } catch (e) { /* next change redraws */ } });
     document.addEventListener('eagle:render', () => { printDirty = true; clearTimeout(pt); pt = setTimeout(() => { try { buildPrintPlan(); } catch (e) { /* drawn again at print time */ } }, 800); });
     $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
+    // Example scout: a made-up Star Scout, 14, so a first-time visitor sees everything working before typing
+    $('#example-btn').addEventListener('click', () => {
+      const t = today(), ago = (m) => iso(addMonths(t, -m)), mb = (n, m) => ({ name: n, date: ago(m) });
+      state = Object.assign(blank(), { name: EXAMPLE_NAME, birthday: ago(14 * 12 + 3), rank: 5, rankDates: { 1: ago(32), 2: ago(26), 3: ago(21), 4: ago(15), 5: ago(4) },
+        eagleMB: { l: mb('Swimming', 18), a: mb('First Aid', 17), m: mb('Camping', 16), g: mb('Cooking', 10), b: mb('Citizenship in the Community', 6) }, otherMB: 3, electives: ['Archery', 'Kayaking', 'Chess'] });
+      fillForm(); save(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    $('#example-clear').addEventListener('click', () => {
+      clearStore(); state = blank(); fillForm(); buildWeights(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
     $('#clear-btn').addEventListener('click', () => {
       if (!confirm('Clear all saved data for this scout from this browser?')) return;
       clearStore(); state = blank(); fillForm(); buildWeights(); setAvgAge(NORM_DEFAULT); syncNorm();
@@ -1076,6 +1087,7 @@
     renderNextSteps(c, r);
     renderSteps(c, r);
     $('#welcome').hidden = !!(state.birthday || c.total || r);
+    $('#example-bar').hidden = viewing || state.name !== EXAMPLE_NAME;
 
     // header countdown
     const hc = $('#hdr-countdown');
@@ -1145,9 +1157,9 @@
   }
 
   /* Speed is not the goal. Until age 15½ the app leads with skills, the Scout Law, leadership and fun, and leaves out
-     velocity, "behind" labels and earliest dates. Exceptions: time is really short, or the family chose the Fastest pace. */
+     velocity, "behind" labels and earliest dates. Exceptions: time is really short, the family chose the Fastest pace, or the scout is 13+ and not ahead of pace. */
   const GROW_AGE = 186; // months: 15½
-  const growing = (o) => !!o && o.r < 7 && !o.late && !['risk', 'aged', 'done'].includes(o.status.key) && !(o.status.key === 'slow' && o.t >= addMonths(parse(state.birthday), 156)) && state.pace !== 'fast' && !!parse(state.birthday) && o.t < addMonths(parse(state.birthday), GROW_AGE);
+  const growing = (o) => !!o && o.r < 7 && !o.late && !['risk', 'aged', 'done'].includes(o.status.key) && !(o.status.key !== 'ahead' && o.t >= addMonths(parse(state.birthday), 156)) && state.pace !== 'fast' && !!parse(state.birthday) && o.t < addMonths(parse(state.birthday), GROW_AGE);
   const showFast = (o) => !!o && !growing(o);
   const stLabel = (o) => (growing(o) ? 'Time to grow' : o.status.label);
   const stCls = (o) => (growing(o) ? 'success' : o.status.cls);

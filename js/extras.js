@@ -216,8 +216,11 @@
       else { G = F; label = 'the fastest path (the goal age is too soon)'; warn = `The goal age${A ? ` (${E.fmt(A)})` : ''} is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan.`; }
       return { mode: 'avg', goal: G, label, warn };
     }
+    // A month of cushion before 18: a target in the last month is moved a month earlier when the rules allow
+    const cushion = cur.dl ? new Date(+cur.dl - 30 * DAY + 14 * DAY) : null; // board date that leaves the paperwork done a month before 18
     if (tg && tg > t) {
-      if (tg >= F) { G = tg; label = `your target Eagle date, ${E.fmt(tg)}`; }
+      if (cushion && tg > cushion && F <= cushion) { G = cushion; label = `a month before the 18th birthday (${E.fmt(cushion)})`; warn = `The target Eagle date (${E.fmt(tg)}) is in the last month before 18. The plan aims a month earlier, so there is a cushion for a late signature, a form or a sick week.`; }
+      else if (tg >= F) { G = tg; label = `your target Eagle date, ${E.fmt(tg)}`; }
       else { G = F; label = 'the fastest path (your target date is too soon)'; warn = `The target Eagle date (${E.fmt(tg)}) is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan. Talk with your Scoutmaster about a new target.`; }
     } else {
       // No target: the goal age (16½ unless the troop changed it). Too soon? Then the fastest path; a target date changes it
@@ -270,7 +273,8 @@
     const projStart = life || t, need = max(lifeEnd, new Date(+projStart + o.projDays * DAY));
     const eagle = max(G, new Date(+need + BOARD)), ready = new Date(+eagle - BOARD);
     ranks[7] = board(eagle);
-    const projEnd = min(ready, new Date(+projStart + Math.max(o.projDays * DAY, (ready - projStart) * 0.8)));
+    let projEnd = min(ready, new Date(+projStart + Math.max(o.projDays * DAY, (ready - projStart) * 0.8)));
+    if (cur.dl) projEnd = min(projEnd, max(new Date(+cur.dl - 30 * DAY), new Date(+projStart + o.projDays * DAY))); // no project work planned in the last month before 18
     // Badges: worked on a few at once, then spread so each rank's badges are in by its date
     const core = E.orderedCore(st), rankOf = (m) => { const b = m.name.replace(' (or other)', ''), i = core.findIndex(([, ns]) => ns.includes(b)); return i < 0 ? 99 : i; };
     const gates = []; if (r < 5) gates.push([R[5], ranks[5]]); if (r < 6) gates.push([R[6], ranks[6]]);
@@ -293,12 +297,33 @@
     // Stretch between the gates; working back from the end, no badge ever gets less time than it needs
     // Badges go first, so the months between Life and Eagle are left for the project: spread them from today to the
     // Life board of review (already Life: as soon as they can be done), never stretched past it
-    const winEnd = r < 6 ? +ranks[6] : null, end = winEnd ? Math.max(L.last, Math.min(+ready, winEnd)) : L.last;
+    // Already Life: spread them out too, finishing about 2 months before the paperwork. Summer is a lighter season
+    // (family trips, fewer meetings, fewer counselors), so the stretch ends by June 30 rather than in July or August.
+    const noSummer = (d) => { const x = new Date(d); return x.getMonth() === 6 || x.getMonth() === 7 ? +new Date(x.getFullYear(), 5, 30) : +x; };
+    const winEnd = r < 6 ? +ranks[6] : null, aim = noSummer(winEnd ? Math.min(+ready, winEnd) : +ready - 60 * DAY);
+    const end = Math.max(L.last, aim > +t + 30 * DAY ? aim : L.last);
     const pts = [[L.last, end]];
     for (let i = gates.length - 1; i >= 0; i--) pts.unshift([L.at[i], Math.max(L.at[i], Math.min(+gates[i][1], pts[0][1] - (pts[0][0] - L.at[i])))]);
     pts.unshift([+t, +t]);
     const warp = (v) => { for (let i = 1; i < pts.length; i++) { const [a, A] = pts[i - 1], [b, B] = pts[i]; if (v <= b && b > a) return new Date(A + (v - a) * (B - A) / (b - a)); } return new Date(pts[pts.length - 1][1]); };
-    const badges = L.b.map((q) => ({ name: q.m.name, days: q.m.days, start: warp(q.start), end: warp(q.end) }));
+    let badges = L.b.map((q) => ({ name: q.m.name, days: q.m.days, start: warp(q.start), end: warp(q.end) }));
+    // Spare time: space the starts evenly instead of one right after another, the 90-day tracking badges first.
+    // Kept only if it never has more than the at-once limit going and every rank still gets its badges in time.
+    if (end > L.last + 30 * DAY && badges.length > 1) {
+      const list = [...badges].sort((a, b) => b.days - a.days), gap = (end - t) / list.length;
+      const even = list.map((m, i) => { const st = +t + i * gap, en = Math.max(st + m.days * DAY, Math.min(st + gap * o.par, end)); return { name: m.name, days: m.days, start: new Date(st), end: new Date(Math.min(en, Math.max(end, st + m.days * DAY))) }; });
+      const most = Math.max(...even.map((m) => even.filter((q) => q.start <= m.start && q.end > m.start).length));
+      const gatesOk = gates.every(([rule, d]) => { let n = cur.c.total, e = cur.c.emb; even.filter((m) => m.end <= d).forEach((m) => { n++; if (m.name !== 'Elective') e++; }); return n >= rule.mb && e >= rule.emb; });
+      if (most <= o.par && gatesOk && even.every((m) => +m.end <= end + DAY)) badges = even;
+    }
+    // No badge starts in July or August (other than at camp) when it can wait for September and still finish in time
+    const limit = winEnd ? Math.max(winEnd, end) : +ready;
+    badges.forEach((m) => {
+      const mo = m.start.getMonth(); if (mo !== 6 && mo !== 7) return;
+      const sep = new Date(m.start.getFullYear(), 8, 1), e2 = +sep + (m.end - m.start);
+      const busy = badges.filter((q) => q !== m && q.start <= sep && +q.end > +sep).length; // never more than the at-once limit
+      if (e2 <= limit && busy < o.par) { m.start = sep; m.end = new Date(e2); }
+    });
     // A badge many camps offer goes to the next summer camp when it would otherwise start after it
     const cy = E.campYear(t), camp = new Date(cy, 6, 1), picks = camp > t && camp < ready ? E.campPicks(r) : [];
     badges.forEach((m) => {
@@ -310,6 +335,8 @@
     return { ranks, goal: ranks[7], fastest: o.eagle, ready, lifeEnd, projStart, projEnd, badges, overflow };
   }
 
+  // Really pushing the limit: the paperwork lands within 2 months of 18, or the target date is in the last month
+  const tight = (cur, s) => { if (!cur.dl || !s) return false; const tg = E.parse(cur.state.targetEagle); return +s.ready > +cur.dl - 60 * DAY || (!!tg && +tg > +cur.dl - 30 * DAY); };
   // ---------- Plan: dated steps toward the goal ----------
   function events() {
     const cur = E.current(), o = cur.o, st = cur.state;
@@ -350,6 +377,8 @@
     // The goal-age line only when the plan aims for it: with a target date set, it would read like a second goal
     const aimsTarget = (cur.state.pace || 'goal') === 'goal' && E.parse(cur.state.targetEagle) > t;
     if (cur.bm && cur.bm > t && !E.growing(cur.o) && !aimsTarget) add(cur.bm, `Goal age (${E.NORM()})`, 'goal');
+    // Pushing the limit: aim to be done a month early, and keep the last month free of project work
+    if (tight(cur, s)) add(new Date(+cur.dl - 30 * DAY), 'Aim to be done: one month before the 18th birthday. Leave the last month as a cushion, with no project work planned', 'deadline');
     const lastDay = new Date(+cur.dl - DAY);
     add(lastDay, 'Last day to finish everything except the board of review (the day before the 18th birthday)', 'deadline');
     return ev.sort((a, b) => a.d - b.d || (a.kind === 'deadline') - (b.kind === 'deadline'));
@@ -376,7 +405,8 @@
     const nEl = sc ? sc.overflow.filter((n) => n === 'Elective').length : 0, named = ov.filter((n) => n !== 'Elective').concat(nEl ? [nEl === 1 ? 'an elective' : nEl + ' electives'] : []);
     const ovList = named.length > 1 ? named.slice(0, -1).join(', ') + ' and ' + named[named.length - 1] : named[0];
     const over = ov.length ? `<div class="alert alert-warning small py-2 mb-2" id="badge-overflow"><strong>Badges in the Eagle project months:</strong> ${esc(ovList)} ${sc.overflow.length === 1 ? 'is' : 'are'} planned after the Life board of review (${E.fmt(sc.ranks[6])}). Starting badges sooner, or working on more at once, leaves those months clear for the project.</div>` : '';
-    return fastYoung + over + `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong>${E.growing(E.current().o) ? ' A guide, not a deadline: update Your Data any time and the plan resets from today.' : " Missed a date? That's normal: update Your Data and the plan resets from today."}${some}</p>`;
+    const cush = sc && tight(cur, sc) ? `<div class="alert alert-warning small py-2 mb-2" id="cushion-note"><strong>Plan for a month of cushion:</strong> aim to have everything done by ${E.fmt(new Date(+cur.dl - 30 * DAY))}, a month before the 18th birthday. Something always comes up (a late signature, a form, a sick week), so don't plan project work in the last month.${+sc.ready > +cur.dl - 30 * DAY ? ' This plan is already past that date: talk with your Scoutmaster now about what can happen sooner.' : ''}</div>` : '';
+    return fastYoung + cush + over + `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong>${E.growing(E.current().o) ? ' A guide, not a deadline: update Your Data any time and the plan resets from today.' : " Missed a date? That's normal: update Your Data and the plan resets from today."}${some}</p>`;
   }
   // The menu shows what the plan really uses: a choice that can no longer be met (its date is earlier than
   // the fastest possible Eagle) is greyed out as "too late", and the plan then runs on Fastest.
@@ -398,8 +428,24 @@
     const pn = $('#plan-note'); if (pn) pn.innerHTML = ev ? planNote() : '';
     const sel = $('#plan-pace'); if (sel) { sel.hidden = !ev; if (sel.labels[0]) sel.labels[0].hidden = !ev; syncPace(sel, cur); }
     const su = $('#plan-summer'); if (su) { su.hidden = !ev; if (su.labels[0]) su.labels[0].hidden = !ev; su.value = cur.state.summer || ''; }
-    box.innerHTML = ev ? mbHow(ev) + planHtml(ev)
+    box.innerHTML = ev ? projGuide(cur) + mbHow(ev) + planHtml(ev)
       : `<p class="small mb-0">${!cur.o ? 'Enter a birthday in <strong>Your Data</strong> to see a month-by-month plan.' : cur.o.r >= 7 ? 'Eagle earned: no plan needed. Congratulations!' : 'The 18th birthday has passed.'}</p>`;
+  }
+  // The Eagle project, step by step: shown from Star (or once a project stage is set), opened at the scout's stage
+  const PROJ_STEPS = [
+    ['Find an idea', 'A project that helps a religious group, a school or the community (not Scouting itself, and not a business). Ask around: a school, a park, a place of worship, a food bank. Pick something you care about where you lead others, not just do the work yourself. Talk it over with your Scoutmaster and ask about an Eagle coach.'],
+    ['Write the proposal', 'Use the official <a href="https://www.scouting.org/programs/scouts-bsa/advancement-and-awards/eagle-scout-workbook/" target="_blank" rel="noopener">Eagle Scout Service Project Workbook</a>. The proposal needs signatures from the benefiting organization, your Scoutmaster, a troop committee member, and the council or district, before any work starts. Raising money from outside your family, troop or the beneficiary? That needs the fundraising application too.'],
+    ['Plan and carry it out', 'Finish the plan (materials, tools, safety, who does what). Work starts only after the proposal is approved and you are a Life Scout. Lead your team on the day, and keep a log of everyone\'s hours, the costs, and photos for the report.'],
+    ['Write the report', 'Fill in the project report in the workbook: what was done, any changes from the plan, hours, and photos. Have it signed by the benefiting organization, your Scoutmaster and the troop committee.'],
+    ['Application and board', 'Turn in the Eagle application with your references and the signed workbook, have your Scoutmaster conference, then the Eagle board of review.'],
+  ];
+  function projGuide(cur) {
+    const o = cur.o, st = +cur.state.project || 0;
+    if (!o || o.r >= 7 || (o.r < 5 && !st)) return '';
+    const DONE = ['Idea chosen', 'Proposal approved', 'Project carried out', 'Report signed'];
+    return `<details class="mb-how proj-guide small mb-3"${st ? ' open' : ''}><summary>The Eagle project, step by step</summary><ol class="mb-0 mt-1">${PROJ_STEPS.map(([h, d], i) =>
+      i < st ? `<li class="text-body-secondary proj-done">${DONE[i]} ✓</li>` : `<li class="${i === st ? 'proj-now' : ''}"><strong>${h}</strong>${i === st ? ' <span class="badge text-bg-warning">you are here</span>' : ''}<br>${d}</li>`).join('')}</ol>
+      <p class="mb-0 mt-1">Set the project stage on <strong>Your Data</strong> and this list and the plan follow it.</p></details>`;
   }
   // How to start a merit badge: the counselor steps families get stuck on, shown when the plan starts a badge
   function mbHow(ev) {

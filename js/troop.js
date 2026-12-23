@@ -360,10 +360,13 @@
       (waiting ? `<div class="small text-body-secondary mt-1">${waiting} more have finished their time in rank but still need merit badges.</div>` : '');
     // Badge demand: how many active scouts working toward Eagle still need each Eagle-required badge
     const working = active.filter((s) => s.state.rank < 7 && s.status.key !== 'aged');
-    const demand = E.CORE.map(([l, ns]) => ({ name: ns.join(' / '), n: working.filter((s) => !(s.state.eagleMB || {})[l]).length })).filter((d) => d.n).sort((a, b) => b.n - a.n);
-    const top = demand.length ? demand[0].n : 1;
-    const demandHtml = `<div class="col-12"><h3 class="h6 mb-1">Eagle-required badges still needed <span class="small fw-normal text-body-secondary">· scouts working toward Eagle who still need each one: good badges for the troop to offer next, and counselors to line up</span></h3>
-      <div class="demand">${demand.map((d) => `<div class="demand-row"><span class="demand-name">${esc(d.name)}</span><span class="demand-bar"><span class="demand-fill" data-w="${Math.round(d.n / top * 100)}"></span></span><strong>${d.n}</strong></div>`).join('') || '<div class="small text-body-secondary">Every scout has them all.</div>'}</div></div>`;
+    // Class planner: Star and Life scouts need their Eagle-required badges next, so those count as "soon"
+    const demand = E.CORE.map(([l, ns]) => { const need = working.filter((s) => !(s.state.eagleMB || {})[l]); return { name: ns.join(' / '), n: need.length, soon: need.filter((s) => s.state.rank >= 5).length }; })
+      .filter((d) => d.n).sort((a, b) => b.soon - a.soon || b.n - a.n);
+    const top = demand.length ? demand[0].n && Math.max(...demand.map((d) => d.n)) : 1;
+    const demandHtml = `<div class="col-12"><h3 class="h6 mb-1">Merit badge class planner <span class="small fw-normal text-body-secondary">· Eagle-required badges still needed by scouts working toward Eagle. Offer the ones at the top first, and line up counselors.</span></h3>
+      <div class="small mb-1"><span class="demand-key soon"></span> Star or Life Scouts: need it soon <span class="demand-key later ms-2"></span> younger scouts: later</div>
+      <div class="demand">${demand.map((d) => `<div class="demand-row"><span class="demand-name">${esc(d.name)}</span><span class="demand-bar"><span class="demand-fill soon" data-w="${Math.round(d.soon / top * 100)}"></span><span class="demand-fill later" data-w="${Math.round((d.n - d.soon) / top * 100)}"></span></span><strong>${d.n}${d.soon ? ` <span class="fw-normal text-body-secondary">(${d.soon} soon)</span>` : ''}</strong></div>`).join('') || '<div class="small text-body-secondary">Every scout has them all.</div>'}</div></div>`;
     $('#troop-summary').innerHTML = `
       <div class="d-flex justify-content-end mb-1"><button type="button" class="btn btn-sm btn-outline-primary no-print" id="t-print-summary">Print troop summary</button></div>
       <div class="row g-3">
