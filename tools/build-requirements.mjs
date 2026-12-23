@@ -46,6 +46,7 @@ const html = `<!doctype html>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Rank and Eagle Merit Badge Requirements (Summaries) – Eagle Scout Calculator</title>
   <meta name="description" content="What each Scouts BSA rank and Eagle-required merit badge asks for, in plain words, with tips on when to start. 2026 rules: 13 required badges.">
   <link rel="canonical" href="https://genesis55.github.io/eagle/requirements.html">
@@ -54,8 +55,9 @@ const html = `<!doctype html>
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
+  <script src="js/theme.js?v=297"></script>
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=224" rel="stylesheet">
+  <link href="css/style.css?v=297" rel="stylesheet">
   <link href="css/requirements.css?v=4" rel="stylesheet">
   <script src="js/requirements.js?v=2" defer></script>
 </head>
