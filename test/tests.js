@@ -160,6 +160,16 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       check('Troop scouts: full view first, Simple view works, and it stays on for the next scout', fullFirst && simpleNow && D.body.classList.contains('simple-view'), `${fullFirst} ${simpleNow}`);
       w.localStorage.removeItem('eagleScoutCalculator.viewTroop'); w.Eagle.exitView(); await wait(50);
       E.replaceState(was); await wait(50); }
+    { // Spanish toggle: labels switch to Spanish and back, stay Spanish after a change, and the choice is remembered
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument, tab = () => D.querySelector('[data-bs-target="#tab-data"]').textContent;
+      E.replaceState(Object.assign(E.current().state, { birthday: born(16), rank: 5 })); await wait(50);
+      D.getElementById('lang-toggle').click(); await wait(80);
+      const es1 = tab() === 'Tus datos' && D.getElementById('next-title').textContent === 'Qué hacer ahora' && w.localStorage.getItem('eagleScoutCalculator.lang') === 'es';
+      E.replaceState(Object.assign(E.current().state, { rank: 6 })); await wait(80);
+      const pill = D.querySelector('#kpi-vel-pill .badge'), es2 = tab() === 'Tus datos' && !!pill && !/^(On track|Ahead|At risk|Behind)/.test(pill.textContent);
+      D.getElementById('lang-toggle').click(); await wait(80);
+      check('Spanish toggle: tabs, headings and status in Spanish, kept after a change, and back to English', es1 && es2 && tab() === 'Your Data' && D.getElementById('lang-toggle').textContent === 'Español', `${es1} ${es2} ${tab()} ${pill && pill.textContent}`);
+      w.localStorage.removeItem('eagleScoutCalculator.lang'); E.replaceState(was); await wait(50); }
     { // With a target date, the monthly plan does not also list the goal age (it is no longer the goal)
       const was = Object.assign({}, E.current().state), D = frame.contentDocument;
       E.replaceState(Object.assign(E.current().state, { birthday: born(15.9), rank: 5, rankDates: { 5: iso(new Date(Date.now() - 200 * DAY)) }, pace: 'goal', targetEagle: '' })); await wait(50);

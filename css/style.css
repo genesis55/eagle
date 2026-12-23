@@ -194,6 +194,7 @@ img.off { filter: grayscale(1); opacity: .35; }
 @media (max-width: 575.98px) {
   .hero .hdr-side { order: -1; width: 100%; flex-direction: row !important; justify-content: space-between; align-items: center !important; }
   .hero .hdr-side .mode-switch { order: 0; }
+  .hero .hdr-side { flex-wrap: wrap; row-gap: .35rem !important; } .hero .hdr-side .lang-toggle { order: 3; width: 100%; text-align: right; }
 }
 
 /* New tools: position date, plan, transfer, troop badge needs */
@@ -455,3 +456,45 @@ body.simple-view #next-steps { font-size: 1rem; }
 }
 .mb-how { background: #f3f8ff; border: 1px solid #cfe2ff; border-radius: .5rem; padding: .45rem .75rem; }
 .mb-how > summary { cursor: pointer; font-weight: 600; color: #0b3d91; }
+
+/* ---------- Dark mode (follows the device setting; printing stays light) ---------- */
+@media screen {
+[data-bs-theme=dark] { --eagle-navy: #8fb8e8; color-scheme: dark; }
+[data-bs-theme=dark] body, [data-bs-theme=dark] .nav-wrap { background: #12161c; }
+[data-bs-theme=dark] .hero { background: linear-gradient(135deg, #0c2340, #16467a); }
+[data-bs-theme=dark] .kpi, [data-bs-theme=dark] .ts-tile, [data-bs-theme=dark] .rq,
+[data-bs-theme=dark] .rq-counselor, [data-bs-theme=dark] .rq-table thead th, [data-bs-theme=dark] #page-view { background: #1c222b; }
+[data-bs-theme=dark] .nav-pills .nav-link.active, [data-bs-theme=dark] .steps .step-num { background: #2b5f99; color: #fff; }
+[data-bs-theme=dark] .main-tabs .nav-link { background: #1c222b; border-color: #3a4658; color: #c9dcf3; box-shadow: none; }
+[data-bs-theme=dark] .main-tabs .nav-link:not(.active):hover, [data-bs-theme=dark] .main-tabs .nav-link:not(.active):focus-visible { background: #263142; border-color: #5b7290; }
+[data-bs-theme=dark] .main-tabs .nav-link.active, [data-bs-theme=dark] .main-tabs .nav-link.active:hover,
+[data-bs-theme=dark] .main-tabs .nav-link.active:focus { background: #2b5f99; border-color: #2b5f99; color: #fff; }
+[data-bs-theme=dark] .badge-list > li, [data-bs-theme=dark] .checklist li, [data-bs-theme=dark] .coming-up { border-color: #2e3642; }
+[data-bs-theme=dark] .stat { border-color: #2e3642; }
+[data-bs-theme=dark] .gauge-mark { background: #f1f3f5; }
+[data-bs-theme=dark] .rung.current, [data-bs-theme=dark] .dropzone.over, [data-bs-theme=dark] .plan-note,
+[data-bs-theme=dark] .why-date, [data-bs-theme=dark] .mb-how, [data-bs-theme=dark] .sc-on { background: #1a2a40; border-color: #2d4a70; }
+[data-bs-theme=dark] .dropzone { background: #181d24; border-color: #4a5566; }
+[data-bs-theme=dark] .troop-banner, [data-bs-theme=dark] .badge-list li.todo, [data-bs-theme=dark] .rc-verdict.warn,
+[data-bs-theme=dark] .sc-start, [data-bs-theme=dark] .sc-slow, [data-bs-theme=dark] .sc-behind { background: #2e2710; border-color: #6b5615; }
+[data-bs-theme=dark] .privacy-note, [data-bs-theme=dark] .kpi.kpi-met, [data-bs-theme=dark] .rc-verdict,
+[data-bs-theme=dark] .sc-grow, [data-bs-theme=dark] .sc-ahead, [data-bs-theme=dark] .sc-done { background: #15291e; border-color: #2c5a3e; }
+[data-bs-theme=dark] .rc-verdict.bad, [data-bs-theme=dark] .sc-risk { background: #33171a; }
+[data-bs-theme=dark] .sc-idle, [data-bs-theme=dark] .sc-aged, [data-bs-theme=dark] .roster tr.row-inactive > td { background: #1e2228; color: #9aa3ad; }
+[data-bs-theme=dark] .sum-chip, [data-bs-theme=dark] .demand-bar { background: #252c36; }
+[data-bs-theme=dark] .kpi-pill .text-bg-light { border-color: #3a4352; color: #dee2e6 !important; background: #252c36 !important; }
+[data-bs-theme=dark] .info-tip { background: #1c222b; border-color: #6ea8fe; color: #6ea8fe; }
+[data-bs-theme=dark] .info-tip:hover, [data-bs-theme=dark] .info-tip:focus { background: #6ea8fe; color: #12161c; }
+[data-bs-theme=dark] .rank-date-wrap .rec-tag, [data-bs-theme=dark] .steps .step-status.todo,
+[data-bs-theme=dark] .badge-list li.todo .todo-tag, [data-bs-theme=dark] .plan-age { background: #4a3c0c; color: #ffe08a; border-color: #8a6d1a; }
+[data-bs-theme=dark] .badge-list .elec-tag { background: #15291e; color: #75d39b; border-color: #2c5a3e; }
+[data-bs-theme=dark] .bd-link { color: #ffd76a !important; }
+[data-bs-theme=dark] .bd-link:hover { background: #4a3c0c !important; }
+[data-bs-theme=dark] .help-shot, [data-bs-theme=dark] .talk-tips { border-color: #3a4352; }
+[data-bs-theme=dark] .camp-tbl tbody td { border-color: #12161c; }
+[data-bs-theme=dark] .rq-src { color: #adb5bd; }
+/* not-yet icons: light grey outline instead of a dark blob */
+[data-bs-theme=dark] img.off, [data-bs-theme=dark] #rank-dates img.off { filter: grayscale(1) brightness(1.9); opacity: .45; }
+}
+.lang-toggle { color: #f0c14b; font-weight: 600; text-decoration: none; font-size: .85rem; }
+.lang-toggle:hover, .lang-toggle:focus-visible { color: #fff; text-decoration: underline; }

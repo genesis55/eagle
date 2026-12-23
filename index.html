@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://eaglescoutcalculator.goatcounter.com; worker-src 'self' blob:; connect-src https://eaglescoutcalculator.goatcounter.com; object-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Eagle Scout Calculator – A Teaching and Planning Tool for All Scouts</title>
   <meta name="description" content="Free teaching and planning tool for all Scouts BSA scouts, from the first campout to Eagle: what to learn and do next, every rank and Eagle-required badge in plain words, and a printable plan. 2026 rules. For scouts, parents and Scoutmasters. Data stays in your browser.">
   <link rel="canonical" href="https://genesis55.github.io/eagle/">
@@ -39,8 +40,9 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
+  <script src="js/theme.js?v=297"></script>
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=296" rel="stylesheet">
+  <link href="css/style.css?v=297" rel="stylesheet">
 </head>
 <body class="app">
   <header class="hero text-white">
@@ -58,6 +60,7 @@
           <button type="button" class="btn btn-outline-light btn-sm" id="mode-troop">Troop</button>
         </div>
         <div class="countdown-pill" id="hdr-countdown" hidden></div>
+        <button type="button" class="btn btn-link btn-sm p-0 lang-toggle" id="lang-toggle" lang="es" aria-pressed="false" title="Show the main labels in Spanish">Español</button>
       </div>
     </div>
   </header>
@@ -509,12 +512,13 @@
   <script src="vendor/bootstrap.bundle.min.js"></script>
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
-  <script src="js/app.js?v=296"></script>
-  <script src="js/troop.js?v=296"></script>
-  <script src="js/troopstats.js?v=296"></script>
-  <script src="js/camp.js?v=296"></script>
-  <script src="js/extras.js?v=296"></script>
-  <script src="js/pages.js?v=296"></script>
-  <script src="js/stats.js?v=296"></script>
+  <script src="js/app.js?v=297"></script>
+  <script src="js/troop.js?v=297"></script>
+  <script src="js/troopstats.js?v=297"></script>
+  <script src="js/camp.js?v=297"></script>
+  <script src="js/extras.js?v=297"></script>
+  <script src="js/pages.js?v=297"></script>
+  <script src="js/lang.js?v=297"></script>
+  <script src="js/stats.js?v=297"></script>
 </body>
 </html>

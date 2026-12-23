@@ -1,6 +1,7 @@
 /* Eagle Scout Calculator — plain JS, no build step. */
 (function () {
   'use strict';
+  if (window.EagleTheme) EagleTheme.sync(); // chart colors, now that Chart.js is loaded
 
   // ---------- Constants ----------
   const RANKS = ['No Rank', 'Scout', 'Tenderfoot', 'Second Class', 'First Class', 'Star', 'Life', 'Eagle'];
@@ -406,12 +407,13 @@
     cv.className = 'offscreen-chart'; cv.width = w; cv.height = h;
     document.body.appendChild(cv);
     try {
-      const ch = new Chart(cv, { type: cfg.type, data: { datasets: cfg.data.datasets.map((d) => Object.assign({}, d)) },
+      const mk = (c) => window.EagleTheme ? EagleTheme.withLight(c) : c();
+      const ch = mk(() => new Chart(cv, { type: cfg.type, data: { datasets: cfg.data.datasets.map((d) => Object.assign({}, d)) },
         options: Object.assign({}, cfg.options, { responsive: false, animation: false, devicePixelRatio: 2, maintainAspectRatio: false,
           layout: { padding: { right: 12 } },
           // room above the Eagle line so its icon isn't cut off at this small height
           scales: id === 'rankChart' ? Object.assign({}, cfg.options.scales, { y: Object.assign({}, cfg.options.scales.y, { max: 8.1, ticks: Object.assign({}, cfg.options.scales.y.ticks, { autoSkip: false, font: { size: 10 } }) }) }) : cfg.options.scales,
-          plugins: Object.assign({}, cfg.options.plugins, { tooltip: { enabled: false } }) }) });
+          plugins: Object.assign({}, cfg.options.plugins, { tooltip: { enabled: false } }) }) }));
       const url = ch.toBase64Image(); ch.destroy(); cv.width = cv.height = 0; return url;
     } catch (e) { return ''; } finally { cv.remove(); }
   }
@@ -964,6 +966,7 @@
     window.addEventListener('beforeprint', () => { if (printDirty) buildPrintPlan(); pdfTitle(); });
     window.addEventListener('afterprint', () => setTitle());
     let pt = 0;
+    window.addEventListener('eagle-theme', () => { try { render(); } catch (e) { /* next change redraws */ } });
     document.addEventListener('eagle:render', () => { printDirty = true; clearTimeout(pt); pt = setTimeout(() => { try { buildPrintPlan(); } catch (e) { /* drawn again at print time */ } }, 800); });
     $('#whatif').addEventListener('input', (e) => { whatIf = +e.target.value; renderWhatIf(); });
     $('#clear-btn').addEventListener('click', () => {
@@ -1471,7 +1474,7 @@
         ctx.save();
         ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         // sits just above its line, with a white halo so grid lines don't cross it
-        ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; ctx.strokeText(p.text, px - 6, py - 10);
+        ctx.lineWidth = 4; ctx.strokeStyle = isDark() ? '#1c222b' : '#fff'; ctx.lineJoin = 'round'; ctx.strokeText(p.text, px - 6, py - 10);
         ctx.fillStyle = p.color; ctx.fillText(p.text, px - 6, py - 10);
         ctx.restore();
       });
@@ -1481,13 +1484,15 @@
   const barTextPlugin = {
     id: 'barText',
     beforeDatasetsDraw(chart, _a, o) { if (!o || !o.texts || o.plain) return; const { ctx, chartArea: a } = chart;
-      ctx.save(); ctx.fillStyle = '#e9ecef'; chart.getDatasetMeta(0).data.forEach((b) => ctx.fillRect(a.left, b.y - b.height / 2, a.right - a.left, b.height)); ctx.restore(); },
+      ctx.save(); ctx.fillStyle = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '#2a313b' : '#e9ecef'; chart.getDatasetMeta(0).data.forEach((b) => ctx.fillRect(a.left, b.y - b.height / 2, a.right - a.left, b.height)); ctx.restore(); },
     afterDatasetsDraw(chart, _a, o) { if (!o || !o.texts) return; const { ctx, chartArea: a } = chart;
       ctx.save(); ctx.font = '600 12px system-ui, sans-serif'; ctx.textBaseline = 'middle';
       chart.getDatasetMeta(0).data.forEach((b, i) => { const t = o.texts[i], inside = b.x - a.left > ctx.measureText(t).width + 20;
-        ctx.textAlign = inside ? 'right' : 'left'; ctx.fillStyle = inside ? '#fff' : '#212529'; ctx.fillText(t, inside ? b.x - 8 : b.x + 8, b.y); });
+        ctx.textAlign = inside ? 'right' : 'left'; ctx.fillStyle = inside ? '#fff' : document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '#e9ecef' : '#212529'; ctx.fillText(t, inside ? b.x - 8 : b.x + 8, b.y); });
       ctx.restore(); },
   };
+  const isDark = () => document.documentElement.getAttribute('data-bs-theme') === 'dark';
+  const NAVY = () => isDark() ? '#8fb8e8' : '#12355b';
   if (window.Chart) { Chart.register(vlinePlugin, hlinePlugin, nowLabelPlugin, barTextPlugin); Object.assign(Chart.defaults.plugins.legend.labels, { boxWidth: 30, boxHeight: 0 }); }
 
   const pointImgs = {};
@@ -1524,7 +1529,7 @@
   function timeScale(min, max) {
     const bd = parse(state.birthday);
     return {
-      type: 'time', min: +min, max: +max, time: { unit: 'year', tooltipFormat: 'MMM d, yyyy' }, grid: { color: '#eee' },
+      type: 'time', min: +min, max: +max, time: { unit: 'year', tooltipFormat: 'MMM d, yyyy' }, grid: { color: document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '#2e3642' : '#eee' },
       ticks: { callback: (v) => { const d = new Date(v); const y = d.getFullYear(); if (!bd) return String(y);
         let a = y - bd.getFullYear(); if (bd.getMonth() > 0 || bd.getDate() > 1) a--; return a >= 0 ? [String(y), 'age ' + a] : String(y); } },
     };
@@ -1633,7 +1638,7 @@
       type: 'line',
       data: {
         datasets: [
-          { label: 'Your ranks', data: earned, borderColor: '#12355b', backgroundColor: '#12355b', pointStyle: earned.map((p) => rankPoint(p.y, 40)), pointRadius: 20, tension: 0 , clip: false },
+          { label: 'Your ranks', data: earned, borderColor: NAVY(), backgroundColor: NAVY(), pointStyle: earned.map((p) => rankPoint(p.y, 40)), pointRadius: 20, tension: 0 , clip: false },
           ...(estimated.length ? [{ label: 'Estimated (no date entered)', data: pathAll, borderColor: '#8a929a', backgroundColor: '#fff', borderDash: [3, 3], borderWidth: 1.5,
             pointRadius: pathAll.map((p) => (estimated.includes(p) ? 9 : 0)), pointBorderWidth: 2, pointBorderColor: '#8a929a', tension: 0 }] : []),
           { label: 'Typical scout', data: typical, borderColor: '#9aa5b1', backgroundColor: '#9aa5b1', borderDash: [2, 3], pointRadius: 2 },
@@ -1683,7 +1688,7 @@
       type: 'line',
       data: {
         datasets: [
-          { label: 'All badges earned', data: step(all), stepped: true, borderColor: '#12355b', backgroundColor: '#12355b', borderWidth: 2.5, pointRadius: 0 },
+          { label: 'All badges earned', data: step(all), stepped: true, borderColor: NAVY(), backgroundColor: NAVY(), borderWidth: 2.5, pointRadius: 0 },
           { label: 'Eagle-required', data: step(embDates), stepped: true, borderColor: '#d4a017', backgroundColor: '#d4a017', borderWidth: 2, pointRadius: 0 },
           ...(projMB.length ? [{ label: planLabel, data: projMB, stepped: !!sched, borderColor: planCol, backgroundColor: planCol, borderDash: [6, 4], pointRadius: 2 }] : []), // no plan line once the badges are done
           ...(projEmb.length ? [{ label: 'Eagle-required (plan)', data: projEmb, stepped: !!sched, borderColor: '#d4a017', backgroundColor: '#d4a017', borderWidth: 2, borderDash: [6, 4], pointRadius: 2 }] : []),
@@ -1700,7 +1705,7 @@
           legend: { labels: { filter: (l) => l.text !== 'Eagle-required (plan)' } }, // same gold as Eagle-required; dashed says plan
           // today's counts, written at the Today line
           nowLabels: { points: [
-            { x: +t, y: all.length, text: `${all.length} badges`, color: '#12355b' },
+            { x: +t, y: all.length, text: `${all.length} badges`, color: NAVY() },
             { x: +t, y: embDates.length, text: `${embDates.length} Eagle-required`, color: '#9a7300' },
             ...[[projMB, '#146c43'], [projEmb, '#9a7300']].filter(([p]) => p.length).map(([p, color]) => ({ x: p[p.length - 1].x, y: p[p.length - 1].y, text: String(p[p.length - 1].y), color })), // where the plan ends
           ] },
