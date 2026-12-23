@@ -382,9 +382,18 @@
     $('#t-print-summary').onclick = () => {
       // One page for the committee: the summary only, no names beyond what the summary already shows
       const pr = $('#print-roster');
-      pr.innerHTML = `<h1 class="h4">Troop summary</h1><p class="small">Eagle Scout Calculator · ${fmt(E.today())} · ${scouts.length} scouts in the report. Dates are estimates.</p>` + $('#troop-summary').innerHTML;
+      // Same look as the scout report: title block with a navy rule, margins on every page, footer with the QR code
+      pr.innerHTML = `<table class="tr-frame"><thead><tr><td class="tr-space-top"></td></tr></thead><tbody><tr><td>
+        <div class="pp-head tr-head"><img class="pp-logo" src="img/logo.svg" width="44" height="44" alt=""><div class="pp-title"><h1>Troop Summary</h1><div class="pp-tag">Eagle Scout Calculator · A teaching and planning tool for all scouts</div></div>
+          <div class="pp-meta">Printed ${fmt(E.today())}<br>${scouts.length} scouts in the report</div></div>
+        <div class="tr-body">${$('#troop-summary').innerHTML}</div>
+      </td></tr></tbody><tfoot><tr><td class="tr-space-bottom"></td></tr></tfoot></table>
+      <div class="tr-foot"><span><strong>Eagle Scout Calculator · tinyurl.com/EagleScoutCalculator</strong><br>Dates are estimates, not an official advancement record; check Scoutbook. For troop leaders: contains scout names, so share with care.</span>
+        <figure class="pp-qrbox"><img class="pp-qr" src="img/qr-eaglescoutcalculator.png" width="64" height="64" alt="QR code for tinyurl.com/EagleScoutCalculator"><figcaption>Scan to open the free calculator. It holds no troop data.</figcaption></figure></div>`;
       pr.querySelectorAll('.no-print, button').forEach((b) => b.remove());
-      document.body.classList.add('print-roster');
+      pr.querySelectorAll('[data-w]').forEach((e) => { e.style.width = e.dataset.w + '%'; }); // copied HTML loses the widths
+      if (pr.parentNode !== document.body) document.body.appendChild(pr); // the print rule shows only the page's top level
+      document.body.classList.add('print-roster'); document.title = 'Eagle Scout Calculator - Troop Summary'; // the name the PDF is saved under
       const done = () => { document.body.classList.remove('print-roster'); pr.innerHTML = ''; window.removeEventListener('afterprint', done); };
       window.addEventListener('afterprint', done);
       window.print();

@@ -216,11 +216,8 @@
       else { G = F; label = 'the fastest path (the goal age is too soon)'; warn = `The goal age${A ? ` (${E.fmt(A)})` : ''} is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan.`; }
       return { mode: 'avg', goal: G, label, warn };
     }
-    // A month of cushion before 18: a target in the last month is moved a month earlier when the rules allow
-    const cushion = cur.dl ? new Date(+cur.dl - 30 * DAY + 14 * DAY) : null; // board date that leaves the paperwork done a month before 18
     if (tg && tg > t) {
-      if (cushion && tg > cushion && F <= cushion) { G = cushion; label = `a month before the 18th birthday (${E.fmt(cushion)})`; warn = `The target Eagle date (${E.fmt(tg)}) is in the last month before 18. The plan aims a month earlier, so there is a cushion for a late signature, a form or a sick week.`; }
-      else if (tg >= F) { G = tg; label = `your target Eagle date, ${E.fmt(tg)}`; }
+      if (tg >= F) { G = tg; label = `your target Eagle date, ${E.fmt(tg)}`; }
       else { G = F; label = 'the fastest path (your target date is too soon)'; warn = `The target Eagle date (${E.fmt(tg)}) is earlier than the fastest possible Eagle (${E.fmt(F)}), so this is the fastest plan. Talk with your Scoutmaster about a new target.`; }
     } else {
       // No target: the goal age (16½ unless the troop changed it). Too soon? Then the fastest path; a target date changes it
@@ -274,7 +271,7 @@
     const eagle = max(G, new Date(+need + BOARD)), ready = new Date(+eagle - BOARD);
     ranks[7] = board(eagle);
     let projEnd = min(ready, new Date(+projStart + Math.max(o.projDays * DAY, (ready - projStart) * 0.8)));
-    if (cur.dl) projEnd = min(projEnd, max(new Date(+cur.dl - 30 * DAY), new Date(+projStart + o.projDays * DAY))); // no project work planned in the last month before 18
+    if (cur.dl && !(E.parse(st.targetEagle) > t)) projEnd = min(projEnd, max(new Date(+cur.dl - 30 * DAY), new Date(+projStart + o.projDays * DAY))); // no project work planned in the last month before 18
     // Badges: worked on a few at once, then spread so each rank's badges are in by its date
     const core = E.orderedCore(st), rankOf = (m) => { const b = m.name.replace(' (or other)', ''), i = core.findIndex(([, ns]) => ns.includes(b)); return i < 0 ? 99 : i; };
     const gates = []; if (r < 5) gates.push([R[5], ranks[5]]); if (r < 6) gates.push([R[6], ranks[6]]);
@@ -335,8 +332,13 @@
     return { ranks, goal: ranks[7], fastest: o.eagle, ready, lifeEnd, projStart, projEnd, badges, overflow };
   }
 
-  // Really pushing the limit: the paperwork lands within 2 months of 18, or the target date is in the last month
-  const tight = (cur, s) => { if (!cur.dl || !s) return false; const tg = E.parse(cur.state.targetEagle); return +s.ready > +cur.dl - 60 * DAY || (!!tg && +tg > +cur.dl - 30 * DAY); };
+  // Pushing into the last month before 18: the paperwork lands in that month, or the target date does.
+  // Not for scouts with room to spare, and not when the plan cannot finish before 18 at all (other warnings cover that).
+  const tight = (cur, s) => {
+    if (!cur.dl || !s) return false;
+    const tg = E.parse(cur.state.targetEagle), last = +cur.dl - 30 * DAY, inLast = (d) => +d > last && +d <= +cur.dl;
+    return inLast(s.ready) || (!!tg && inLast(tg));
+  };
   // ---------- Plan: dated steps toward the goal ----------
   function events() {
     const cur = E.current(), o = cur.o, st = cur.state;
@@ -405,8 +407,12 @@
     const nEl = sc ? sc.overflow.filter((n) => n === 'Elective').length : 0, named = ov.filter((n) => n !== 'Elective').concat(nEl ? [nEl === 1 ? 'an elective' : nEl + ' electives'] : []);
     const ovList = named.length > 1 ? named.slice(0, -1).join(', ') + ' and ' + named[named.length - 1] : named[0];
     const over = ov.length ? `<div class="alert alert-warning small py-2 mb-2" id="badge-overflow"><strong>Badges in the Eagle project months:</strong> ${esc(ovList)} ${sc.overflow.length === 1 ? 'is' : 'are'} planned after the Life board of review (${E.fmt(sc.ranks[6])}). Starting badges sooner, or working on more at once, leaves those months clear for the project.</div>` : '';
-    const cush = sc && tight(cur, sc) ? `<div class="alert alert-warning small py-2 mb-2" id="cushion-note"><strong>Plan for a month of cushion:</strong> aim to have everything done by ${E.fmt(new Date(+cur.dl - 30 * DAY))}, a month before the 18th birthday. Something always comes up (a late signature, a form, a sick week), so don't plan project work in the last month.${+sc.ready > +cur.dl - 30 * DAY ? ' This plan is already past that date: talk with your Scoutmaster now about what can happen sooner.' : ''}</div>` : '';
-    return fastYoung + cush + over + `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong>${E.growing(E.current().o) ? ' A guide, not a deadline: update Your Data any time and the plan resets from today.' : " Missed a date? That's normal: update Your Data and the plan resets from today."}${some}</p>`;
+    // The target date is the family's choice: the plan follows it, and this only warns
+    const tgt = E.parse(cur.state.targetEagle), cutoff = cur.dl ? new Date(+cur.dl - 30 * DAY) : null, lateTarget = !!(tgt && cutoff && tgt > cutoff && tgt > E.today());
+    const cush = sc && tight(cur, sc) ? `<div class="alert alert-warning small py-2 mb-2" id="cushion-note"><strong>${lateTarget ? `No month of cushion: the target Eagle date (${E.fmt(tgt)}) is less than a month before the 18th birthday (${E.fmt(cur.dl)}).` : 'Plan for a month of cushion:'}</strong> ${lateTarget ? `Consider moving it up to ${E.fmt(cutoff)} or sooner.` : `Aim to have everything done by ${E.fmt(cutoff)}, a month before the 18th birthday.`} Something always comes up (a late signature, a form, a sick week), so don't plan project work in the last month.${!lateTarget ? ' This plan ends in that last month: talk with your Scoutmaster now about what can happen sooner.' : ''}</div>` : '';
+    // Cannot finish before 18 even on the fastest path: say so plainly at the top of the plan
+    const past = sc && cur.dl && +sc.ready >= +cur.dl ? `<div class="alert alert-danger small py-2 mb-2" id="past18-note"><strong>This plan finishes after the 18th birthday.</strong> Even with no breaks, the requirements would be done about ${E.fmt(sc.ready)}, after ${E.fmt(cur.dl)}. Everything except the board of review must be done before 18, so talk with your Scoutmaster now about what can happen sooner (more badges at once, a counselor this month). The dates below show the work left, not a path that meets the deadline.</div>` : '';
+    return fastYoung + past + cush + over + `<p class="plan-note small mb-2"><strong>Goal: Eagle by ${E.fmt(p.goal)}.</strong>${E.growing(E.current().o) ? ' A guide, not a deadline: update Your Data any time and the plan resets from today.' : " Missed a date? That's normal: update Your Data and the plan resets from today."}${some}</p>`;
   }
   // The menu shows what the plan really uses: a choice that can no longer be met (its date is earlier than
   // the fastest possible Eagle) is greyed out as "too late", and the plan then runs on Fastest.

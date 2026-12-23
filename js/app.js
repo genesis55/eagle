@@ -444,7 +444,7 @@
     const ve = o ? (r >= 7 ? 'Done' : velTxt(o.velocity) + (o.vsDl ? ' vs 18' : '')) : '–';
     const hasPlan = !!(window.EagleExtras && o && r < 7 && o.status.key !== 'aged');
     $('#print-plan').innerHTML = `<div class="pp-page1">
-      <div class="pp-head"><div class="pp-title"><h1>Eagle Scout Calculator Report</h1><div class="pp-tag">A teaching and planning tool for all scouts</div><div class="pp-name">Scout: ${who}</div></div>
+      <div class="pp-head"><img class="pp-logo" src="img/logo.svg" width="44" height="44" alt=""><div class="pp-title"><h1>Eagle Scout Calculator Report</h1><div class="pp-tag">A teaching and planning tool for all scouts</div><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta">Printed ${fmt(t)}<br>${bd ? `Age ${ageAt(t)}` : ''}</div></div>
       <div class="pp-kpis">
         <div><span>Rank</span><strong>${RANKS[r]}</strong></div>
@@ -469,7 +469,7 @@
       </div>
       ${hasPlan ? '' : `<div class="pp-foot"><p><strong>How to read this.</strong> Velocity needed compares the work left (badges, time in each rank, the project) with the time left before ${o && o.vsDl ? 'the 18th birthday' : `the goal age (${NORM()})`}: under 1.0 leaves room to spare; lower = more breathing room. The plan goal is the target Eagle date, or age 16½ if none is set; the fastest date assumes no breaks and a counselor ready for every badge.</p>
         <p><strong>Disclaimer.</strong> An estimate from the information entered, made with the free Eagle Scout Calculator (tinyurl.com/EagleScoutCalculator), an independent tool not affiliated with or endorsed by Scouting America. Not an official advancement record: requirements, dates and approvals are decided by the unit and council. Check the current Scouts BSA Requirements and talk with your Scoutmaster.</p></div>`}
-      ${hasPlan ? `<section class="pp-plan"><div class="pp-head"><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
+      ${hasPlan ? `<section class="pp-plan"><div class="pp-head"><img class="pp-logo" src="img/logo.svg" width="44" height="44" alt=""><div class="pp-title"><h1>Path to Eagle</h1><div class="pp-name">Scout: ${who}</div></div>
         <div class="pp-meta"><strong>Plan goal ${fmt(planGoal(o))}</strong>${showFast(o) && fasterThanPlan(o) ? `<br>Fastest possible ${fmt(o.eagle)}` : ''}${state.summer ? `<br>Summer break: ${state.summer === 'jul' ? 'July' : 'July and August'} (no boards then)` : ''}</div></div>
         ${(() => { const img = chartImage('rankChart', 960, 165); return img ? `<h2>Ranks over time</h2><img class="pp-chart" width="960" height="165" src="${img}" alt="Chart of ranks over time">${targetWarning() ? `<p class="pp-chart-note text-danger"><strong>${esc(targetWarning())}</strong></p>` : ''}<p class="pp-chart-note">Solid: ranks earned · grey dotted: a typical scout · dashed: this plan (green if before the 18th birthday, red if after).</p>` : ''; })()}
         <h2>Month-by-month plan</h2>${window.EagleExtras.planNote()}${(() => { const h = window.EagleExtras.planHtml(window.EagleExtras.paperEvents()); return `<div class="pp-plan-months${h.split('class="plan-month').length > 13 ? ' long' : ''}">${h}</div>`; })()}
@@ -962,7 +962,7 @@
     // So build the report ahead of time after each change, and wait for the image before printing.
     const printReady = () => Promise.all([...document.querySelectorAll('#print-plan img')].map((img) => (img.decode ? img.decode().catch(() => {}) : null)));
     // Save as PDF names the file after the page title: "Eagle Scout Calculator - Sam.pdf" while printing
-    const pdfTitle = () => { const n = String(state.name || '').replace(/[\\/:*?"|]/g, '').trim(); document.title = n ? `Eagle Scout Calculator - ${n}` : 'Eagle Scout Calculator Report'; };
+    const pdfTitle = () => { if (document.body.classList.contains('print-roster')) { document.title = 'Eagle Scout Calculator - Troop Summary'; return; } const n = String(state.name || '').replace(/[\\/:*?"|]/g, '').trim(); document.title = n ? `Eagle Scout Calculator - ${n}` : 'Eagle Scout Calculator Report'; };
     $('#print-plan-btn').addEventListener('click', async () => { if (printDirty) buildPrintPlan(); await printReady(); pdfTitle(); window.print(); });
     window.addEventListener('beforeprint', () => { if (printDirty) buildPrintPlan(); pdfTitle(); });
     window.addEventListener('afterprint', () => setTitle());

@@ -188,8 +188,10 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       const set = (age, tg) => E.replaceState(Object.assign(E.current().state, { birthday: born(age), rank: 6, rankDates: { 6: iso(new Date(Date.now() - 190 * DAY)) }, porStart: '', eagleMB: Object.fromEntries(Object.entries(all).map(([k, n]) => [k, mbx(n)])), otherMB: 8, electives: [], parallel: 2, pace: 'goal', targetEagle: tg || '', summer: '', project: 0, mbOrder: null }));
       set(16); await wait(60); const relaxed = !D.getElementById('cushion-note');
       const dl = () => E.current().dl; set(16, ''); await wait(40); const late = iso(new Date(+dl() - 10 * DAY));
-      set(16, late); await wait(60); const s2 = X.schedule(), aimed = +s2.ready <= +dl() - 29 * DAY && !!D.getElementById('cushion-note') && +s2.projEnd <= +dl() - 29 * DAY;
-      check('Cushion: no note for a relaxed scout; a target in the last month before 18 is planned a month earlier, with a note', relaxed && aimed, `${relaxed} ${aimed}`);
+      set(16, late); await wait(60); const s2 = X.schedule(), n2 = D.getElementById('cushion-note'), kept = +s2.ready > +dl() - 30 * DAY && !!n2 && /No month of cushion/.test(n2.textContent) && /Consider moving it up/.test(n2.textContent);
+      E.replaceState(Object.assign(E.current().state, { birthday: born(17.6), rank: 4, rankDates: { 4: iso(new Date(Date.now() - 30 * DAY)) }, eagleMB: {}, otherMB: 0, targetEagle: '' })); await wait(60);
+      const cantMake = !D.getElementById('cushion-note') && !X.events().some((e) => /Aim to be done/.test(e.text));
+      check('Cushion: no note for a relaxed scout or one who cannot finish before 18; a target in the last month before 18 is kept, with a warning to move it up', relaxed && kept && cantMake, `${relaxed} ${kept} ${cantMake}`);
       E.replaceState(was); await wait(50); }
     { // Example scout and the Eagle project guide
       const was = Object.assign({}, E.current().state), D = frame.contentDocument;
@@ -203,6 +205,21 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
       const cleared = !E.current().state.name && !E.current().state.birthday && D.getElementById('example-bar').hidden && !D.getElementById('welcome').hidden;
       check('Example scout loads (Star, 14) with a banner, and clears back to an empty start', ex && cleared, `${ex} ${cleared}`);
       check('Eagle project guide: shown from Star, opened at the stage set ("Plan and carry it out" once approved), done steps ticked', !!g0 && !!g && g.open && now && now.textContent === 'Plan and carry it out' && g.querySelectorAll('.proj-done').length === 2, now && now.textContent);
+      E.replaceState(was); await wait(50); }
+    { // Near 18: past the birthday, in the last month, just before, and comfortable. Each gets the right notes and no others
+      const was = Object.assign({}, E.current().state), D = frame.contentDocument, X = w.EagleExtras, mbx = (n) => ({ name: n, date: iso(new Date(Date.now() - 300 * DAY)) });
+      const all = { l: 'Swimming', a: 'First Aid', m: 'Camping', g: 'Cooking', b: 'Citizenship in the Community', c: 'Citizenship in the Nation', e: 'Citizenship in the World', f: 'Communication', h: 'Personal Fitness', i: 'Emergency Preparedness', j: 'Environmental Science', n: 'Family Life', k: 'Personal Management' };
+      const life = (bd) => E.replaceState(Object.assign(E.current().state, { birthday: bd, rank: 6, rankDates: { 6: iso(new Date(Date.now() - 60 * DAY)) }, porStart: '', eagleMB: Object.fromEntries(Object.entries(all).map(([k, n]) => [k, mbx(n)])), otherMB: 8, electives: [], parallel: 2, pace: 'goal', targetEagle: '', summer: '', project: 0, mbOrder: null }));
+      const bdFor = (dl) => { const d = new Date(dl); d.setFullYear(d.getFullYear() - 18); return iso(d); };
+      const look = () => ({ past: !!D.getElementById('past18-note'), cush: !!D.getElementById('cushion-note'), aim: X.events().some((e) => /Aim to be done/.test(e.text)) });
+      life(born(17.2)); await wait(60); const ready = +X.schedule().ready; // the fastest finish, which does not depend on the birthday here
+      const res = {};
+      for (const [k, gap] of [['past', -40], ['lastMonth', 15], ['justBefore', 50], ['comfortable', 400]]) { life(bdFor(ready + gap * DAY)); await wait(60); res[k] = look(); }
+      const ok = res.past.past && !res.past.cush && !res.past.aim
+        && !res.lastMonth.past && res.lastMonth.cush && res.lastMonth.aim
+        && !res.justBefore.past && !res.justBefore.cush && !res.justBefore.aim
+        && !res.comfortable.past && !res.comfortable.cush && !res.comfortable.aim;
+      check('Near 18: past 18 gets the red note only; the last month gets the cushion note; just before and comfortable get neither', ok, JSON.stringify(res));
       E.replaceState(was); await wait(50); }
     { // Spanish toggle: labels switch to Spanish and back, stay Spanish after a change, and the choice is remembered
       const was = Object.assign({}, E.current().state), D = frame.contentDocument, tab = () => D.querySelector('[data-bs-target="#tab-data"]').textContent;
@@ -278,6 +295,10 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
     { await wait(100); const sum = frame.contentDocument.getElementById('troop-summary'), rows = sum ? [...sum.querySelectorAll('.demand-row')] : [];
       const soon = rows.map((r) => { const m = r.querySelector('strong').textContent.match(/\((\d+) soon\)/); return m ? +m[1] : 0; }), nums = rows.map((r) => parseInt(r.querySelector('strong').textContent, 10));
       const ordered = rows.every((x, i) => !i || soon[i] < soon[i - 1] || (soon[i] === soon[i - 1] && nums[i] <= nums[i - 1]));
+      { const D2 = frame.contentDocument, op = w.print; let printed = false; w.print = () => { printed = true; };
+        D2.getElementById('t-print-summary').click(); const pr = D2.getElementById('print-roster'), fill = pr.querySelector('.demand-fill');
+        check('Print troop summary: the summary is copied to the top level of the page (where printing shows it), bars keep their widths', printed && pr.parentNode === D2.body && D2.body.classList.contains('print-roster') && !!fill && !!fill.style.width && /Troop Summary/.test(pr.textContent) && D2.title === "Eagle Scout Calculator - Troop Summary" && !!pr.querySelector(".tr-foot .pp-qr"), `${printed} ${pr.parentNode && pr.parentNode.nodeName} ${fill && fill.style.width}`);
+        w.dispatchEvent(new w.Event('afterprint')); w.print = op; }
       check('Troop summary: class planner, Star and Life needs first, then most-needed, and a print button', rows.length > 0 && ordered && !!sum.querySelector('#t-print-summary') && !!sum.querySelector('.demand-fill.soon'), rows.map((x, i) => nums[i] + '/' + soon[i]).join(',')); }
     const z = by('Testwood'), j = by('Sample'), r = by('Example');
     check('Testwood: Life, 16 badges, 11/13 Eagle-required', z && z.state.rank === 6 && z.total === 16 && z.eagleCount === 11, z && `${z.state.rank} ${z.total} ${z.eagleCount}`);

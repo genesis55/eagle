@@ -502,3 +502,23 @@ body.simple-view #next-steps { font-size: 1rem; }
 .lang-toggle:hover, .lang-toggle:focus-visible { color: #fff; text-decoration: underline; }
 @media screen { [data-bs-theme=dark] .mb-how > summary, [data-bs-theme=dark] .bd-hint { color: #9ec5fe; } }
 .proj-guide li { margin-bottom: .35rem; } .proj-guide li.proj-now { background: rgba(255, 193, 7, .12); border-radius: .3rem; padding: .2rem .35rem; }
+
+/* Printed troop summary: the scout report's look, with margins on every page (repeating table head and foot) and a footer */
+@media print {
+  #print-roster { font: 10pt/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #000; }
+  #print-roster table.tr-frame { width: 100%; border-collapse: collapse; font-size: inherit; }
+  #print-roster table.tr-frame > * > tr > td { border: 0; padding: 0 0.5in; }
+  #print-roster .tr-space-top { height: 0.45in; } #print-roster .tr-space-bottom { height: 0.95in; }
+  #print-roster .tr-head h1 { font-size: 17pt; margin: 0 0 2pt; color: #12355b; }
+  #print-roster .tr-body h3 { font-size: 11pt; margin: 9pt 0 3pt; padding-bottom: 1pt; border-bottom: 1px solid #999; break-after: avoid; }
+  #print-roster .tr-body .row { display: block; margin: 0; } #print-roster .tr-body .row > * { width: 100%; padding: 0; }
+  #print-roster .demand-row, #print-roster li, #print-roster .sum-chip { break-inside: avoid; }
+  #print-roster .demand-row { grid-template-columns: 2.3in 1fr 1.1in; font-size: 9pt; }
+  #print-roster .tr-foot { position: fixed; left: 0.5in; right: 0.5in; bottom: 0.3in; display: flex; justify-content: space-between; align-items: flex-end; gap: 12pt;
+    border-top: 1px solid #bbb; padding-top: 4pt; font-size: 7.5pt; line-height: 1.3; color: #444; }
+  #print-roster .tr-foot .pp-qrbox { width: 0.95in; }
+}
+@media print { #print-roster .tr-body ul, #print-roster .tr-body .col-md-4, #print-roster .tr-body .col-12 > div { break-inside: avoid; } }
+/* The calculator logo in the title block of both printed reports */
+.pp-logo { display: none; }
+@media print { .pp-head .pp-logo { display: block; width: 0.55in; height: 0.55in; flex: none; align-self: center; margin-right: 2pt; } }
