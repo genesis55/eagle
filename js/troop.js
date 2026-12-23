@@ -14,7 +14,16 @@
   let current = -1;     // index into view of the scout being shown
 
   // ---------- Text extraction ----------
-  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+  // The PDF reader is large and only leaders reading a TroopMaster report need it: load it on the first PDF
+  function loadPdfLib() {
+    if (window.pdfjsLib) return Promise.resolve(true);
+    return new Promise((ok) => {
+      const s = document.createElement('script'); s.src = 'vendor/pdf.min.js';
+      s.onload = () => { if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js'; ok(!!window.pdfjsLib); };
+      s.onerror = () => ok(false);
+      document.head.appendChild(s);
+    });
+  }
 
   async function readPdf(file, onProgress) {
     const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false, verbosity: 0, disableFontFace: true, useSystemFonts: false }).promise;
@@ -188,6 +197,9 @@
       electives: electives.sort(),
       porStart: porStart(raw, f, rank),
     };
+    // Started Eagle-required badges (partials in the report) go first in the plan: finishing is faster than starting
+    const started = [...new Set(raw.partial.map((p) => (BADGE_KEY[norm(p.name)] || {}).slot).filter((l) => l && !eagleMB[l]))];
+    if (started.length) state.mbOrder = started.concat(E.CORE.map(([l]) => l).filter((l) => !started.includes(l)));
     const [lastN, firstN] = name.split(',').map((x) => (x || '').trim());
     return {
       idRaw: raw.idRaw || name + '|' + E.iso(dob), page, name, display: firstN ? `${firstN} ${lastN}` : name,
@@ -572,7 +584,7 @@
     if (!file) return;
     const csv = files.every((f) => /\.csv$/i.test(f.name) || /csv/.test(f.type));
     if (csv) { await forget(); scouts = []; view = []; $('#troop-body').hidden = true; try { const ok = await handleCsv(files); if ($('#troop-remember').checked && ok.length) { await remember(); rememberedMsg(); } } catch (e) { announce('pdf error'); $('#ipr-status').innerHTML = `<span class="text-danger">This file could not be read.</span> (${esc(e.message || e)})`; } return; }
-    if (!window.pdfjsLib) { $('#ipr-status').textContent = 'The PDF reader did not load (check the internet connection).'; return; }
+    if (!(await loadPdfLib())) { $('#ipr-status').textContent = 'The PDF reader did not load (check the internet connection).'; return; }
     // Each upload is fresh: drop the previous troop from memory and from this device first.
     await forget(); scouts = []; view = []; $('#troop-body').hidden = true;
     $('#ipr-progress-wrap').hidden = false; $('#ipr-status').textContent = 'Reading…';

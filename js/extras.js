@@ -381,8 +381,19 @@
     const pn = $('#plan-note'); if (pn) pn.innerHTML = ev ? planNote() : '';
     const sel = $('#plan-pace'); if (sel) { sel.hidden = !ev; if (sel.labels[0]) sel.labels[0].hidden = !ev; syncPace(sel, cur); }
     const su = $('#plan-summer'); if (su) { su.hidden = !ev; if (su.labels[0]) su.labels[0].hidden = !ev; su.value = cur.state.summer || ''; }
-    box.innerHTML = ev ? planHtml(ev)
+    box.innerHTML = ev ? mbHow(ev) + planHtml(ev)
       : `<p class="small mb-0">${!cur.o ? 'Enter a birthday in <strong>Your Data</strong> to see a month-by-month plan.' : cur.o.r >= 7 ? 'Eagle earned: no plan needed. Congratulations!' : 'The 18th birthday has passed.'}</p>`;
+  }
+  // How to start a merit badge: the counselor steps families get stuck on, shown when the plan starts a badge
+  function mbHow(ev) {
+    if (!ev.some((e) => e.kind === 'badge' && e.text.startsWith('Start '))) return '';
+    return `<details class="mb-how small mb-3"><summary>How to start a merit badge (counselor checklist)</summary><ol class="mb-0 mt-1">
+      <li><strong>Ask your Scoutmaster</strong> for a counselor for that badge. Counselors are volunteers approved by the council.</li>
+      <li><strong>Get approval to start</strong>: the Scoutmaster signs it off in Scoutbook (some troops still use a paper blue card).</li>
+      <li><strong>Contact the counselor</strong>, with a parent or another adult copied on every message or call (no one-on-one contact).</li>
+      <li><strong>Read the requirements</strong> on the <a href="requirements.html#badges">requirements page</a> or in the badge pamphlet, and start the long ones (90-day tracking) right away.</li>
+      <li><strong>Meet with the counselor</strong> to show your work. The counselor signs off each requirement; partials stay valid until 18.</li>
+    </ol></details>`;
   }
   function planHtml(ev) {
     ev = ev || events();
