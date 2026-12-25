@@ -40,9 +40,9 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#12355b">
-  <script src="js/theme.js?v=329"></script>
+  <script src="js/theme.js?v=330"></script>
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css?v=329" rel="stylesheet">
+  <link href="css/style.css?v=330" rel="stylesheet">
 </head>
 <body class="app">
   <header class="hero text-white">
@@ -51,8 +51,8 @@
       <div class="flex-grow-1 hdr-main">
         <h1 class="h3 mb-0">Eagle Scout Calculator</h1>
         <p class="tagline mb-2">A teaching and planning tool for scouts, parents and Scoutmasters</p>
-        <p class="mb-1 intro">Learn Scout skills, live the Scout Oath and Law, grow as a leader and have fun outdoors. What to learn and do next, from the first campout to Eagle, with the 2026 rules. Leaders can upload a TroopMaster report to see the whole troop.</p>
-        <p class="mb-0 small opacity-75">Free. Scout data stays in this browser only and is forgotten after a year without use.</p>
+        <p class="mb-1 intro">Learn Scout skills, live the Scout Oath and Law, grow as a leader and have fun outdoors. See what to do next, from the first campout to Eagle. Leaders can upload a troop report.</p>
+        <p class="mb-0 small opacity-75">Free. Scout data stays in this browser.</p>
       </div>
       <div class="hdr-side d-flex flex-column align-items-end gap-2">
         <div class="btn-group mode-switch" role="group" aria-label="Mode">
@@ -284,12 +284,14 @@
             </h2>
             <div id="step2" class="accordion-collapse collapse">
               <div class="accordion-body">
-            <p class="small text-body-secondary"><strong>Dates are optional:</strong> picking the current rank in step 1 is enough. Only the date of the current rank (First Class, Star or Life) changes the projection, because time in rank counts from it. The other dates only draw your line on the Path Graph; missing ones show there as estimates.</p>
+            <p class="small text-body-secondary"><strong>Dates are optional.</strong> Only the current rank's date changes the plan; the others just fill in the Path Graph.</p>
             <div id="rank-dates" class="row g-2"></div>
             <div class="mt-3">
-              <label class="form-label small mb-0" for="porStart">Position of responsibility held since <span class="text-body-secondary">(optional)</span></label>
+              <label class="form-label small mb-0" for="porStart">Position of responsibility held since <span class="text-body-secondary">(optional)</span>
+                <button type="button" class="info-tip" data-bs-toggle="tooltip" data-bs-placement="top" aria-label="About the position of responsibility"
+                  data-bs-title="For example patrol leader, scribe or quartermaster. Star needs 4 months in a position as First Class; Life needs 6 months as Star with a position of responsibility, and Eagle needs 6 months as Life with a position of responsibility. Starting late moves the next rank later.">i</button></label>
               <input type="date" class="form-control form-control-sm w-date" id="porStart">
-              <div class="form-text">Star needs 4 months in a position (patrol leader, scribe, quartermaster…) as First Class; Life needs 6 months as Star with a position of responsibility, and Eagle needs 6 months as Life with a position of responsibility. <strong>Leave this empty if the scout has held a position since the current rank;</strong> the app assumes so. Fill it in when the position started later, for example a scout elected after a break: the next rank moves later too.</div>
+              <div class="form-text">If this is empty, the plan assumes the position started with the current rank.</div>
             </div>
               </div>
             </div>
@@ -308,9 +310,9 @@
               <span class="badge text-bg-secondary ms-auto" id="emb-pct">0%</span>
             </div>
             <div class="progress mb-2" role="progressbar" aria-label="Eagle-required badges"><div class="progress-bar" id="emb-bar"></div></div>
-            <p class="small text-body-secondary mb-2">Tick each badge you've finished and, if you know it, the date. Rows marked <em>pick one</em> need just one of the badges listed (for example Swimming, Hiking or Cycling). Eagle needs all 13 plus 8 more badges (21 in all).</p>
+            <p class="small text-body-secondary mb-2">Tick each badge you've finished; the date is optional. Rows marked <em>pick one</em> need just one of the badges listed. Eagle needs all 13 plus 8 others (21 in all).</p>
             <div id="badge-msg" class="alert py-2 small" hidden></div>
-            <p class="small text-body-secondary mb-1">Use ↑ ↓ to set the order this scout will work on them The plan follows it. <strong>Badges depend on counselors,</strong> who are volunteers, and some are offered only once a year: when one is offered, move it up with ↑. <a href="#" id="mb-order-reset" hidden>Back to the typical order</a></p>
+            <p class="small text-body-secondary mb-1">Use ↑ ↓ to set the order to work on them. The plan follows it. <a href="#" id="mb-order-reset" hidden>Back to the typical order</a></p>
             <ol id="badge-list" class="badge-list list-unstyled mb-3"></ol>
             <div class="row g-2 align-items-end">
               <div class="col-12">
@@ -519,13 +521,13 @@
   <script src="vendor/bootstrap.bundle.min.js"></script>
   <script src="vendor/chart.umd.min.js"></script>
   <script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
-  <script src="js/app.js?v=329"></script>
-  <script src="js/troop.js?v=329"></script>
-  <script src="js/troopstats.js?v=329"></script>
-  <script src="js/camp.js?v=329"></script>
-  <script src="js/extras.js?v=329"></script>
-  <script src="js/pages.js?v=329"></script>
-  <script src="js/lang.js?v=329"></script>
-  <script src="js/stats.js?v=329"></script>
+  <script src="js/app.js?v=330"></script>
+  <script src="js/troop.js?v=330"></script>
+  <script src="js/troopstats.js?v=330"></script>
+  <script src="js/camp.js?v=330"></script>
+  <script src="js/extras.js?v=330"></script>
+  <script src="js/pages.js?v=330"></script>
+  <script src="js/lang.js?v=330"></script>
+  <script src="js/stats.js?v=330"></script>
 </body>
 </html>
