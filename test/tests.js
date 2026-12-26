@@ -530,6 +530,17 @@ check('Help card: Cubmaster advice for a new scout', (g(10.9, 0), /Cubmaster/.te
         const there = X2.clean(JSON.parse(JSON.stringify(cur.state))); E.viewScout(there); const s2 = X2.schedule();
         if (ks.some((k) => +s2.ranks[k] !== +s.ranks[k])) say('different after a link');
       }
+      { // Badges with no date follow the rank dates, and none are made up after Eagle
+        const at = (d) => +new Date(d + 'T23:59'), mbs = (date) => Object.fromEntries(E.CORE.map(([l, ns]) => [l, { name: ns[0], date }]));
+        const show = (o) => { E.viewScout(scout(o)); w.dispatchEvent(new w.Event('beforeprint')); };
+        const by = (i, d) => Math.max(0, ...w.Chart.getChart(fd.getElementById('mbChart')).data.datasets[i].data.filter((q) => q.x <= at(d)).map((q) => q.y));
+        const rd = { 1: daysAgo(2300), 2: daysAgo(2200), 3: daysAgo(1900), 4: daysAgo(1650), 5: daysAgo(1400), 6: daysAgo(1100), 7: daysAgo(600) }, eagle = { birthday: born(17.9), rank: 7, rankDates: rd, otherMB: '16' };
+        show({ ...eagle, eagleMB: mbs('') });
+        check('Badge chart, Eagle with no badge dates: at least 6/4 by Star, 11/7 by Life, all 29/13 by Eagle', by(0, rd[5]) >= 6 && by(1, rd[5]) >= 4 && by(0, rd[6]) >= 11 && by(1, rd[6]) >= 7 && by(0, rd[7]) === 29 && by(1, rd[7]) === 13 && by(0, daysAgo(0)) === 29, [5, 6, 7].map((k) => by(0, rd[k]) + '/' + by(1, rd[k])).join());
+        const some = mbs(daysAgo(700)), l0 = E.CORE[0][0]; some[l0] = { name: some[l0].name, date: daysAgo(300) }; show({ ...eagle, eagleMB: some });
+        check('Badge chart: a badge with a date stays on it, even after Eagle', by(1, rd[7]) === 12 && by(1, daysAgo(299)) === 13, `${by(1, rd[7])} ${by(1, daysAgo(299))}`);
+        show({ birthday: born(14.5), rank: 5, rankDates: { 5: daysAgo(200) }, eagleMB: Object.fromEntries(Object.entries(mbs('')).slice(0, 6)), otherMB: '3' });
+        check('Badge chart, Star with 9 undated badges: 6 with 4 Eagle-required by Star, 9 by today', by(0, daysAgo(200)) === 6 && by(1, daysAgo(200)) === 4 && by(0, daysAgo(0)) === 9, `${by(0, daysAgo(200))} ${by(1, daysAgo(200))} ${by(0, daysAgo(0))}`); }
       { // 26 badges but only 11 Eagle-required: the plan adds the two that are missing, on both lines
         const some = Object.fromEntries(E.CORE.slice(0, 11).map(([l, ns]) => [l, { name: ns[0], date: '' }]));
         E.viewScout(scout({ birthday: born(16), rank: 6, rankDates: { 6: daysAgo(200) }, eagleMB: some, otherMB: '15' })); w.dispatchEvent(new w.Event('beforeprint'));

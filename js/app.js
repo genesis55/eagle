@@ -1290,7 +1290,7 @@
       cv.push(`<div class="big-num">${days.toLocaleString()}</div><div class="small text-body-secondary mb-2">days until the 18th birthday (${fmt(dl)}), ${moTxt(days)}</div>`);
       cv.push(bar(`Time used, from joining${parse(state.rankDates[1]) ? '' : ' (age 11)'} to 18`, used, 'bg-warning'));
       cv.push(bar('Eagle work done (ranks, badges, project)', overallPct(), 'bg-success'));
-    } else if (r >= 7) cv.push('<p class="mb-0">Eagle earned. Palms can follow: each needs 3 months and 5 more merit badges.</p>');
+    } else if (r >= 7) cv.push('<p class="mb-0">Eagle earned. Merit badges can still be earned until 18, and every 5 beyond the 21 for Eagle count toward an Eagle Palm.</p>');
     else if (dl) cv.push(`<p class="text-body-secondary">Turned 18 on ${fmt(dl)}.</p>`);
     else cv.push('<p class="text-body-secondary">Add a birthday to start the countdown.</p>');
     $('#countdown-view').innerHTML = cv.join('');
@@ -1682,15 +1682,28 @@
     // Merit badges over time
     const c = counts();
     const n = c.other, start = scoutDate < t ? scoutDate : addMonths(t, -12);
-    // Eagle-required badges with no date: if most have no date, step them up evenly from joining to today;
-    // otherwise put half on the first day of the chart and half today (rather than all of them today).
+    // Badges with no date are estimated from the rank dates the charts show: 6 (4 Eagle-required) by Star, 11 (7) by Life
+    // and 21 (all 13) by Eagle. Extra ones fall between the last rank and today; for an Eagle Scout, before Eagle, so the
+    // chart never makes up badges after Eagle. Badges with a date stay on it.
     const embAll = BADGES.map(([l]) => state.eagleMB[l]).filter(Boolean);
-    const embKnown = embAll.map((v) => parse(v.date)).filter(Boolean), embUnk = embAll.length - embKnown.length;
-    const spread = embUnk > embAll.length / 2;
-    const embGuess = Array.from({ length: embUnk }, (_, i) => spread ? new Date(+start + (t - start) * (i + 1) / (embUnk + 1)) : i < Math.floor(embUnk / 2) ? start : t);
-    const embDates = embKnown.concat(embGuess).sort((a, b) => a - b);
-    const otherDates = [];
-    for (let i = 1; i <= n; i++) otherDates.push(new Date(+start + (t - start) * i / (n + 1)));
+    const embDates = embAll.map((v) => parse(v.date)).filter(Boolean), otherDates = [];
+    let embLeft = embAll.length - embDates.length, otherLeft = n;
+    const undated = embLeft + otherLeft > 0;
+    const between = (from, to, count) => Array.from({ length: count }, (_, i) => new Date(+from + (Math.max(+to, +from) - from) * (i + 1) / (count + 1)));
+    const rankAt = (k) => { const q = earned.concat(estimated).find((x) => x.y === k); return q ? new Date(Math.min(q.x, +t)) : null; };
+    const eagleAt = r >= 7 ? rankAt(7) : null, extra = eagleAt ? Math.max(0, Math.min(otherLeft, embAll.length + n - RULES[7].mb)) : 0;
+    if (extra) { otherDates.push(...between(start, eagleAt, extra)); otherLeft -= extra; } // more than 21: spread over the whole climb
+    let from = start;
+    for (const k of [5, 6, 7]) {
+      const d = k <= r ? rankAt(k) : null; if (!d) continue;
+      const by = (arr) => arr.filter((x) => x <= d).length;
+      const e = Math.min(embLeft, k === 7 ? embLeft : Math.max(0, RULES[k].emb - by(embDates)));
+      const o = Math.min(otherLeft, k === 7 ? otherLeft : Math.max(0, RULES[k].mb - by(embDates) - by(otherDates) - e));
+      embDates.push(...between(from, d, e)); otherDates.push(...between(from, d, o));
+      embLeft -= e; otherLeft -= o; if (d > from) from = d;
+    }
+    embDates.push(...between(from, t, embLeft)); otherDates.push(...between(from, t, otherLeft));
+    embDates.sort((x, y) => x - y);
     const all = embDates.concat(otherDates).sort((a, b) => a - b);
     const step = (arr) => [{ x: +xmin, y: 0 }].concat(arr.map((d, i) => ({ x: Math.max(+xmin, +d), y: i + 1 }))).concat(arr.length ? [{ x: +t, y: arr.length }] : []);
     const hline = (y) => [{ x: +xmin, y }, { x: +xmax, y }];
@@ -1702,7 +1715,7 @@
     const projEmb = needMB && c.emb < 13 ? planUp(c.emb, 13, planBadges.filter((b) => b.name !== 'Elective')) : [];
 
     const mbDone = badgesDone(c, r, t);
-    $('#mb-left').textContent = mbDone ? mbDone.left : c.total >= 21 && needMB ? `${c.total} badges earned. Eagle still needs ${21 - c.towardEagle} more${c.emb < 13 ? `: all 13 Eagle-required ones count, and ${c.emb} are done` : ''}. The dashed lines show the plan.`
+    $('#mb-left').textContent = mbDone ? mbDone.left + (undated ? ' Badges with no date are estimated from the rank dates.' : '') : c.total >= 21 && needMB ? `${c.total} badges earned. Eagle still needs ${21 - c.towardEagle} more${c.emb < 13 ? `: all 13 Eagle-required ones count, and ${c.emb} are done` : ''}. The dashed lines show the plan.`
       : 'Badges so far (undated ones are estimated) and, dashed, the plan to 21: 13 Eagle-required plus 8 more.';
     upsert('mbChart', {
       type: 'line',
