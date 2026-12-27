@@ -17,8 +17,10 @@ const hour = (d) => new Date(Math.floor(d / HOUR) * HOUR).toISOString();
 const last = Date.parse(process.env.SINCE || ''), from = isNaN(last) ? Date.now() - 7 * 24 * HOUR : last; // since the last check, or the last week
 const q = new URLSearchParams({ start: hour(from), end: hour(Date.now()), limit: '100' });
 if (q.get('start') === q.get('end')) { console.log('Checked less than an hour ago.'); process.exit(0); }
-const get = async (path) => {
+// GoatCounter answers 404 to the first call in 24 hours with a key (a bug on its side; the next call works), so a 404 gets one more try
+const get = async (path, retry = true) => {
   const r = await fetch(`${api}${path}`, { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60000) });
+  if (r.status === 404 && retry) { await new Promise((ok) => setTimeout(ok, 2000)); return get(path, false); }
   if (!r.ok) throw new Error(`HTTP ${r.status} on ${path.split('?')[0]}${r.status === 401 || r.status === 403 ? ' (is the GOATCOUNTER_TOKEN right, and allowed to read statistics?)' : ''}`);
   return r.json();
 };
